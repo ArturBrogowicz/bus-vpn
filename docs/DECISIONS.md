@@ -13,6 +13,7 @@ Result of the kickoff meeting on 2026-12-19, extended during the work. Binding f
 | D03 | One active client at a time. State is kept per session object, so that more clients can follow without a rewrite | Shortest way to a working tunnel | Authors | R6 |
 | D04 | Scope is the core plus robustness: clean shutdown, reconnect, dead peer detection, limits, negative certificate tests, revocation, measurements | Covers the required analysis of correctness and performance without extras that threaten the date | Authors | G8, R11 |
 | D05 | A second connection while a session is active: the same identity replaces the old session, any other identity is refused with a clear "busy" reason | After a network cut the client must get back in without waiting for the server to notice the dead session | Authors (design) | D03, G8 |
+| D29 | IPv4 only, inside the tunnel and for the connection between client and server. Anything else read from `tun0` or received in a DATA frame is dropped and counted under one reason, "not IPv4" | The authors confirmed on 2026-12-19 that IPv6 is not needed. The kernel sends IPv6 packets into `tun0` on its own, so they have to be dropped on purpose | Authors | R6 |
 
 ## Environment
 
@@ -37,6 +38,8 @@ Result of the kickoff meeting on 2026-12-19, extended during the work. Binding f
 | D17 | Client key file: mode 0600 is enforced at start, an encrypted key with a passphrase is supported but optional | Reconnect and demo run without a prompt | Authors | R4 |
 | D18 | TLS session keys can be written to a file only behind an explicit debug option that prints a warning. Used for the Wireshark part of the demo with lab traffic, deleted afterwards | In TLS 1.3 certificates are encrypted, so mTLS is otherwise invisible in a capture | Authors (design) | G5, R10 |
 | D28 | The client connects to a configured address, and the certificate is checked against a separately configured server name, `vpn.bus.lab` (DNS entry in the certificate, no IP entry) | One server certificate works in the lab and in the demo, although the addresses differ | Authors (design) | R9 |
+| D30 | Packets with IP options are dropped in both directions | A source route option makes the real destination something other than the destination field that we check. Costs nothing but `ping -R` | Authors (implementation) | R6 |
+| D31 | The client accepts a tunnel subnet from the server only with a prefix of /16 to /30 | The kernel routes the whole subnet into the tunnel. A prefix of /1 would hijack half of the client's traffic and break the split tunnel | Authors (implementation) | R7 |
 
 ## Delivery
 
@@ -56,7 +59,7 @@ Result of the kickoff meeting on 2026-12-19, extended during the work. Binding f
 
 - several clients at the same time, address pool, traffic between clients
 - routing all traffic through the tunnel, DNS through the tunnel
-- IPv6 inside the tunnel (dropped and counted)
+- IPv6, inside the tunnel and outside (D29)
 - TLS 1.2, DTLS or any UDP transport
 - stunnel as a product component; it appears only in the text as a comparison
 - list of allowed clients, OCSP, automatic certificate renewal, cutting a running session on revocation

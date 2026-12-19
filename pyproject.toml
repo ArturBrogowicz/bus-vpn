@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "busvpn"
+version = "0.1.0"
+description = "Remote-access VPN: IP packets from a TUN device over mutually authenticated TLS 1.3"
+requires-python = ">=3.13"
+# The only runtime dependency; everything else is the standard library.
+# The upper bound keeps a future major release from changing the API under us.
+dependencies = ["python-pytun>=2.4.2,<3"]
+
+[project.optional-dependencies]
+dev = ["pytest", "hypothesis", "ruff", "mypy"]
+
+# No [tool.setuptools] section: setuptools finds the package in src/ by itself.
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+# pycodestyle errors, pyflakes, import order, likely bugs, outdated syntax
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+strict = true
+
+# python-pytun ships no type information. Only this module is exempt, so a typo in
+# any other import is still reported.
+[[tool.mypy.overrides]]
+module = "pytun"
+ignore_missing_imports = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# A misspelled marker would silently deselect or skip tests; make it an error instead.
+addopts = "--strict-markers"
+markers = ["netns: needs root and the namespace lab; skipped without root"]

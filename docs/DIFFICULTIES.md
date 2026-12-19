@@ -29,3 +29,52 @@ Raw material for Presentation II. One entry per problem that took real effort: s
 - **Cause:** To get a certificate with the wrong purpose for a client, it was issued with the settings of the real server, including its name. The tests only asked "is it refused as a client?", nobody asked what else it can do.
 - **Solution:** It is now issued for another name. The self-check tries every file in `bad/` as the server, and was shown to fail with the old version.
 - **Lesson:** Without a list of allowed clients (D12) every signature of our CA is a permission. A certificate has to be judged by everything it allows, not by the one use it was made for.
+
+## 2026-12-19: The kernel does not check what we write to the TUN device (T03)
+
+- **Symptom:** `write()` to the TUN device reported success for a 2-byte "packet" and for packets far above the MTU.
+- **Cause:** The kernel only looks at the first half byte (version 4 or 6). Everything else is dropped later and silently in the IP stack. The other direction has a surprise too: the first packet read is an IPv6 router solicitation that nobody asked for.
+- **Solution:** Our own code has to check length, header and addresses of every packet (T04), and count what it drops.
+- **Lesson:** "The kernel accepted it" does not mean "it is a valid packet". Everything from the network is checked by us.
+
+## 2026-12-19: A TUN device with an address but without a route (T03)
+
+- **Symptom:** With only the address set, the device got `10.10.10.2/32` and no route to `10.10.10.0/24`, so no packet reached it.
+- **Cause:** python-pytun sets address and netmask separately, and the kernel adds the on-link route at the moment the device comes up, from the netmask it has then.
+- **Solution:** Address, netmask, MTU, and only then "up". A unit test fixes this order.
+- **Lesson:** The routing entry of slide 16 is not written by our program. It follows from the netmask.
+
+## 2026-12-19: 120 green tests that did not notice a weakened security check (T05)
+
+- **Symptom:** We weakened seven protections of the TLS module one by one. Six made the tests fail. The seventh, "check only the client's certificate against the CRL, not the intermediate CA", left all 120 tests green.
+- **Cause:** The test compared flags with `flags & CHECK_CHAIN`. `CHECK_CHAIN` consists of two bits and contains `CHECK_LEAF`, so the expression is also true for the weaker setting. The negative certificates did not help either, because none of them distinguishes the two settings.
+- **Solution:** A CRL bundle that is sufficient for the leaf but not for the intermediate, with a control that shows the same client getting in under the weaker setting. Flag comparisons now compare all bits.
+- **Lesson:** The number of tests says nothing. We break each protection on purpose and look whether a test turns red.
+
+## 2026-12-19: TLS 1.3 reports "connected" to a client that the server refuses (T05)
+
+- **Symptom:** With an expired, revoked or missing certificate the handshake on the client ends without an error. The refusal arrives only when the client reads for the first time.
+- **Cause:** In TLS 1.3 the client sends its certificate in its last handshake message and is finished; the server checks it afterwards.
+- **Solution:** The client counts as connected only after the WELCOME message of the server. A table translates the refusal into a sentence for the user.
+- **Lesson:** The picture of the mTLS handshake on slide 12 suggests that both checks are done before the client continues. In TLS 1.3 that is not so.
+
+## 2026-12-19: Random test data that never reached the interesting code (T04)
+
+- **Symptom:** A property-based test fed the frame decoder with random bytes and passed, also against several decoders that were broken on purpose.
+- **Cause:** Random bytes nearly always start with an unknown frame type, so the decoder refuses them at the first byte. The code that waits for a payload was never tested.
+- **Solution:** The generator now builds streams from plausible headers with edge lengths and compares the result with an independent reference decoder. All 42 deliberately broken variants are found.
+- **Lesson:** Random input is only useful if it gets deep enough. Breaking the code on purpose shows whether it does.
+
+## 2026-12-19: The dangerous error hides behind a working default (T06a)
+
+- **Symptom:** The classic error of TLS programs is that `select()` reports "nothing to read" although OpenSSL already holds decrypted data. We wanted a test for it, but the test also passed with the faulty code.
+- **Cause:** We read 16 KiB at a time, which is the largest TLS record, so nothing is ever left behind. With a smaller read size the fault appears at once: after reading 1000 of 3000 bytes, 2000 were waiting and `select()` was silent.
+- **Solution:** The code reads until OpenSSL says "nothing more", whatever the read size, and the tests force small reads so that the rule is really needed. We also ran two processes with 60 000 packets in each direction and froze one of them for 2 s: every packet was accounted for, and the buffer stayed at its limit of 128 KiB.
+- **Lesson:** A protection that the normal case never needs has to be tested in an artificial case, otherwise nobody notices when it breaks.
+
+## 2026-12-19: A failed write can swallow the goodbye (T06a)
+
+- **Symptom:** The server replaces an old session and says so in a CLOSE message. If the old client happens to be writing at that moment, its write fails with "connection reset".
+- **Cause:** The error of the write was reported before the message that had already arrived was read. The old client would have taken it for a network failure, reconnected, and replaced the new session in turn, for ever.
+- **Solution:** Errors from writing are only remembered. They are reported after everything that has arrived has been read.
+- **Lesson:** On a connection with two directions, the order in which errors are reported is part of the protocol.
