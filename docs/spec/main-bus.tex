@@ -1,0 +1,60 @@
+\documentclass{article}
+\usepackage{graphicx}
+\usepackage{geometry}
+\usepackage{float}
+
+\usepackage[T1]{fontenc}
+\usepackage[polish]{babel}
+\usepackage[utf8]{inputenc}
+
+\title{
+    BUS - Specyfikacja Projektu \\
+    \textbf{Bezpieczny tunel VPN w oparciu o protokół TLS}
+}
+
+\author{Artur Brogowicz, Paweł Dobrosielski}
+\date{November 2026}
+
+\begin{document}
+
+\maketitle
+
+\section{Temat Projektu}
+
+Tematem projektu jest przygotowanie klienta sieci VPN, którego połączenie z serwerem zabezpieczone będzie przy pomocy protokołu TLS.
+
+\section{Architektura Rozwiązania (\textit{Rys. 1})}
+
+Rozwiązanie przeznaczone jest dla systemu Linux. Działa w oparciu o odpowiednią organizację routingu pakietów w systemie, oraz główny komponent opakowujący niezabezpieczony ruch sieciowy w protokół TLS przed przesłaniem go do serwera VPN za pośrednictwem sieci publicznej. Główne komponenty rozwiązania to:
+
+\begin{itemize}
+    \item \textbf{Client Proxy (Aplikacja Klienta VPN)}: główny komponent rozwiązania - zestawia zabezpieczone protokołem TLS oraz uwierzytelnione przy pomocy mechanizmu mTLS połączenie z serwerem VPN, przekazuje zaszyfrowane pakiety z interfejsu TUN do gniazda TLS i odszyfrowane pakiety z gniazda TLS z powrotem do interfejsu TUN
+    \item \textbf{Wirtualny Interfejs sieciowy TUN}: wirtualny interfejs na który przesyłane będą pakiety skierowane do sieci VPN
+    \item \textbf{Gniazdo TLS}: gniazdo TCP utrzymujące zabezpieczone protokołem TLS połączenie z serwerem VPN
+    \item \textbf{Odpowiednio skonfigurowana tablica routingu}: zawiera wpisy pozwalające na odpowiednie przekierowywanie pakietów
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.7\linewidth]{rsc/BUS-Proj-diagram.png}
+    \caption{Diagram komponentów}
+    \label{fig:diagram_komponentow}
+\end{figure}
+
+\section{Implementacja Rozwiązania}
+
+\subsection{Założenia oraz wykorzystane technologie oraz narzędzia}
+
+Rozwiązanie przygotowane jest z myślą o systemie operacyjnym Linux. W celu implementacji logiki sieciowej przekierowywania ruchu skierowanego do sieci VPN, wykorzystane są mechanizmy sieciowe dostępne w tym systemie operacyjnym. Ponadto, w ramach implementacji wykorzystano następujące technologie i narzędzia:
+
+\begin{itemize}
+    \item Język programowania Python - kod aplikacji Klienta VPN, wykorzystywane są biblioteki:
+    \begin{itemize}
+        \item ssl
+        \item socket
+        \item pytun
+    \end{itemize}
+    \item Program Wireshark - przeprowadzenie testów weryfikujących poprawność działania rozwiązania
+\end{itemize}
+
+\end{document}
