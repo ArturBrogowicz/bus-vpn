@@ -1,0 +1,17 @@
+# Configuration of `busvpn server --config FILE`.
+# Relative file names are relative to this file. A key that is unknown, missing or has an
+# impossible value stops the program with a message that names the key.
+
+listen = "0.0.0.0"                       # IPv4 address to accept connections on
+port = 8443                              # optional, default 8443
+tun = "tun0"                             # optional, default tun0: name of the TUN device
+
+server_address = "10.10.10.1/24"         # the server inside the tunnel, with the tunnel's prefix (/16 to /30)
+client_address = "10.10.10.2"            # the address that the one client is given
+mtu = 1400                               # optional, default 1400 (576 to 1500)
+lan = ["10.10.20.0/24"]                  # networks behind the server that a client may reach; [] means only the server itself
+
+ca = "../pki/root/ca.crt"                # the root CA, the only certificate that is trusted
+cert = "../pki/server/server.chain.crt"  # server certificate followed by the intermediate CA
+key = "../pki/server/server.key"         # private key, mode 0600 or the server refuses to start
+crl = "../pki/crls.pem"                  # CRLs of root and intermediate CA, read again for every connection

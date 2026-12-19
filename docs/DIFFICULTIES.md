@@ -78,3 +78,31 @@ Raw material for Presentation II. One entry per problem that took real effort: s
 - **Cause:** The error of the write was reported before the message that had already arrived was read. The old client would have taken it for a network failure, reconnected, and replaced the new session in turn, for ever.
 - **Solution:** Errors from writing are only remembered. They are reported after everything that has arrived has been read.
 - **Lesson:** On a connection with two directions, the order in which errors are reported is part of the protocol.
+
+## 2026-12-19: A protection against overload that locked out the real client (T06b)
+
+- **Symptom:** Eight TCP connections that send nothing were enough to keep a client with a valid certificate out for 10 s, and an attacker can repeat that for ever.
+- **Cause:** The server limits the number of unfinished TLS handshakes to 8 and closed every further connection. The limit protected memory, but it handed the login to whoever came first. This instruction contradicted the plan (T15) and was noticed during the implementation.
+- **Solution:** At the limit the oldest unfinished handshake is closed and the new connection is accepted. A real handshake takes a few milliseconds, so it nearly always finishes before it becomes the oldest.
+- **Lesson:** A limit needs a rule for who has to go. And it is worth asking of every protection how an attacker could use it.
+
+## 2026-12-19: Full load that could not fail (T08)
+
+- **Symptom:** Ten seconds of `iperf3` in each direction passed, with bounded memory. We then removed the limit of the output buffer on purpose, and the test still passed.
+- **Cause:** TCP inside the tunnel has a window and slows down by itself, so the buffer never fills as long as the other side keeps up.
+- **Solution:** A second test sends UDP, which does not slow down, at 1 Gbit/s while the server is frozen for 3 s. With the limit the client grows by about 1 MiB, without it by about 385 MiB.
+- **Lesson:** A load test shows that it works, not that the protection works. For that, the situation has to occur for which the protection was built.
+
+## 2026-12-19: A tunnel that loses packets and green tests (T08)
+
+- **Symptom:** We changed the program so that it silently lost every 200th packet. All tests of the tunnel stayed green.
+- **Cause:** The test compared the counters of client and server with each other, and both count a packet before it is written to the TUN device. The TCP inside the tunnel sent the lost packets again, so `iperf3` noticed nothing.
+- **Solution:** The test compares the counters of the programs with those of the kernel for `tun0` as well.
+- **Lesson:** Two programs that agree can both be wrong. The comparison needs a witness that we did not write.
+
+## 2026-12-19: A frozen process takes its sudo with it (T08)
+
+- **Symptom:** After a test that stops the server with SIGSTOP and continues it, a stopped `sudo` process of root stayed behind.
+- **Cause:** `sudo` notices that its command was stopped and stops itself too. The signal to continue only reached the program.
+- **Solution:** Pause and resume are functions of the test harness that always address both processes.
+- **Lesson:** `sudo` is a process of its own between us and the program. We had met the same trap before with the process ID.

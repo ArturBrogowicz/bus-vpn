@@ -18,8 +18,10 @@ Four traps shape this module:
 """
 
 import logging
+import signal
 import socket
 import ssl
+from collections.abc import Callable
 from selectors import EVENT_READ, EVENT_WRITE
 
 from busvpn.framing import CloseReason, Frame, FrameDecoder, FrameType, FramingError, encode
@@ -41,15 +43,21 @@ OUTPUT_LIMIT = 128 * 1024
 
 
 class LinkClosed(Exception):
-    """The connection is over; the message is the sentence for the log.
+    """The connection is over; the message is the sentence for the log and for the user.
 
-    refusal is the text of tls.refusal_reason() when a certificate was refused. Trying again
-    will not help then, so the client must not reconnect.
+    refusal is the text of tls.refusal_reason() when a certificate was refused.
+
+    final says whether trying again can help. False: the network failed or the peer went away
+    (reset, silence, time-out, a CLOSE frame with reason SHUTDOWN), the next attempt may work.
+    True: the peer will answer the same way again (a refused certificate, a peer that does not
+    speak TLS 1.3 or our frames, BUSY, REPLACED), so a client must not reconnect on its own. A
+    refusal is always final, so the two cannot disagree.
     """
 
-    def __init__(self, message: str, refusal: str | None = None) -> None:
+    def __init__(self, message: str, refusal: str | None = None, final: bool = False) -> None:
         super().__init__(message)
         self.refusal = refusal
+        self.final = final or refusal is not None
 
 
 class Link:
@@ -110,7 +118,7 @@ class Link:
             raise _closed(exc, "during the TLS handshake") from exc
         self._read_needs = EVENT_READ
         self._established = True
-        log.info("TLS handshake finished: %s, %s", self._sock.version(), self._sock.cipher())
+        log.debug("TLS handshake finished: %s, %s", self._sock.version(), self._sock.cipher())
         return True
 
     def receive(self) -> list[Frame]:
@@ -180,8 +188,13 @@ class Link:
         if reason is not None and self._established:
             self.send(encode(FrameType.CLOSE, bytes([reason])))
             self.flush()
-        log.info("link closed (%d bytes were still queued)", len(self._out))
+        log.debug("link closed (%d bytes were still queued)", len(self._out))
         self._sock.close()
+
+
+# What OpenSSL says when the peer offers TLS 1.2 only (the first two, as the client or the
+# server sees it) or does not speak TLS at all, for example a web server.
+_NOT_TLS13 = {"TLSV1_ALERT_PROTOCOL_VERSION", "UNSUPPORTED_PROTOCOL", "WRONG_VERSION_NUMBER"}
 
 
 def _peer_gone(where: str) -> LinkClosed:
@@ -198,10 +211,22 @@ def _closed(exc: OSError, where: str) -> LinkClosed:
         refusal = refusal_reason(exc)
         if refusal is not None:
             return LinkClosed(refusal, refusal)
-        return LinkClosed(f"TLS error {where}: {getattr(exc, 'reason', None) or exc}")
+        # Not a refusal of a certificate, so the peer does not speak the protocol we need, for
+        # example TLS 1.2 only, or no TLS at all. The same peer will do it again.
+        reason = getattr(exc, "reason", None) or exc
+        hint = ". This program needs a peer that speaks TLS 1.3" if reason in _NOT_TLS13 else ""
+        return LinkClosed(f"TLS error {where}: {reason}{hint}", final=True)
     if isinstance(exc, ConnectionResetError | BrokenPipeError | ConnectionAbortedError):
         return LinkClosed(f"connection lost: reset by the peer {where}")
     return LinkClosed(f"connection lost: {exc.strerror or exc} {where}")
+
+
+def stop_on_signal(stop: Callable[[], None]) -> None:
+    """From now on SIGINT and SIGTERM call stop(), which must only set a flag and wake the loop.
+    A flag cannot fail, so a second signal during the clean-up changes nothing and cannot cause
+    a traceback in the middle of it."""
+    for number in (signal.SIGINT, signal.SIGTERM):
+        signal.signal(number, lambda _number, _frame: stop())
 
 
 def tun_to_link(tun: TunDevice, session: Session, link: Link) -> None:

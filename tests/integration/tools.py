@@ -1,0 +1,252 @@
+"""The tools that the tests use inside the lab, and how to read what they print.
+
+Nothing here knows about the lab's mechanics: `Capture` and `LinkWatch` get the `Lab` they run
+in, everything else works on text or files.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+import signal
+import subprocess
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+from typing import TYPE_CHECKING, Any
+
+import pytest
+
+if TYPE_CHECKING:
+    from .harness import Lab, Program
+
+
+# ---- what busvpn prints at the end of a session ---------------------------------------------
+
+
+@dataclass(frozen=True)
+class Traffic:
+    """What a program counted for one direction of its session: IPv4 packets and their bytes."""
+
+    packets: int
+    bytes: int
+    dropped: Mapping[str, int]  # reason -> number, for example {"not IPv4": 2}
+
+    @property
+    def seen(self) -> int:
+        """Every packet that reached the rules: passed or dropped."""
+        return self.packets + sum(self.dropped.values())
+
+
+_COUNTS = r"(\d+) packets?, (\d+) bytes, dropped: ([^;\n]*)"
+_SUMMARY = re.compile(rf"(?:to|from) \w+: {_COUNTS}; (?:to|from) \w+: {_COUNTS}")
+
+
+def session_counters(program: Program) -> tuple[Traffic, Traffic]:
+    """(outbound, inbound) from the summary that a program logs when its session ends.
+
+    The one place that knows the format: "to server: 3 packets, 252 bytes, dropped: none;
+    from server: ...". The client's session ends when it stops, the server's when its client
+    has gone. When T16 changes the summary, change this function and nothing else.
+    """
+    matches = _SUMMARY.findall(program.log)
+    if not matches:
+        pytest.fail(program.failure_text(f"no session summary in the log of {program.name}"))
+    *outbound, inbound_packets, inbound_bytes, inbound_dropped = matches[-1]
+    return (
+        Traffic(int(outbound[0]), int(outbound[1]), _dropped(outbound[2])),
+        Traffic(int(inbound_packets), int(inbound_bytes), _dropped(inbound_dropped)),
+    )
+
+
+def thrown_away(program: Program) -> int:
+    """How many packets the server read from tun0 and threw away while nobody was connected, by its
+    log lines "N packets were thrown away while no client was connected". The kernel counts them
+    as read, the session counters do not."""
+    return sum(int(n) for n in re.findall(r"(\d+) packets were thrown away", program.log))
+
+
+def _dropped(text: str) -> dict[str, int]:
+    if text.strip() == "none":
+        return {}
+    pairs = (item.rsplit(": ", 1) for item in text.split(", "))
+    return {reason: int(count) for reason, count in pairs}
+
+
+# ---- ping ---------------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class PingResult:
+    sent: int
+    received: int
+    output: str
+    reply_times: list[float]  # seconds since the epoch, one per reply (ping -D)
+
+    @property
+    def loss(self) -> float:
+        return 1 - self.received / self.sent if self.sent else 1.0
+
+    @property
+    def longest_gap(self) -> float:
+        """The longest time between two replies in a row, in seconds."""
+        times = self.reply_times
+        return max(
+            (later - earlier for earlier, later in zip(times, times[1:], strict=False)), default=0.0
+        )
+
+
+_PING_COUNTS = re.compile(r"(\d+) packets transmitted, (\d+) received")
+_PING_REPLY = re.compile(r"^\[(\d+\.\d+)\] \d+ bytes from", re.MULTILINE)
+
+
+def ping_command(
+    destination: str, count: int, size: int, interval: float, wait: float, pattern: str | None
+) -> list[str]:
+    command = [
+        "ping",
+        "-D",
+        "-c",
+        str(count),
+        "-i",
+        str(interval),
+        "-W",
+        f"{wait:g}",
+        "-s",
+        str(size),
+    ]
+    return [*command, *(["-p", pattern] if pattern else []), destination]
+
+
+def parse_ping(output: str, problem: str) -> PingResult:
+    counts = _PING_COUNTS.search(output)
+    if counts is None:
+        pytest.fail(f"{problem}\n{output}", pytrace=False)
+    replies = [float(seconds) for seconds in _PING_REPLY.findall(output)]
+    return PingResult(int(counts[1]), int(counts[2]), output, replies)
+
+
+# ---- iperf3 -------------------------------------------------------------------------------------
+
+
+def parse_iperf3(program: Program) -> dict[str, Any]:
+    """The JSON of a finished `iperf3 -J`; fails with the program's output if there is none."""
+    program.wait_exit(timeout=60)
+    try:
+        data: dict[str, Any] = json.loads(program.log)
+    except json.JSONDecodeError:
+        pytest.fail(program.failure_text("iperf3 printed no JSON"), pytrace=False)
+    if "error" in data:
+        pytest.fail(program.failure_text(f"iperf3 failed: {data['error']}"), pytrace=False)
+    return data
+
+
+def iperf_intervals(data: dict[str, Any]) -> dict[str, list[int]]:
+    """Bytes per reporting interval: "forward" is client to server, "reverse" server to client
+    (with -R, or the second stream of --bidir)."""
+    result: dict[str, list[int]] = {}
+    for interval in data["intervals"]:
+        for key, direction in (("sum", "forward"), ("sum_bidir_reverse", "reverse")):
+            if key in interval:
+                result.setdefault(direction, []).append(interval[key]["bytes"])
+    if data["start"]["test_start"]["reverse"]:  # with -R the plain "sum" flows to the client
+        result = {"reverse": result["forward"]}
+    return result
+
+
+def iperf_mbit(data: dict[str, Any]) -> dict[str, float]:
+    """Received throughput per direction in Mbit/s: a number to look at, never to test."""
+    end = data["end"]
+    if "sum_received_bidir_reverse" in end:
+        return {
+            "forward": end["sum_received"]["bits_per_second"] / 1e6,
+            "reverse": end["sum_received_bidir_reverse"]["bits_per_second"] / 1e6,
+        }
+    direction = "reverse" if data["start"]["test_start"]["reverse"] else "forward"
+    return {direction: end["sum_received"]["bits_per_second"] / 1e6}
+
+
+# ---- captures -----------------------------------------------------------------------------------
+
+
+class Pcap:
+    """A finished capture, read with tshark."""
+
+    def __init__(self, path: Path, tls_port: int) -> None:
+        self.path = path
+        self._tls_port = tls_port
+
+    def rows(self, display_filter: str, *fields: str) -> list[list[str]]:
+        """One row per packet that matches; several values of a field are joined by a comma."""
+        command = ["tshark", "-r", str(self.path), "-n", "-d", f"tcp.port=={self._tls_port},tls"]
+        command += ["-Y", display_filter] if display_filter else []
+        command += ["-T", "fields", "-E", "separator=/t", "-E", "occurrence=a"]
+        for field in fields:
+            command += ["-e", field]
+        done = subprocess.run(
+            command, capture_output=True, text=True, timeout=60, stdin=subprocess.DEVNULL
+        )
+        if done.returncode != 0:
+            pytest.fail(f"tshark failed on {self.path} ({done.returncode}):\n{done.stderr}")
+        return [line.split("\t") for line in done.stdout.splitlines()]
+
+    def count(self, display_filter: str) -> int:
+        return len(self.rows(display_filter, "frame.number"))
+
+
+class Capture:
+    """tcpdump on one interface of a node. Start it before what you want to see, then stop()."""
+
+    def __init__(self, lab: Lab, node: str, interface: str, tls_port: int) -> None:
+        self.name = f"{node}/{interface}"
+        self._tls_port = tls_port
+        self._path = lab.tmp / f"{node}-{interface}-{len(lab.programs)}.pcap"
+        # tcpdump writes to its standard output, which is a file of ours: the capture is not
+        # root-owned, and tcpdump cannot fail by dropping its rights and then writing as nobody.
+        # --immediate-mode: into a file, libpcap holds packets back for up to a second, and a
+        # capture that is stopped right after the traffic would miss the last ones.
+        command = ["tcpdump", "-i", interface, "-n", "-s", "0", "-U", "--immediate-mode", "-w", "-"]
+        self._program = lab.start(
+            node, f"tcpdump {self.name}", command, ready=r"listening on ", stdout=self._path
+        )
+
+    def stop(self) -> Pcap:
+        """End the capture. One that is empty, or has lost packets, fails the test."""
+        self._program.stop(signal.SIGINT)
+        log = self._program.log
+        counts = {}
+        for what in ("captured", "received by filter", "dropped by kernel"):
+            match = re.search(rf"(\d+) packets {what}", log)
+            assert match, f"tcpdump printed no statistics: {log}"
+            counts[what] = int(match[1])
+        if counts["captured"] == 0:
+            pytest.fail(f"the capture on {self.name} is empty, it proves nothing", pytrace=False)
+        # "received by filter" is what reached tcpdump, "captured" what it has written.
+        if counts["dropped by kernel"] or counts["captured"] != counts["received by filter"]:
+            pytest.fail(f"tcpdump on {self.name} lost packets: {log}", pytrace=False)
+        return Pcap(self._path, self._tls_port)
+
+
+class LinkWatch:
+    """`ip monitor link` in a node: the record of every interface that appears or goes away,
+    from the moment the constructor returns. A look at `ip link` cannot show that a device
+    never existed; this can."""
+
+    def __init__(self, lab: Lab, node: str) -> None:
+        self._program = lab.start(node, f"ip monitor {node}", ["ip", "monitor", "link"])
+        # The monitor has no "ready" line. A device that lives for a moment proves that it listens.
+        lab.run(node, "ip", "link", "add", "probe0", "type", "veth", "peer", "name", "probe1")
+        self._program.wait_for(r"probe0", timeout=5)
+        lab.run(node, "ip", "link", "del", "probe0")
+        self._program.wait_for(r"Deleted .*probe0", timeout=5)
+
+    @property
+    def events(self) -> str:
+        return self._program.log
+
+    def mark(self) -> int:
+        """A position in the record, for events_since()."""
+        return len(self.events)
+
+    def events_since(self, mark: int) -> str:
+        return self.events[mark:]

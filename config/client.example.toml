@@ -1,0 +1,16 @@
+# Configuration of `busvpn client --config FILE [--cert FILE --key FILE]`.
+# Relative file names in this file are relative to this file. A key that is unknown, missing or
+# has an impossible value stops the program with a message that names the key.
+
+server = "203.0.113.2"                   # IPv4 address of the VPN server (a name is not accepted)
+port = 8443                              # optional, default 8443
+server_name = "vpn.bus.lab"              # the name in the server's certificate, which is checked against it
+tun = "tun0"                             # optional, default tun0: name of the TUN device
+
+tunnel = "10.10.10.0/24"                 # the tunnel network that the server must announce, /16 to /30; a different one ends the connection
+lan = ["10.10.20.0/24"]                  # networks behind the server that this client talks to; [] means only the server itself
+                                         # Neither may contain the server's own address, or its encrypted packets would go into the tunnel.
+
+ca = "../pki/root/ca.crt"                # the root CA, the only certificate that is trusted
+cert = "../pki/clients/client1.chain.crt"  # optional here if --cert is given: client certificate followed by the intermediate CA
+key = "../pki/clients/client1.key"       # optional here if --key is given: private key, mode 0600; if it is encrypted the client asks for the passphrase

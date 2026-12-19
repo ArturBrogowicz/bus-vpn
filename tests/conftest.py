@@ -102,3 +102,46 @@ def pki_copy(pki: Pki, tmp_path: Path) -> Pki:
     shutil.copytree(pki.dir, target, copy_function=shutil.copy)
     _permissions(target, add=0o200)
     return replace(pki, dir=target)
+
+
+# ---- integration tests: marker and skip ---------------------------------------------------------
+
+INTEGRATION = Path(__file__).resolve().parent / "integration"
+LAB_SCRIPT = Path(__file__).resolve().parents[1] / "lab" / "netns-lab.sh"
+
+
+def _lab_unavailable() -> str | None:
+    """Why the namespace lab cannot be used here, or None if it can.
+
+    `status` only reads, and it needs the same right as every other lab command: root through
+    `sudo -n`. sudo asks for no password here, so a missing right shows as a failure, not a hang.
+    """
+    try:
+        done = subprocess.run(
+            ["sudo", "-n", str(LAB_SCRIPT), "status"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            stdin=subprocess.DEVNULL,
+        )
+    except (OSError, subprocess.TimeoutExpired) as exc:
+        return f"the namespace lab needs `sudo -n {LAB_SCRIPT} status`, which cannot run: {exc}"
+    if done.returncode != 0:
+        why = (done.stderr.strip() or done.stdout.strip()).splitlines()[:1]
+        return (
+            f"the namespace lab needs root without a password: `sudo -n {LAB_SCRIPT} status` "
+            f"failed ({done.returncode}): {why[0] if why else 'no message'}"
+        )
+    return None
+
+
+def pytest_collection_modifyitems(config: pytest.Config, items: list[pytest.Item]) -> None:
+    """Every test below tests/integration needs the lab, so it carries the marker `netns`
+    (pytest -m netns, pytest -m 'not netns'). Without a working `sudo -n` they are skipped."""
+    for item in items:
+        if INTEGRATION in item.path.parents:
+            item.add_marker(pytest.mark.netns)
+    wanting_lab = [item for item in items if item.get_closest_marker("netns")]
+    if wanting_lab and (reason := _lab_unavailable()):
+        for item in wanting_lab:
+            item.add_marker(pytest.mark.skip(reason=reason))

@@ -1079,6 +1079,68 @@ def test_every_socket_error_becomes_one_link_closed_with_a_sentence(
     assert "while writing" in str(caught.value)
 
 
+def ssl_error(reason: str) -> ssl.SSLError:
+    """An error as OpenSSL raises it: the reason is an attribute and part of the text."""
+    error = ssl.SSLError(1, f"[SSL: {reason}] text of OpenSSL")
+    error.reason = reason
+    return error
+
+
+# `final` is what a reconnect loop reads (T14): can trying again help? A value, not text.
+@pytest.mark.parametrize(
+    ("error", "final"),
+    [
+        (ConnectionResetError(104, "Connection reset by peer"), False),
+        (BrokenPipeError(32, "Broken pipe"), False),
+        (TimeoutError(110, "Connection timed out"), False),
+        (OSError(113, "No route to host"), False),
+        (ssl.SSLEOFError(8, "EOF occurred"), False),  # a silent break
+        (ssl.SSLZeroReturnError(6, "closed"), False),
+        # The peer does not speak what we need: it will not change its mind.
+        (ssl_error("WRONG_VERSION_NUMBER"), True),
+        (ssl_error("TLSV1_ALERT_PROTOCOL_VERSION"), True),
+        (ssl_error("DECRYPTION_FAILED_OR_BAD_RECORD_MAC"), True),
+    ],
+)
+def test_the_end_of_a_connection_says_whether_trying_again_can_help(
+    error: OSError, final: bool
+) -> None:
+    link, fake = fake_link()
+    fake.incoming.append(error)
+    with pytest.raises(LinkClosed) as caught:
+        link.receive()
+    assert caught.value.final is final
+
+
+def test_every_refusal_of_a_certificate_is_final_without_being_told_so() -> None:
+    assert LinkClosed("refused", refusal="it has expired").final is True
+    assert LinkClosed("a lost connection").final is False
+    assert LinkClosed("a peer that speaks another protocol", final=True).final is True
+
+
+def test_a_certificate_alert_in_the_handshake_is_final(
+    connect: Callable[..., tuple[Node, Node]], pki: Pki
+) -> None:
+    client, server = connect(client_cert=pki.bad("revoked"))
+    Loop(client, server).run(
+        lambda: client.error is not None and server.error is not None, "both ends to fail", 5
+    )
+    assert isinstance(client.error, LinkClosed) and client.error.final
+    assert isinstance(server.error, LinkClosed) and server.error.final
+
+
+def test_a_tls_version_that_does_not_fit_is_named_in_the_sentence() -> None:
+    link, fake = fake_link()
+    fake.incoming.append(ssl_error("TLSV1_ALERT_PROTOCOL_VERSION"))
+    with pytest.raises(LinkClosed, match="needs a peer that speaks TLS 1.3"):
+        link.receive()
+    link, fake = fake_link()
+    fake.incoming.append(ssl_error("DECRYPTION_FAILED_OR_BAD_RECORD_MAC"))
+    with pytest.raises(LinkClosed) as caught:  # another TLS error: final, but no hint
+        link.receive()
+    assert "TLS 1.3" not in str(caught.value) and caught.value.final
+
+
 def test_a_close_frame_that_arrived_before_a_failed_write_is_delivered_first() -> None:
     link, fake = fake_link()
     fake.incoming.append(encode(FrameType.CLOSE, bytes([CloseReason.BUSY])))

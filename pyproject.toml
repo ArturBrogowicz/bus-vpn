@@ -11,6 +11,9 @@ requires-python = ">=3.13"
 # The upper bound keeps a future major release from changing the API under us.
 dependencies = ["python-pytun>=2.4.2,<3"]
 
+[project.scripts]
+busvpn = "busvpn.cli:main"
+
 [project.optional-dependencies]
 dev = ["pytest", "hypothesis", "ruff", "mypy"]
 

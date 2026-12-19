@@ -91,3 +91,18 @@ class Session:
             reason,
             count,
         )
+
+    def summary(self, outbound: str, inbound: str) -> str:
+        """The counters for the log line at the end of a session: what passed, and why not the
+        rest. The two words name the directions for the reader, such as "to client"."""
+        parts = []
+        for direction, traffic in (
+            (outbound, self.counters.outbound),
+            (inbound, self.counters.inbound),
+        ):
+            dropped = ", ".join(f"{reason}: {count}" for reason, count in traffic.dropped.items())
+            parts.append(
+                f"{direction}: {traffic.packets} packets, {traffic.byte_count} bytes, "
+                f"dropped: {dropped or 'none'}"
+            )
+        return "; ".join(parts)

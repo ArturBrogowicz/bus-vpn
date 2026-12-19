@@ -342,3 +342,14 @@ def test_every_frame_wrap_produces_is_one_the_decoder_accepts(payload: int, sour
     frame = session.wrap(packet)
     if frame is not None:
         assert FrameDecoder().feed(frame) == [(FrameType.DATA, packet)]
+
+
+def test_the_summary_names_the_directions_with_the_words_it_is_given_and_each_drop_reason() -> None:
+    session = server_session()
+    session.accept(ipv4_packet("8.8.8.8", SERVER))
+    session.accept(ipv4_packet(CLIENT, SERVER))
+    assert session.summary("to client", "from client") == (
+        "to client: 0 packets, 0 bytes, dropped: none; "
+        "from client: 1 packets, 84 bytes, dropped: bad source: 1"
+    )
+    assert session.summary("to server", "from server").startswith("to server: 0 packets")
