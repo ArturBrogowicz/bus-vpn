@@ -197,3 +197,44 @@ Raw material for Presentation II. One entry per problem that took real effort: s
 - **Cause:** The tests asked whether the program ends with the right message, not whether it cleans up on the way.
 - **Solution:** One more test that checks the closed socket.
 - **Lesson:** Sabotage shows what the tests do not look at. Counting the tests (then more than 900) does not.
+
+## 2026-12-20: The lock-out of a real client can be calculated in advance (T15)
+
+- **Symptom:** With the old rule "close the oldest pending connection", a flood of 140 silent connections per second from one address let 0 of 20 logins of a real client through. The client had a round-trip time of 80 ms. In M3 the same attack had let 5 of 6 through.
+- **Cause:** The server has 8 places for connections in the handshake. At 140 new ones per second all 8 are taken again within 57 ms. A login over a slow line waits one round trip (80 ms) in such a place. So the real client is always the oldest when the next place is needed. An evenly paced flood is worse than a bursty one.
+- **Solution:** Close the oldest connection of the address that holds the most places. One attacker then pushes out only himself: 10 of 10 logins in the first run, 20 of 20 in the second. Many attackers with an address each are still a limit (F6).
+- **Lesson:** Places divided by the rate of the attack, compared with the client's round-trip time, tells in advance who is locked out. Measure with a slow client, not only over a fast local network.
+
+## 2026-12-20: A flood of refusals is also a flood of the log (T15)
+
+- **Symptom:** 800 refused connections per second for 30 s wrote 24001 log lines (3.9 MB). At this rate the disk fills by about 470 MB per hour, and the one refusal that matters is lost among them.
+- **Cause:** Every refusal is a security event and was written as a warning, whoever caused it.
+- **Solution:** Lines caused by connections without a login share a budget of 10 lines per 5 s. The rest is counted, and the count is written once at the end of the window. A flood of 15 s now writes 37 lines plus one count, and the sum is exactly the number of connections. Lines about a session are never left out, and `-v` writes everything.
+- **Lesson:** A limited log must still say that something is missing and how much. Without the count it would hide the attack it was built for.
+
+## 2026-12-20: The count must survive the end of the flood (T15)
+
+- **Symptom:** In a first design the number of left-out lines would only be written with the next log line. If the flood stops, or the operator stops the server, there may never be one.
+- **Cause:** A program that sleeps in `select()` does nothing until something arrives.
+- **Solution:** The end of the window is one more deadline for `select()`, like the keepalive. At shutdown the count is written before "server stopped". Breaking either turns tests red.
+- **Lesson:** For every piece of state an attack leaves behind, ask what happens to it when the attack stops and when the program stops.
+
+## 2026-12-20: Lines that are not written must not use up the budget (T15)
+
+- **Symptom:** In a sabotage test, connections that leave without a word (logged only with `-v`) used up the budget. A real refusal right after them was left out.
+- **Cause:** The budget counted lines before checking whether the log level would write them at all.
+- **Solution:** First ask the logger whether the line would be written, then the budget.
+- **Lesson:** A limit applies to what actually reaches the log, not to what the program considered writing.
+
+## 2026-12-20: Testing a limit whose exact numbers depend on timing (T15)
+
+- **Symptom:** How many lines a flood writes depends on how the connections fall into the 5-second windows, so exact numbers in a test would fail at random.
+- **Solution:** The tests check what must always hold: lines written plus lines counted equals lines caused; only a few are written; at least one is counted. A shorter window (2 lines per second) keeps them fast. They were repeated with the processors under load.
+- **Lesson:** Test the invariant, not one particular outcome of a race.
+
+## 2026-12-20: One packet in the first millisecond (T16)
+
+- **Symptom:** Every start logged a warning "dropped outbound packet of 48 bytes: not IPv4" on both sides. In the demo it would look like a fault.
+- **Cause:** When a network device comes up, Linux sends IPv6 packets of its own on it (a router solicitation, "is there a router here?"). Our VPN carries IPv4 only (D29), so the packet was dropped and reported.
+- **Solution:** Both programs switch IPv6 off on their own `tun0` before it comes up (D34). With the switch written right after `up()` instead, one packet still left in 5 of 5 runs, in the same millisecond as `up()`. A capture started on `tun0` cannot see it either, because `tcpdump -i tun0` can only start once the device exists; `tcpdump -i any` from before the start can.
+- **Lesson:** "Before" and "right after" are different when the kernel acts in the same millisecond. To prove that something never happens, start watching before it can happen.

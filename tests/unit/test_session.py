@@ -348,11 +348,35 @@ def test_the_summary_names_the_directions_with_the_words_it_is_given_and_each_dr
     session = server_session()
     session.accept(ipv4_packet("8.8.8.8", SERVER))
     session.accept(ipv4_packet(CLIENT, SERVER))
-    assert session.summary("to client", "from client") == (
+    # The duration comes last, after a "; ": tests/integration/tools.py reads the text of the last
+    # direction up to the next ";", and a duration glued to it would become part of a reason.
+    assert session.summary("to client", "from client", now=5.0) == (
         "to client: 0 packets, 0 bytes, dropped: none; "
-        "from client: 1 packets, 84 bytes, dropped: bad source: 1"
+        "from client: 1 packets, 84 bytes, dropped: bad source: 1; "
+        "lasted 5 s"
     )
-    assert session.summary("to server", "from server").startswith("to server: 0 packets")
+    assert session.summary("to server", "from server", now=5.0).startswith("to server: 0 packets")
+
+
+@pytest.mark.parametrize(
+    ("seconds", "said"),
+    [
+        (0.4, "0 s"),
+        (45.0, "45 s"),
+        (59.6, "1 min 00 s"),  # rounds up to the minute, not to "60 s"
+        (754.4, "12 min 34 s"),
+        (3723.0, "1 h 02 min 03 s"),
+        (90000.0, "25 h 00 min 00 s"),  # no days: a VPN session of a day is unusual enough
+    ],
+)
+def test_the_summary_ends_with_the_time_since_the_login_not_since_the_start_of_the_clock(
+    seconds: float, said: str
+) -> None:
+    # The login happens at 1000 s of the monotonic clock, which starts at boot: only the
+    # difference means anything.
+    session = Session("client1", PacketRule((), (), MTU), PacketRule((), (), MTU), now=1000.0)
+    summary = session.summary("to client", "from client", now=1000.0 + seconds)
+    assert summary.endswith(f"; lasted {said}"), summary
 
 
 # --- Heartbeat: when a KEEPALIVE is due and when the peer has been silent too long ---

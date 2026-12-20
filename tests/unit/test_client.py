@@ -553,14 +553,39 @@ def test_a_valid_certificate_logs_in_and_the_device_gets_the_address_of_welcome(
     assert time.monotonic() - started < 2  # "within about a second", and a loaded machine
 
     connected = messages(caplog, "connected to")
-    assert connected == [
-        f"connected to 127.0.0.1:{server.port} as {CLIENT_IP}, tunnel 10.10.10.0/24, "
-        f"server {SERVER_IP}, MTU {MTU}, networks behind it: 10.10.20.0/24"
-    ]
+    assert len(connected) == 1
+    assert re.fullmatch(
+        rf"connected to 127\.0\.0\.1:{server.port} "
+        rf"\(certificate for '{re.escape(SERVER_NAME)}' verified, TLSv1\.3 TLS_\w+\) "
+        rf"as {CLIENT_IP}, tunnel 10\.10\.10\.0/24, server {SERVER_IP}, MTU {MTU}, "
+        r"networks behind it: 10\.10\.20\.0/24",
+        connected[0],
+    ), connected[0]
     assert tuns.opened[0].closed  # the device is removed
     assert "Traceback" not in capsys.readouterr().err
     # The server was told: it did not see a lost connection.
     wait_for_log(caplog, "session of 'client1' ended: the client ended it: SHUTDOWN")
+
+
+def test_the_connected_line_names_the_server_the_version_and_the_cipher_the_server_agrees(
+    real_server: Callable[..., Running],
+    config_file: Callable[..., Path],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # The server logs what it negotiated; the client must say the same, not a guess of its own.
+    server = real_server()
+
+    def during() -> None:
+        wait_for_log(caplog, "connected to")
+
+    assert run_cli(client_argv(config_file(server.port)), during, then=signal.SIGTERM) == 0
+    seen_by_server = messages(caplog, "session started")[0]
+    found = re.search(r"address \S+, (TLSv\S+) (\S+)$", seen_by_server)
+    assert found, seen_by_server
+    version, cipher = found.groups()
+    (line,) = messages(caplog, "connected to")
+    assert f"certificate for '{SERVER_NAME}' verified" in line
+    assert f", {version} {cipher})" in line, (line, seen_by_server)
 
 
 def test_the_device_is_opened_only_after_welcome_and_connected_only_after_the_device(
@@ -646,6 +671,7 @@ def test_packets_pass_both_ways_through_the_real_server(
     summary = messages(caplog, "session ended")[0]
     assert "to server: 2 packets, 80 bytes, dropped: none" in summary
     assert "from server: 2 packets, 80 bytes, dropped: none" in summary
+    assert re.search(r"; lasted \d+ s$", summary), summary
 
 
 def test_packets_that_break_the_rules_are_dropped_and_counted_in_both_directions(
@@ -1987,8 +2013,10 @@ def test_a_server_that_is_stopped_and_started_again_gets_the_client_back_on_the_
     ended = messages(caplog, "the connection ended: the server is shutting down")
     assert len(ended) == 1 and "Traffic for the tunnel is held back" in ended[0]
     assert "tun-test and its routes stay" in ended[0]
+    # One line: how long, and what the new handshake negotiated. No repeat of the start block.
     assert re.fullmatch(
-        r"connected again after \d+ s without a tunnel", messages(caplog, "connected again")[0]
+        r"connected again after \d+ s without a tunnel, TLSv1\.3 TLS_\w+",
+        messages(caplog, "connected again")[0],
     )
     assert any(m.startswith("attempt 1 failed: cannot reach the server") for m in caplog.messages)
 

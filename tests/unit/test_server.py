@@ -6,7 +6,8 @@ descriptor (a pipe) so that the selector can watch it. No root is needed.
 
 Sections: 1 login and WELCOME, 2 packets, 3 one client after the other, 4 stale packets,
 5 limits on connections that have not logged in, 6 errors of one connection, 7 errors that end
-the program, 8 shutdown, 9 start, 10 keepalive and dead peer detection.
+the program, 8 shutdown, 9 start, 10 keepalive and dead peer detection, 11 which connection is
+closed to make room (per address), 12 the log under a flood.
 """
 
 from __future__ import annotations
@@ -605,11 +606,9 @@ def test_20_silent_connections_do_not_stop_a_real_client_that_comes_after_them(
     # ones, the 7 newest are still waiting (the real client has left the pending state).
     assert all(closed_by_server(sock, TIMEOUT) for sock in silent[:13])
     assert not any(closed_by_server(sock, 0.05) for sock in silent[13:])
-    # One warning for the series and not 13 lines; the rest shows with --verbose only.
-    assert len(log_lines(caplog, "the oldest is closed", logging.WARNING)) == 1
-    assert len(log_lines(caplog, "the oldest is closed", logging.DEBUG)) == 12
-    connect(running.port).welcome()  # the next connection that fits: the log sums it up
-    wait_for_log(caplog, "13 pending connections were closed to make room")
+    # The test logs at DEBUG, like a server with -v, so every line is written. Section 12 has the
+    # server without -v, where a flood of them is limited.
+    assert len(log_lines(caplog, "closed to make room", logging.WARNING)) == 13
 
 
 def test_silent_connections_that_keep_arriving_do_not_stop_a_real_client_who_logs_in(
@@ -1136,6 +1135,7 @@ def test_a_client_that_goes_silent_loses_its_session_after_the_dead_time_and_the
     assert len(ended) == 1
     assert "connection lost: nothing has arrived from the client for" in ended[0]
     assert "to client: 0 packets, 0 bytes, dropped: none" in ended[0]  # the counters are logged
+    assert re.search(r"; lasted \d+ s$", ended[0]), ended[0]
     # Only that session ended, and the place is free: another name is not told "busy".
     second = connect(running.port, "client2")
     assert second.welcome().address.ip == IPv4Address(CLIENT_IP)
@@ -1230,6 +1230,8 @@ def test_a_server_that_was_frozen_and_finds_nothing_waiting_ends_the_session(
     ended = log_lines(caplog, "session of 'client1' ended", logging.INFO)
     assert len(ended) == 1
     assert re.search(r"nothing has arrived from the client for 6\d s", ended[0])
+    # The session started before the freeze: the minute that the clock jumped is in its duration.
+    assert re.search(r"; lasted 1 min 0\d s$", ended[0]), ended[0]
 
 
 def test_the_server_sleeps_until_the_nearest_of_the_keepalive_and_a_handshake_deadline(
@@ -1301,3 +1303,368 @@ def test_a_peer_that_sends_keepalives_but_never_reads_keeps_its_session_and_gets
         assert count_log(caplog, "queueing a KEEPALIVE") == queued_keepalives
     finally:
         client.sock.close()
+
+
+# ---- 11. which connection is closed to make room ---------------------------------------------
+# Every connection of these tests comes from the machine itself. Linux accepts any address of
+# 127.0.0.0/8 as the source, so a test can be several "computers" by binding to 127.0.0.2, .3 ...
+
+
+@pytest.fixture
+def raw_from(start: Callable[..., Running]) -> Iterator[Callable[[int, str], socket.socket]]:
+    """raw_from(port, "127.0.0.2") -> a plain TCP connection that comes from that address."""
+    sockets: list[socket.socket] = []
+
+    def make(port: int, source: str) -> socket.socket:
+        sock = socket.socket()
+        sock.settimeout(TIMEOUT)
+        sock.bind((source, 0))
+        sock.connect(("127.0.0.1", port))
+        sockets.append(sock)
+        return sock
+
+    yield make
+    for sock in sockets:
+        sock.close()
+
+
+def log_in_over(sock: socket.socket, pki_copy: Pki) -> Client:
+    """The TLS handshake of client1 over a connection that was opened earlier."""
+    context = client_context(pki_copy.ca, *pki_copy.client("client1"))
+    return Client(context.wrap_socket(sock, server_hostname=SERVER_NAME))
+
+
+def test_a_real_client_with_a_slow_handshake_survives_a_flood_from_another_address(
+    start: Callable[..., Running],
+    raw_from: Callable[[int, str], socket.socket],
+    pki_copy: Pki,
+) -> None:
+    running = start()
+    # Connected and not yet heard from, as over a line with a round trip of 80 ms: the oldest
+    # connection of all. Under the rule "the oldest goes" this is the one that is closed first.
+    slow = raw_from(running.port, "127.0.0.2")
+    flood = [raw_from(running.port, "127.0.0.1") for _ in range(3 * MAX_PENDING)]
+    # The server has dealt with nearly all of them when this one is closed: every one of the
+    # flood needed a place. Only now does the slow client say its first word.
+    assert closed_by_server(flood[-MAX_PENDING - 1], TIMEOUT)
+
+    client = log_in_over(slow, pki_copy)
+    try:
+        client.welcome()
+    finally:
+        client.sock.close()
+
+
+def test_a_flood_from_the_address_of_the_real_client_still_pushes_it_out(
+    start: Callable[..., Running],
+    raw_from: Callable[[int, str], socket.socket],
+    pki_copy: Pki,
+) -> None:
+    # The limit of the rule, and the control of the test above: without it that test would pass
+    # also if the flood were too weak to push anybody out. Behind one NAT address the real client
+    # and the attacker are the same "address", and the real client is the oldest.
+    running = start()
+    slow = raw_from(running.port, "127.0.0.1")
+    flood = [raw_from(running.port, "127.0.0.1") for _ in range(3 * MAX_PENDING)]
+    assert closed_by_server(flood[-MAX_PENDING - 1], TIMEOUT)  # as in the test above
+    with pytest.raises(OSError):  # the server has closed it
+        log_in_over(slow, pki_copy)
+
+
+def test_with_the_same_number_at_several_addresses_the_oldest_connection_of_those_goes(
+    start: Callable[..., Running], raw_from: Callable[[int, str], socket.socket]
+) -> None:
+    running = start()
+    # In the order of arrival. The addresses .1 and .2 hold three each and .3 holds two, but
+    # the oldest connection of all is one of .3, which does not hold the most.
+    order = ["127.0.0.3", "127.0.0.1", "127.0.0.2", "127.0.0.1", "127.0.0.2", "127.0.0.3"]
+    order += ["127.0.0.1", "127.0.0.2"]
+    held = [raw_from(running.port, address) for address in order]
+    raw_from(running.port, "127.0.0.4")  # a place is needed
+    assert closed_by_server(held[1], TIMEOUT)  # the oldest of .1 and .2
+    assert not any(closed_by_server(sock, 0.05) for sock in [held[0], *held[2:]])
+
+
+def test_when_every_address_holds_one_connection_the_oldest_of_all_goes(
+    start: Callable[..., Running], raw_from: Callable[[int, str], socket.socket]
+) -> None:
+    running = start()
+    held = [raw_from(running.port, f"127.0.0.{n}") for n in range(1, MAX_PENDING + 1)]
+    raw_from(running.port, "127.0.0.9")
+    assert closed_by_server(held[0], TIMEOUT)
+    assert not any(closed_by_server(sock, 0.05) for sock in held[1:])
+
+
+def test_the_port_does_not_make_an_address(
+    start: Callable[..., Running], raw_from: Callable[[int, str], socket.socket]
+) -> None:
+    # Eight connections of one address have eight different ports, and the ninth address is
+    # another one: if the port counted, every connection would be an address of its own, all
+    # would hold one, and the oldest of all (the one of .2) would go.
+    running = start()
+    older = raw_from(running.port, "127.0.0.2")
+    crowd = [raw_from(running.port, "127.0.0.1") for _ in range(MAX_PENDING - 1)]
+    assert len({sock.getsockname()[1] for sock in crowd}) == MAX_PENDING - 1
+    raw_from(running.port, "127.0.0.3")
+    assert closed_by_server(crowd[0], TIMEOUT)
+    assert not closed_by_server(older, 0.05)
+
+
+# ---- 12. the log under a flood ---------------------------------------------------------------
+# The server writes a line for every connection that is refused or closed before the login, and
+# a program on the network can make hundreds of them per second. The limit is 10 lines per 5 s
+# (linebudget.py); these tests use 2 lines per second, so that they are short. The limit is for a
+# server without -v: the tests at DEBUG, like all of the file above, write every line.
+
+SMALL_LIMIT, SMALL_WINDOW = 2, 1.0
+
+
+@pytest.fixture
+def small_budget(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(server_module, "LOG_LIMIT", SMALL_LIMIT)
+    monkeypatch.setattr(server_module, "LOG_WINDOW", SMALL_WINDOW)
+
+
+@pytest.fixture
+def without_v(start: Callable[..., Running], caplog: pytest.LogCaptureFixture) -> None:
+    """The log of a server that is not started with -v: INFO and above."""
+    caplog.set_level(logging.INFO, logger="busvpn")
+
+
+def no_certificate(pki_copy: Pki) -> ssl.SSLContext:
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.load_verify_locations(pki_copy.ca)
+    return context
+
+
+def stranger_lines(caplog: pytest.LogCaptureFixture) -> list[str]:
+    """What the server wrote about connections that had not logged in."""
+    messages = [r.getMessage() for r in caplog.records if r.name == "busvpn.server"]
+    return [
+        m
+        for m in messages
+        if m.startswith(("connection from", "refused the connection", "internal error"))
+    ]
+
+
+def reported_as_left_out(caplog: pytest.LogCaptureFixture) -> list[int]:
+    """The numbers in the lines that say how many lines were left out."""
+    found = [re.match(r"(\d+) more log lines", r.getMessage()) for r in caplog.records]
+    return [int(m.group(1)) for m in found if m]
+
+
+def assert_limited(caplog: pytest.LogCaptureFixture, lines_made: int) -> None:
+    """The flood made `lines_made` lines. A few were written, and the others were counted. The
+    count is written without another connection to wake the server up: the test does not make
+    one."""
+    deadline = time.monotonic() + TIMEOUT
+    while time.monotonic() < deadline:
+        written, left_out = len(stranger_lines(caplog)), sum(reported_as_left_out(caplog))
+        if written + left_out >= lines_made:
+            break
+        time.sleep(0.01)
+    assert written + left_out == lines_made, f"{written} written, {left_out} counted"
+    assert 1 <= written <= lines_made // 2  # a few lines, not all of them
+    assert left_out >= 1
+
+
+def test_a_handful_of_refusals_one_after_the_other_are_all_written_in_full(
+    start: Callable[..., Running],
+    connect: Callable[..., Client],
+    pki_copy: Pki,
+    without_v: None,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    running = start()  # the real limit, 10 lines per 5 s
+    asked = [
+        ("revoked", "it has been revoked"),
+        ("expired", "it has expired"),
+        ("wrong-eku", "not meant for this use"),
+        ("no certificate", "the peer sent none"),
+    ]
+    ports = []
+    for label, _ in asked:
+        context = no_certificate(pki_copy) if label == "no certificate" else None
+        context = context or client_context(pki_copy.ca, *pki_copy.bad(label))
+        ports.append(connect(running.port, context=context).sock.getsockname()[1])
+    wait_until(lambda: len(stranger_lines(caplog)) == len(asked), "four lines about four refusals")
+    for line, port, (_, sentence) in zip(stranger_lines(caplog), ports, asked, strict=True):
+        assert f"127.0.0.1:{port}" in line and sentence in line  # the address and the reason
+    assert running.server._budget.report_due() is None  # nothing was left out
+
+
+def test_a_flood_of_refused_certificates_writes_a_few_lines_and_then_the_count(
+    small_budget: None,
+    without_v: None,
+    start: Callable[..., Running],
+    connect: Callable[..., Client],
+    pki_copy: Pki,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    running = start()
+    for _ in range(12):
+        connect(running.port, context=no_certificate(pki_copy))
+    assert_limited(caplog, lines_made=12)  # the flood is over; the count comes by itself
+    warning = next(r for r in caplog.records if "left out" in r.getMessage())
+    assert warning.levelno == logging.WARNING
+
+
+def test_with_v_every_line_is_written_and_nothing_is_left_out(
+    small_budget: None,
+    start: Callable[..., Running],  # the log of `start` is at DEBUG, like -v
+    connect: Callable[..., Client],
+    pki_copy: Pki,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    running = start()
+    for _ in range(12):
+        connect(running.port, context=no_certificate(pki_copy))
+    wait_until(lambda: len(stranger_lines(caplog)) == 12, "12 lines about 12 refusals")
+    time.sleep(2 * SMALL_WINDOW)
+    assert reported_as_left_out(caplog) == []
+
+
+def test_lines_that_are_not_written_anyway_do_not_use_up_the_limit(
+    small_budget: None,
+    without_v: None,
+    start: Callable[..., Running],
+    connect: Callable[..., Client],
+    raw: Callable[[int], socket.socket],
+    pki_copy: Pki,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    running = start()
+    for _ in range(6 * SMALL_LIMIT):
+        raw(running.port).close()  # leaves before the login: a line for -v only
+    connect(running.port).welcome()  # the server has seen all of them when this one is in
+    for _ in range(SMALL_LIMIT):
+        connect(running.port, context=no_certificate(pki_copy))
+    wait_until(lambda: len(stranger_lines(caplog)) == SMALL_LIMIT, "the refusals to be written")
+    assert running.server._budget.report_due() is None  # nothing was left out
+
+
+def test_a_flood_of_logins_that_are_busy_is_limited(
+    small_budget: None,
+    without_v: None,
+    start: Callable[..., Running],
+    connect: Callable[..., Client],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    running = start()
+    connect(running.port, "client1").welcome()  # the place is taken
+    for _ in range(12):
+        connect(running.port, "client2")
+    assert_limited(caplog, lines_made=12)
+
+
+def test_a_flood_of_silent_connections_that_run_out_of_time_is_limited(
+    small_budget: None,
+    without_v: None,
+    start: Callable[..., Running],
+    raw: Callable[[int], socket.socket],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    running = start(handshake_timeout=0.3)
+    for _ in range(MAX_PENDING):  # no more than the places: nothing is pushed out
+        raw(running.port)
+    assert_limited(caplog, lines_made=MAX_PENDING)
+    assert any("no TLS handshake within 0.3 s" in line for line in stranger_lines(caplog))
+
+
+def test_a_flood_of_silent_connections_that_push_each_other_out_is_limited(
+    small_budget: None,
+    without_v: None,
+    start: Callable[..., Running],
+    raw: Callable[[int], socket.socket],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    running = start()
+    for _ in range(MAX_PENDING + 12):  # the first 8 fit, each of the others pushes one out
+        raw(running.port)
+    assert_limited(caplog, lines_made=12)
+    assert all("to make room" in line for line in stranger_lines(caplog))
+
+
+def test_a_flood_of_connections_without_a_tls_context_is_limited(
+    small_budget: None,
+    without_v: None,
+    start: Callable[..., Running],
+    raw: Callable[[int], socket.socket],
+    config: ServerConfig,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    running = start()
+    config.crl.rename(config.crl.with_name("crls.away"))  # no CRL: no context (D14)
+    for _ in range(12):
+        raw(running.port)
+    assert_limited(caplog, lines_made=12)
+    assert all("no TLS context" in line for line in stranger_lines(caplog))
+
+
+def test_a_flood_of_internal_errors_is_limited_in_the_same_way(
+    small_budget: None,
+    without_v: None,
+    start: Callable[..., Running],
+    connect: Callable[..., Client],
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    def broken(sock: ssl.SSLSocket) -> str:
+        raise RuntimeError("a bug")
+
+    monkeypatch.setattr(server_module, "peer_name", broken)
+    running = start()
+    for _ in range(12):
+        connect(running.port)
+    # Every connection makes two lines: the error with its traceback, and the end of it.
+    assert_limited(caplog, lines_made=2 * 12)
+
+
+def test_a_server_that_stops_in_the_middle_of_a_flood_writes_the_count_first(
+    without_v: None,
+    start: Callable[..., Running],
+    connect: Callable[..., Client],
+    pki_copy: Pki,
+    monkeypatch: pytest.MonkeyPatch,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    monkeypatch.setattr(server_module, "LOG_LIMIT", SMALL_LIMIT)
+    monkeypatch.setattr(server_module, "LOG_WINDOW", 60.0)  # it does not end by itself
+    running = start()
+    for _ in range(12):
+        connect(running.port, context=no_certificate(pki_copy))
+    wait_until(lambda: running.server._budget.report_due() is not None, "lines to be left out")
+    assert reported_as_left_out(caplog) == []  # the window is still open
+    running.stop()
+    assert sum(reported_as_left_out(caplog)) + len(stranger_lines(caplog)) == 12
+    messages = [r.getMessage() for r in caplog.records]
+    assert messages.index("server stopped") > max(
+        i for i, m in enumerate(messages) if "more log lines" in m
+    )  # the count is not the last word
+
+
+def test_a_session_that_starts_and_ends_in_the_middle_of_a_flood_is_written_in_full(
+    without_v: None,
+    start: Callable[..., Running],
+    connect: Callable[..., Client],
+    pki_copy: Pki,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    running = start()  # the real limit: 10 lines per 5 s, which the flood uses up at once
+
+    def refuse(count: int) -> None:
+        for _ in range(count):
+            connect(running.port, context=no_certificate(pki_copy))
+
+    refuse(30)
+    wait_until(lambda: running.server._budget.report_due() is not None, "lines to be left out")
+    client = connect(running.port, "client1")
+    client.welcome()
+    refuse(30)  # more of it while the session is up
+    client.send(encode(FrameType.CLOSE, bytes([CloseReason.SHUTDOWN])))
+    wait_for_log(caplog, "session of 'client1' ended")
+    refuse(30)
+
+    assert len(log_lines(caplog, "session started: 'client1'", logging.INFO)) == 1
+    assert len(log_lines(caplog, "session of 'client1' ended", logging.INFO)) == 1
+    assert len(stranger_lines(caplog)) <= 10  # the flood itself was limited all the time

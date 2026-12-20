@@ -11,6 +11,7 @@ import errno
 import ipaddress
 import logging
 import os
+from pathlib import Path
 from types import TracebackType
 from typing import Self
 
@@ -21,6 +22,9 @@ log = logging.getLogger(__name__)
 # One read() returns one packet and silently cuts it if the buffer is too small. 65535 is the
 # largest IP packet, so no MTU setting can make us cut one.
 _READ_SIZE = 65535
+
+# The kernel's switch for IPv6 on one device. It belongs to that device and goes away with it.
+_IPV6_CONF = Path("/proc/sys/net/ipv6/conf")
 
 # Errors of write() that concern this one packet only, so the caller can drop it and go on:
 # EINVAL: the kernel does not accept it as an IP packet (empty, or not version 4 or 6).
@@ -122,7 +126,28 @@ def _open_hint(exc: OSError) -> str:
     return str(exc)
 
 
+def _disable_ipv6(name: str) -> None:
+    """Switch IPv6 off on this device (D34), so that the kernel sends no IPv6 packets of its own
+    into it. They would be dropped anyway (D29), but as a warning at every start. It must happen
+    before up(), because the kernel talks from then on. Never an error: the packet rules drop
+    IPv6 in any case. Only this device is touched, never `all` or `default`.
+    """
+    switch = _IPV6_CONF / name / "disable_ipv6"
+    try:
+        switch.write_text("1")
+    except FileNotFoundError:
+        log.debug("%s does not exist: this kernel has no IPv6, nothing to switch off", switch)
+    except OSError as exc:
+        log.warning(
+            "cannot switch IPv6 off on %s: %s. The kernel may send IPv6 packets of its own into "
+            "the tunnel. They are dropped and counted as 'not IPv4', nothing gets through",
+            name,
+            exc.strerror or exc,
+        )
+
+
 def _configure(dev: pytun.TunTapDevice, address: ipaddress.IPv4Interface, mtu: int) -> None:
+    _disable_ipv6(dev.name)
     try:
         dev.addr = str(address.ip)
         # The netmask must be set before up(). The kernel adds the on-link route of the subnet

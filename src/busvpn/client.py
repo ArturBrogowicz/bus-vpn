@@ -137,6 +137,7 @@ class Login:
     welcome: Welcome
     early: list[Frame]
     at: float  # time.monotonic() of WELCOME; the server's clock for this session started then
+    tls: str  # what was negotiated, for the log: "TLSv1.3 TLS_AES_256_GCM_SHA384"
 
 
 def run_client(config: ClientConfig, ctx: ssl.SSLContext) -> None:
@@ -160,7 +161,7 @@ def run_client(config: ClientConfig, ctx: ssl.SSLContext) -> None:
                     routes.add_routes(tun.name, config.lan)
                     server = first.welcome.server
                     watch.start(tun.name, server, config.tunnel, config.lan)
-                    _say_connected(config, first.welcome)
+                    _say_connected(config, first)
                     _stay_connected(config, ctx, tun, first, watch)
             finally:
                 # Each session closes its own link. This one is for a failed set-up above.
@@ -192,7 +193,11 @@ def _stay_connected(
         # send it again if it still matters.
         if thrown := discard_queued(tun):
             log.info("%d packets were thrown away that waited for the tunnel", thrown)
-        log.info("connected again after %.0f s without a tunnel", time.monotonic() - interrupted)
+        log.info(
+            "connected again after %.0f s without a tunnel, %s",
+            time.monotonic() - interrupted,
+            login.tls,
+        )
 
 
 def _carry(
@@ -232,11 +237,17 @@ def _reconnect(
             log.warning("attempt %d failed: %s", attempt, end)
 
 
-def _say_connected(config: ClientConfig, welcome: Welcome) -> None:
+def _say_connected(config: ClientConfig, login: Login) -> None:
+    welcome = login.welcome
+    # The name is the one the certificate was checked against (D28): the handshake would not
+    # have finished with another. TLS 1.3 only (tls.py), so "TLSv1.3" is a fact, not a hope.
     log.info(
-        "connected to %s:%d as %s, tunnel %s, server %s, MTU %d, networks behind it: %s",
+        "connected to %s:%d (certificate for %r verified, %s) as %s, tunnel %s, server %s, "
+        "MTU %d, networks behind it: %s",
         config.server,
         config.port,
+        config.server_name,
+        login.tls,
         welcome.address.ip,
         config.tunnel,
         welcome.server,
@@ -250,7 +261,8 @@ def _log_in(
 ) -> Login:
     """TCP, TLS handshake, WELCOME: one attempt. `first` is the WELCOME of the first login, or
     None if this is it. A failure is a LinkClosed, and the link is closed."""
-    link = _connect(config, ctx, watch)
+    tls = _connect(config, ctx, watch)
+    link = Link(tls)
     try:
         _wait_for(
             watch, link, link.handshake, HANDSHAKE_TIMEOUT, "the TLS handshake did not finish"
@@ -258,13 +270,13 @@ def _log_in(
         welcome, early = _read_welcome(watch, link)
         if problem := _welcome_problem(welcome, config.tunnel, first):
             raise _refuse(link, problem)
-        return Login(link, welcome, early, time.monotonic())
+        return Login(link, welcome, early, time.monotonic(), _tls_text(tls))
     except BaseException:  # also a signal: the server is told as far as it can be
         link.close(CloseReason.SHUTDOWN)
         raise
 
 
-def _connect(config: ClientConfig, ctx: ssl.SSLContext, watch: routes.RouteWatch) -> Link:
+def _connect(config: ClientConfig, ctx: ssl.SSLContext, watch: routes.RouteWatch) -> ssl.SSLSocket:
     """The TCP connection and the TLS socket. The handshake itself comes later, step by step."""
     address = (str(config.server), config.port)
     try:
@@ -285,7 +297,13 @@ def _connect(config: ClientConfig, ctx: ssl.SSLContext, watch: routes.RouteWatch
         # After a success this does nothing, because wrap_socket() took the descriptor over. After
         # a failure, or a signal in the middle of it, it is what closes the socket.
         sock.close()
-    return Link(tls)
+    return tls
+
+
+def _tls_text(tls: ssl.SSLSocket) -> str:
+    """The version and the cipher suite of a finished handshake, for the log."""
+    cipher = tls.cipher()
+    return f"{tls.version()} {cipher[0] if cipher else '?'}"
 
 
 def _tcp_connect(watch: routes.RouteWatch, address: tuple[str, int]) -> socket.socket:
@@ -446,7 +464,8 @@ class Client:
             raise _refuse(self._link, f"the server broke the protocol: {exc}") from exc
         finally:
             self._selector.close()
-            log.info("session ended: %s", self._session.summary("to server", "from server"))
+            end = self._session.summary("to server", "from server", time.monotonic())
+            log.info("session ended: %s", end)
 
     def _step(self) -> None:
         link, heartbeat = self._link, self._session.heartbeat

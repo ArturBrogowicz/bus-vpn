@@ -8,12 +8,15 @@ import errno
 import ipaddress
 import logging
 import os
+import shutil
 from collections.abc import Callable, Iterator
+from pathlib import Path
 from typing import Any
 
 import pytest
 import pytun
 
+from busvpn import tun as tun_module
 from busvpn.tun import TunDevice, TunError
 
 ADDRESS = ipaddress.IPv4Interface("10.10.10.2/24")
@@ -34,6 +37,7 @@ class FakeDevice:
 
     fail_on: str | None = None  # name of the attribute or method that fails
     fail_with: BaseException = os_error(errno.EINVAL)
+    switch: Path | None = None  # the IPv6 switch of this device, to see what up() finds there
 
     def __init__(self, name: str, flags: int) -> None:
         self.flags = flags
@@ -44,6 +48,7 @@ class FakeDevice:
         self.read_size = 0
         self.is_up = False
         self.at_up: tuple[Any, Any, Any] = (None, None, None)
+        self.switch_at_up: str | None = None
         self.close_calls = 0
         self._fds = os.pipe()
         os.set_inheritable(self._fds[0], True)  # as pytun leaves its descriptor
@@ -57,6 +62,9 @@ class FakeDevice:
         if self.fail_on == "up":
             raise self.fail_with
         self.at_up = (self.addr, self.netmask, self.mtu)
+        self.switch_at_up = (
+            self.switch.read_text() if self.switch and self.switch.is_file() else None
+        )
         self.is_up = True
 
     def fileno(self) -> int:
@@ -82,6 +90,22 @@ class FakeDevice:
         if self.close_calls == 1:
             for fd in self._fds:
                 os.close(fd)
+
+
+@pytest.fixture(autouse=True)
+def ipv6_conf(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+    """The kernel's IPv6 settings as files in a temporary directory, every switch at "0".
+
+    For every test of this file: run as root, the code would otherwise write to the real
+    /proc/sys/net/ipv6/conf, and a real tun0 or tun3 of the machine would lose its IPv6.
+    """
+    conf = tmp_path / "ipv6-conf"
+    for name in ("all", "default", "tun0", "tun1", "tun3"):
+        (conf / name).mkdir(parents=True)
+        (conf / name / "disable_ipv6").write_text("0")
+    monkeypatch.setattr(tun_module, "_IPV6_CONF", conf)
+    monkeypatch.setattr(FakeDevice, "switch", conf / "tun0" / "disable_ipv6")
+    return conf
 
 
 @pytest.fixture
@@ -189,6 +213,101 @@ def test_open_failure_names_the_device_and_what_to_do(
 def test_real_library_refuses_a_normal_user_with_an_understandable_message() -> None:
     with pytest.raises(TunError, match=r"'busvpn-unit'.*CAP_NET_ADMIN"):
         TunDevice("busvpn-unit", ADDRESS, MTU)
+
+
+# --- IPv6 off on the device (D34) ---
+
+
+def switch_of(conf: Path, name: str) -> str:
+    return (conf / name / "disable_ipv6").read_text()
+
+
+def test_ipv6_is_switched_off_on_the_device_before_it_comes_up(
+    fake: FakeDevice, ipv6_conf: Path
+) -> None:
+    assert switch_of(ipv6_conf, "tun0") == "1"
+    # From the moment the device is up the kernel sends its own IPv6 packets into it, so the
+    # switch must be set by then.
+    assert fake.switch_at_up == "1"
+    assert fake.is_up
+
+
+def test_the_switch_of_the_device_is_the_only_one_that_is_touched(
+    tun: TunDevice, ipv6_conf: Path
+) -> None:
+    # `all` and `default` would change IPv6 for every interface of the machine, SSH included.
+    for other in ("all", "default", "tun1", "tun3"):
+        assert switch_of(ipv6_conf, other) == "0", other
+
+
+def test_the_switch_is_the_one_of_the_name_that_the_kernel_chose(
+    devices: list[FakeDevice], ipv6_conf: Path
+) -> None:
+    with TunDevice("tun%d", ADDRESS, MTU):
+        assert switch_of(ipv6_conf, "tun3") == "1"
+    assert switch_of(ipv6_conf, "tun0") == "0"
+
+
+def informed(caplog: pytest.LogCaptureFixture) -> list[str]:
+    """What the code said above DEBUG."""
+    return [r.getMessage() for r in caplog.records if r.levelno > logging.DEBUG]
+
+
+@pytest.mark.parametrize("missing", ["the whole ipv6 directory", "the directory of the device"])
+def test_a_kernel_without_ipv6_is_no_problem_and_says_nothing_above_debug(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+    ipv6_conf: Path,
+    devices: list[FakeDevice],
+    caplog: pytest.LogCaptureFixture,
+    missing: str,
+) -> None:
+    if missing == "the whole ipv6 directory":
+        monkeypatch.setattr(tun_module, "_IPV6_CONF", tmp_path / "no-ipv6-in-this-kernel")
+    else:
+        shutil.rmtree(ipv6_conf / "tun0")
+    monkeypatch.setattr(FakeDevice, "switch", None)
+    with caplog.at_level(logging.DEBUG, logger="busvpn.tun"), TunDevice("tun0", ADDRESS, MTU):
+        assert devices[0].is_up
+    assert informed(caplog) == [
+        "opened TUN device tun0 with 10.10.10.2/24, MTU 1400",
+        "closed TUN device tun0",
+    ]
+    assert "no IPv6" in caplog.text  # at DEBUG it is there, for whoever asks with -v
+
+
+@pytest.mark.parametrize("code", [errno.EACCES, errno.EROFS, errno.EIO])
+def test_a_switch_that_cannot_be_written_warns_once_and_the_device_still_comes_up(
+    monkeypatch: pytest.MonkeyPatch,
+    ipv6_conf: Path,
+    devices: list[FakeDevice],
+    caplog: pytest.LogCaptureFixture,
+    code: int,
+) -> None:
+    def refuse(self: Path, data: str) -> int:
+        raise OSError(code, os.strerror(code))
+
+    monkeypatch.setattr(Path, "write_text", refuse)
+    with caplog.at_level(logging.DEBUG, logger="busvpn.tun"), TunDevice("tun0", ADDRESS, MTU):
+        assert devices[0].is_up
+    warnings = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
+    assert len(warnings) == 1
+    # It says which device, why, and what it means: nothing is lost, the rules drop the packets.
+    assert "tun0" in warnings[0] and os.strerror(code) in warnings[0]
+    assert "dropped" in warnings[0] and "not IPv4" in warnings[0]
+    assert switch_of(ipv6_conf, "tun0") == "0"
+
+
+def test_a_switch_that_the_filesystem_refuses_for_real_warns_once_and_goes_on(
+    ipv6_conf: Path, devices: list[FakeDevice], caplog: pytest.LogCaptureFixture
+) -> None:
+    # A directory in its place makes the open() fail (EISDIR) also for root, without a patch.
+    (ipv6_conf / "tun0" / "disable_ipv6").unlink()
+    (ipv6_conf / "tun0" / "disable_ipv6").mkdir()
+    with caplog.at_level(logging.DEBUG, logger="busvpn.tun"), TunDevice("tun0", ADDRESS, MTU):
+        assert devices[0].is_up
+    warnings = [r.getMessage() for r in caplog.records if r.levelno >= logging.WARNING]
+    assert len(warnings) == 1 and "Is a directory" in warnings[0]
 
 
 # --- read ---

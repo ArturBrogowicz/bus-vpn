@@ -99,6 +99,7 @@ class Session:
         self.peer = peer  # the name from the verified certificate
         self.counters = Counters()
         self.heartbeat = Heartbeat(now)  # `now` is the time of the login
+        self._started = now  # for the duration in summary()
         self._outbound = outbound
         self._inbound = inbound
 
@@ -150,9 +151,10 @@ class Session:
             count,
         )
 
-    def summary(self, outbound: str, inbound: str) -> str:
-        """The counters for the log line at the end of a session: what passed, and why not the
-        rest. The two words name the directions for the reader, such as "to client"."""
+    def summary(self, outbound: str, inbound: str, now: float) -> str:
+        """The log line for the end of a session: what passed, why not the rest, and how long it
+        lasted. The two words name the directions for the reader, such as "to client"; `now` is
+        the time of the end, as the clock of the login reads it."""
         parts = []
         for direction, traffic in (
             (outbound, self.counters.outbound),
@@ -163,4 +165,18 @@ class Session:
                 f"{direction}: {traffic.packets} packets, {traffic.byte_count} bytes, "
                 f"dropped: {dropped or 'none'}"
             )
+        # Last and after a "; ": whoever reads the counters (tests/integration/tools.py) takes the
+        # text of the last direction up to the next ";".
+        parts.append(f"lasted {_duration(now - self._started)}")
         return "; ".join(parts)
+
+
+def _duration(seconds: float) -> str:
+    """Whole seconds, the way a person reads them: 45 s, 12 min 34 s, 1 h 02 min 03 s."""
+    minutes, secs = divmod(round(seconds), 60)
+    hours, minutes = divmod(minutes, 60)
+    if hours:
+        return f"{hours} h {minutes:02d} min {secs:02d} s"
+    if minutes:
+        return f"{minutes} min {secs:02d} s"
+    return f"{secs} s"

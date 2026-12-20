@@ -10,6 +10,12 @@ The active session is kept alive and watched by session.Heartbeat: a KEEPALIVE w
 has sent nothing for a while, and the end of the session when nothing has arrived for longer.
 Only that session ends; the place is free for the next client.
 
+What a stranger can do to the server, and what stops it. Memory and open files: at most
+MAX_PENDING connections that have not logged in, each with a time limit. A real client's place
+in the handshake: when all places are taken, the oldest connection of the address with the most
+of them is closed (_evict_one). The log: every line that such a connection causes is subject to
+a limit (_stranger, linebudget.py); lines about a session are not.
+
 Nothing a connection does may end the server or block the others. The only error that ends the
 program is one of the TUN device, because then no session could work.
 """
@@ -21,12 +27,14 @@ import signal
 import socket
 import ssl
 import time
+from collections import Counter
 from dataclasses import dataclass
 from ipaddress import IPv4Network
 from selectors import EVENT_READ
 
 from busvpn.config import ServerConfig
 from busvpn.framing import CloseReason, FrameType, FramingError, encode
+from busvpn.linebudget import LineBudget
 from busvpn.link import (
     Link,
     LinkClosed,
@@ -46,6 +54,10 @@ log = logging.getLogger(__name__)
 
 HANDSHAKE_TIMEOUT = 10.0  # seconds from accept() to the end of the TLS handshake
 MAX_PENDING = 8  # connections that may be in the handshake at the same time
+# The log lines that connections without a login may cause: this many in a window of this many
+# seconds (linebudget.py). Three or four refusals one after the other are all written.
+LOG_LIMIT = 10
+LOG_WINDOW = 5.0
 
 # What the selector's `data` says about a registered file that is not a connection.
 _LISTENER, _WAKE, _TUN = "listener", "wake", "tun"
@@ -60,6 +72,11 @@ class Connection:
     address: str  # "ip:port" of the peer, for the log
     deadline: float  # the handshake must be finished by this time (time.monotonic)
     session: Session | None = None
+
+    @property
+    def ip(self) -> str:
+        """The address of the peer without the port: a program opens a new port for every try."""
+        return self.address.rpartition(":")[0]
 
     @property
     def peer(self) -> str | None:
@@ -86,7 +103,7 @@ class Server:
         self._active: Connection | None = None
         self._stopping = False
         self._discarded = 0  # packets thrown away since the last session started
-        self._evicted = 0  # pending connections closed to make room since the last time it fit
+        self._budget = LineBudget(LOG_LIMIT, LOG_WINDOW)
         self._tun_watched = False
         # Reuse of the address is on, so a restart does not wait for old connections to time out.
         address = (str(config.listen), config.port)
@@ -155,6 +172,7 @@ class Server:
             self._read_tun(now)
         self._send_keepalive(now)
         self._expire_handshakes()
+        self._report_left_out(now)
 
     def _watch_tun(self) -> None:
         # Without a session the TUN device is read to throw the packets away. With one it is read
@@ -169,12 +187,15 @@ class Server:
             self._tun_watched = want
 
     def _timeout(self) -> float | None:
-        """How long select() may sleep: until the first handshake deadline or the next moment
-        at which the active session needs a KEEPALIVE or has been silent too long."""
+        """How long select() may sleep: until the first handshake deadline, the moment at which
+        lines that were left out are to be counted, or the next moment at which the active
+        session needs a KEEPALIVE or has been silent too long."""
         if any(conn.link.has_backlog() for conn in self._conns):
             return 0
         now = time.monotonic()
         waits = [conn.deadline - now for conn in self._conns if conn.session is None]
+        if (due := self._budget.report_due()) is not None:
+            waits.append(due - now)
         active = self._active
         if active is not None:
             assert active.session is not None  # an active connection always has its session
@@ -191,20 +212,19 @@ class Server:
         try:
             sock, peer = self._listener.accept()
         except OSError as exc:  # the peer left before we got to it
-            log.warning("accept failed: %s", exc)
+            self._stranger(logging.WARNING, "accept failed: %s", exc)
             return
         address = f"{peer[0]}:{peer[1]}"
         if self.pending >= MAX_PENDING:
-            self._evict_oldest()
-        elif self._evicted:
-            log.info("%d pending connections were closed to make room", self._evicted)
-            self._evicted = 0
+            self._evict_one()
         config = self._config
         try:
             # A new context for every connection: it reads the CRL as it is now (D14).
             ctx = server_context(config.ca, config.cert, config.key, config.crl)
         except TlsSetupError as exc:
-            log.error("refused the connection from %s, no TLS context: %s", address, exc)
+            self._stranger(
+                logging.ERROR, "refused the connection from %s, no TLS context: %s", address, exc
+            )
             sock.close()
             return
         tls = None
@@ -213,29 +233,40 @@ class Server:
             deadline = time.monotonic() + self._handshake_timeout
             conn = Connection(tls, Link(tls), address, deadline)
         except OSError as exc:
-            log.warning("cannot start the TLS handshake with %s: %s", address, exc)
+            self._stranger(
+                logging.WARNING, "cannot start the TLS handshake with %s: %s", address, exc
+            )
             (tls or sock).close()
             return
         self._conns.add(conn)
         self._selector.register(conn.link, conn.link.events(), conn)
 
-    def _evict_oldest(self) -> None:
-        """Make room for a new connection by closing the pending one that waited longest.
+    def _evict_one(self) -> None:
+        """Make room for a new connection: close the oldest pending connection of the address
+        that holds the most of them. The address is the IP without the port, because a program
+        opens a new port for every try.
 
-        Closing the new one instead would let MAX_PENDING silent connections lock every real
-        client out for HANDSHAKE_TIMEOUT. A real handshake takes milliseconds, so the real
-        client is the newest and survives; an attacker has to open MAX_PENDING new connections
-        within one honest handshake, again and again. That makes the attack harder and does not
-        remove it. Memory and open files stay bounded. A session is never pending, so never evicted.
+        Closing the new connection would let MAX_PENDING silent ones lock every real client out
+        for HANDSHAKE_TIMEOUT. Closing the oldest of all is not enough: a handshake over a slow
+        line takes a round trip (80 ms), and 140 connections per second use up 8 places in 57 ms,
+        so the real client is the oldest when its turn comes. One attacker holds most of the places
+        himself, so now he is the one who loses. With the same number at several addresses the
+        oldest of their connections goes, which for one connection each is the oldest of all. A
+        session is never pending, so never evicted.
+
+        Not solved: many attackers with an address each, and one behind the same NAT address as
+        the real client. That needs protection in front of the server (F6, accepted in DECISIONS).
+        Memory and open files stay bounded.
         """
-        oldest = min((c for c in self._conns if c.session is None), key=lambda c: c.deadline)
-        self._evicted += 1
-        # A flood of connections must not become a flood of log lines: the first one is a
-        # warning, the others only show with --verbose.
+        pending = [c for c in self._conns if c.session is None]
+        held = Counter(c.ip for c in pending)
+        most = max(held.values())
+        victim = min((c for c in pending if held[c.ip] == most), key=lambda c: c.deadline)
         self._close(
-            oldest,
-            f"{MAX_PENDING} handshakes are pending, the oldest is closed ({self._evicted} so far)",
-            level=logging.WARNING if self._evicted == 1 else logging.DEBUG,
+            victim,
+            f"{MAX_PENDING} handshakes are pending, this is the oldest of the {most} from "
+            f"{victim.ip}, closed to make room",
+            level=logging.WARNING,
         )
 
     def _expire_handshakes(self) -> None:
@@ -258,8 +289,7 @@ class Server:
             self._carry(conn, session, now)
         except LinkClosed as end:
             # A refusal is a security event and stays a warning. A peer that leaves or talks
-            # garbage before the login is ordinary, and an attacker can make any number of
-            # them: debug only.
+            # garbage before the login is ordinary: debug only.
             if end.refusal:
                 level = logging.WARNING
             else:
@@ -271,7 +301,13 @@ class Server:
             raise
         except Exception:
             # A bug in the handling of one connection must not take the others down.
-            log.exception("internal error with %s, closing this connection only", conn.address)
+            say = log.log if conn.session else self._stranger
+            say(
+                logging.ERROR,
+                "internal error with %s, closing this connection only",
+                conn.address,
+                exc_info=True,
+            )
             self._close(conn, "internal error")
 
     def _admit(self, conn: Connection) -> Session | None:
@@ -339,6 +375,30 @@ class Server:
             keep_alive(active.link, active.session.heartbeat, now)
             active.link.flush()
 
+    def _stranger(self, level: int, text: str, *args: object, exc_info: bool = False) -> None:
+        """Log a line that a connection without a login can cause, within the limit of
+        LOG_LIMIT lines per LOG_WINDOW (linebudget.py). With -v every line is written.
+
+        Lines about a session never come here: each of them matters, so none is left out.
+        """
+        if not log.isEnabledFor(level):  # not written anyway: no place is used, nothing is counted
+            return
+        # -v sets the level to DEBUG (cli.py). Whoever asks for everything gets everything.
+        now = time.monotonic()
+        self._report_left_out(now)  # a window that is over is closed before the next line
+        if log.isEnabledFor(logging.DEBUG) or self._budget.allow(now):
+            log.log(level, text, *args, exc_info=exc_info)
+
+    def _report_left_out(self, now: float) -> None:
+        if count := self._budget.left_out(now):
+            log.warning(
+                "%d more log lines about connections without a login were left out within %g s "
+                "(refused certificates, handshake errors, connections closed to make room). "
+                "-v writes all of them",
+                count,
+                LOG_WINDOW,
+            )
+
     def _discard_queued(self) -> None:
         self._discarded += discard_queued(self._tun)
 
@@ -357,7 +417,7 @@ class Server:
         conn.link.close(reason)
         session = conn.session
         if session is None:
-            log.log(level, "connection from %s closed: %s", conn.address, why)
+            self._stranger(level, "connection from %s closed: %s", conn.address, why)
             return
         if conn is self._active:
             self._active = None
@@ -366,13 +426,15 @@ class Server:
             "session of %r ended: %s. %s",
             session.peer,
             why,
-            session.summary("to client", "from client"),
+            session.summary("to client", "from client", time.monotonic()),
         )
 
     def _shutdown(self) -> None:
         self._listener.close()  # no new connections, then tell every client
         for conn in list(self._conns):
             self._close(conn, "the server is shutting down", CloseReason.SHUTDOWN)
+        # Nobody will ask later: what was left out in a window that is still open is counted now.
+        self._report_left_out(float("inf"))
         self._selector.close()
         self._wake_r.close()
         self._wake_w.close()
