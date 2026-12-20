@@ -29,6 +29,11 @@ SECONDS = 10
 # seen here: while the peer keeps up, that buffer stays empty. The last test below covers it.
 MEMORY_GROWTH_LIMIT_KIB = 8 * 1024
 
+# The first interval of an iperf3 report, "0.00-1.00" on a quiet machine. With both processors busy
+# iperf3 closes it a little later now and then ("0.00-1.01"), so the end is any time up to 2 s. The
+# "1\." keeps out the summary line, whose interval is "0.00-10.01".
+FIRST_INTERVAL = r"0\.00-(?:0\.9\d|1\.\d+)"
+
 # The payload of the two pings: a small packet, and 1372 bytes, which with 28 bytes of headers
 # is the largest packet that the MTU of 1400 allows.
 SMALL, LARGE = 56, 1372
@@ -152,7 +157,7 @@ def test_mixed_traffic_in_both_directions_keeps_replies_coming(
     load = lab.iperf3_client("--bidir", seconds=SECONDS)
     # The load is at speed when the iperf3 server has reported its first second. That is a
     # condition in its log (the server runs with --forceflush), not a pause.
-    iperf_server.wait_for(r"\[RX-S\]\s+0\.00-1\.00", timeout=10)
+    iperf_server.wait_for(rf"\[RX-S\]\s+{FIRST_INTERVAL}", timeout=10)
     # 350 pings at 50 a second take 7 s, inside the 10 s of the load.
     pings = {
         size: lab.start_ping("client", TUNNEL_SERVER, 350, size=size, interval=0.02)
@@ -193,7 +198,7 @@ def test_a_peer_that_stops_reading_does_not_make_the_sender_grow(
     dropped_before = lab.link_stats("client", "tun0")["tx"]["dropped"]
 
     load = lab.iperf3_client("-u", "-b", "1G", "-l", "1300", seconds=PAUSE_SECONDS + 5)
-    iperf_server.wait_for(r"\]\s+0\.00-1\.00\s+sec", timeout=10)  # the datagrams arrive
+    iperf_server.wait_for(rf"\]\s+{FIRST_INTERVAL}\s+sec", timeout=10)  # the datagrams arrive
     server.pause()
     time.sleep(PAUSE_SECONDS)
     # The guard against false success: the pressure was real, the client sent a lot and the kernel

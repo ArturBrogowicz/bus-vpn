@@ -34,16 +34,20 @@ import pytest
 from busvpn import link as link_module
 from busvpn.framing import CloseReason, Frame, FrameDecoder, FrameType, FramingError, encode
 from busvpn.link import (
+    MAX_DISCARD,
     OUTPUT_LIMIT,
     PACKETS_PER_CALL,
     WRITE_SIZE,
     Link,
     LinkClosed,
+    discard_queued,
     frames_to_tun,
+    keep_alive,
+    receive_frames,
     tun_to_link,
 )
 from busvpn.packets import Drop, PacketRule
-from busvpn.session import Session
+from busvpn.session import DEAD_AFTER, KEEPALIVE_INTERVAL, Heartbeat, Session
 from busvpn.tls import client_context, server_context
 from busvpn.tun import TunDevice
 
@@ -99,7 +103,7 @@ def host(address: str) -> IPv4Network:
 def session_between(local: str, remote: str) -> Session:
     outbound = PacketRule((host(local),), (host(remote),), MTU)
     inbound = PacketRule((host(remote),), (host(local),), MTU)
-    return Session("peer", outbound, inbound)
+    return Session("peer", outbound, inbound, now=0.0)
 
 
 class FakeTun(TunDevice):
@@ -773,6 +777,8 @@ class FakeSocket:
     same bytes in front. A link that does anything else fails here with an AssertionError.
     """
 
+    server_side = False  # a link of the client; a test of the server's end sets it
+
     def __init__(self) -> None:
         self.handshake_steps: deque[Exception | None] = deque()
         self.incoming: deque[bytes | Exception] = deque()  # empty: recv raises WANT_READ
@@ -1086,7 +1092,10 @@ def ssl_error(reason: str) -> ssl.SSLError:
     return error
 
 
-# `final` is what a reconnect loop reads (T14): can trying again help? A value, not text.
+# `final` is what the reconnect loop reads (T14, D32): did the real peer say no? A value, not
+# text. Only what the keys protect can say it: an alert after the handshake. Everything that
+# somebody on the network can cause is not final: a reset, silence, a damaged record, a peer that
+# does not speak TLS 1.3 (or something that pretends not to).
 @pytest.mark.parametrize(
     ("error", "final"),
     [
@@ -1096,10 +1105,12 @@ def ssl_error(reason: str) -> ssl.SSLError:
         (OSError(113, "No route to host"), False),
         (ssl.SSLEOFError(8, "EOF occurred"), False),  # a silent break
         (ssl.SSLZeroReturnError(6, "closed"), False),
-        # The peer does not speak what we need: it will not change its mind.
-        (ssl_error("WRONG_VERSION_NUMBER"), True),
-        (ssl_error("TLSV1_ALERT_PROTOCOL_VERSION"), True),
-        (ssl_error("DECRYPTION_FAILED_OR_BAD_RECORD_MAC"), True),
+        (ssl_error("WRONG_VERSION_NUMBER"), False),
+        (ssl_error("TLSV1_ALERT_PROTOCOL_VERSION"), False),
+        (ssl_error("DECRYPTION_FAILED_OR_BAD_RECORD_MAC"), False),  # a damaged record
+        # An alert that arrives after the handshake is protected by the keys of the connection.
+        (ssl_error("SSLV3_ALERT_CERTIFICATE_REVOKED"), True),
+        (ssl_error("TLSV13_ALERT_CERTIFICATE_REQUIRED"), True),
     ],
 )
 def test_the_end_of_a_connection_says_whether_trying_again_can_help(
@@ -1112,21 +1123,80 @@ def test_the_end_of_a_connection_says_whether_trying_again_can_help(
     assert caught.value.final is final
 
 
-def test_every_refusal_of_a_certificate_is_final_without_being_told_so() -> None:
-    assert LinkClosed("refused", refusal="it has expired").final is True
+def test_a_refusal_is_a_text_and_final_is_a_decision_of_its_own() -> None:
+    # Before D32 a refusal was final by itself. Now the one who creates the end decides.
+    assert LinkClosed("refused", refusal="it has expired").final is False
     assert LinkClosed("a lost connection").final is False
-    assert LinkClosed("a peer that speaks another protocol", final=True).final is True
+    assert LinkClosed("the server said no", final=True).final is True
 
 
-def test_a_certificate_alert_in_the_handshake_is_final(
+def test_a_certificate_alert_after_the_handshake_is_final_and_in_the_handshake_it_is_not(
     connect: Callable[..., tuple[Node, Node]], pki: Pki
 ) -> None:
     client, server = connect(client_cert=pki.bad("revoked"))
     Loop(client, server).run(
         lambda: client.error is not None and server.error is not None, "both ends to fail", 5
     )
+    # The client's handshake had finished: the alert is the answer of the real server.
+    assert client.ready
     assert isinstance(client.error, LinkClosed) and client.error.final
-    assert isinstance(server.error, LinkClosed) and server.error.final
+    assert client.error.refusal is not None
+    # The server saw the problem in its own handshake. It does not reconnect; the value is not
+    # final because nothing in the handshake is proven, and its text is unchanged.
+    assert isinstance(server.error, LinkClosed) and not server.error.final
+    assert server.error.refusal is not None
+
+
+ALERT_IN_HANDSHAKE = ssl_error("SSLV3_ALERT_CERTIFICATE_REVOKED")
+
+
+def test_an_alert_in_the_handshake_of_the_client_is_not_final_and_does_not_blame_the_server() -> (
+    None
+):
+    # Anybody can send `15 03 03 00 02 02 2c` in answer to a ClientHello (D32, T13 F5).
+    link, fake = fake_link(established=False)
+    fake.handshake_steps.append(ALERT_IN_HANDSHAKE)
+    with pytest.raises(LinkClosed) as caught:
+        link.handshake()
+    sentence = str(caught.value)
+    assert (
+        "received the TLS alert SSLV3_ALERT_CERTIFICATE_REVOKED during the TLS handshake"
+        in sentence
+    )
+    assert "not proven that the server sent it" in sentence
+    assert "refused" not in sentence  # no claim about what the server did or did not accept
+    assert not caught.value.final and caught.value.refusal is None
+
+
+def test_an_alert_in_the_handshake_of_the_server_keeps_its_sentence_for_the_log() -> None:
+    link, fake = fake_link(established=False)
+    fake.server_side = True
+    fake.handshake_steps.append(ALERT_IN_HANDSHAKE)
+    with pytest.raises(LinkClosed) as caught:
+        link.handshake()
+    assert str(caught.value) == "The peer refused our certificate: it has been revoked."
+    assert caught.value.refusal == str(caught.value)
+    assert not caught.value.final
+
+
+def test_a_certificate_of_the_server_that_the_client_refuses_is_not_final_either() -> None:
+    # Our own verdict, and certain; but whoever sits on the path can show a certificate.
+    error = ssl.SSLCertVerificationError(1, "[SSL: CERTIFICATE_VERIFY_FAILED] text of OpenSSL")
+    error.verify_code, error.verify_message = 62, "Hostname mismatch"
+    link, fake = fake_link(established=False)
+    fake.handshake_steps.append(error)
+    with pytest.raises(LinkClosed) as caught:
+        link.handshake()
+    assert "does not match the configured server name" in str(caught.value)
+    assert caught.value.refusal is not None and not caught.value.final
+
+
+def test_a_tls_error_in_the_handshake_is_not_final_and_keeps_its_hint() -> None:
+    link, fake = fake_link(established=False)
+    fake.handshake_steps.append(ssl_error("WRONG_VERSION_NUMBER"))
+    with pytest.raises(LinkClosed, match="needs a peer that speaks TLS 1.3") as caught:
+        link.handshake()
+    assert not caught.value.final
 
 
 def test_a_tls_version_that_does_not_fit_is_named_in_the_sentence() -> None:
@@ -1136,9 +1206,9 @@ def test_a_tls_version_that_does_not_fit_is_named_in_the_sentence() -> None:
         link.receive()
     link, fake = fake_link()
     fake.incoming.append(ssl_error("DECRYPTION_FAILED_OR_BAD_RECORD_MAC"))
-    with pytest.raises(LinkClosed) as caught:  # another TLS error: final, but no hint
+    with pytest.raises(LinkClosed) as caught:  # another TLS error: no hint
         link.receive()
-    assert "TLS 1.3" not in str(caught.value) and caught.value.final
+    assert "TLS 1.3" not in str(caught.value) and not caught.value.final
 
 
 def test_a_close_frame_that_arrived_before_a_failed_write_is_delivered_first() -> None:
@@ -1175,3 +1245,175 @@ def test_the_log_has_the_connection_events_and_never_packet_contents(
         link.close(CloseReason.SHUTDOWN)
     assert "TLS handshake finished" in caplog.text and "link closed" in caplog.text
     assert "SECRET" not in caplog.text
+
+
+# ---- 9. keepalive and dead peer detection ------------------------------------------------------
+#
+# The time is a number that the test passes in; nothing here sleeps.
+
+KEEPALIVE = encode(FrameType.KEEPALIVE)
+
+
+def test_tun_to_link_says_whether_it_queued_a_frame() -> None:
+    link, _ = fake_link()
+    session = session_between(SERVER_IP, CLIENT_IP)
+    assert not tun_to_link(FakeTun([]), session, link)  # nothing to read
+    spoofed = ipv4_packet(100, "10.10.20.9", CLIENT_IP)
+    assert not tun_to_link(FakeTun([spoofed]), session, link)  # read, but dropped: nothing sent
+    assert tun_to_link(FakeTun([spoofed, ipv4_packet(100, SERVER_IP, CLIENT_IP)]), session, link)
+
+
+def test_keep_alive_sends_one_keepalive_frame_after_the_interval_and_not_before() -> None:
+    link, fake = fake_link()
+    beat = Heartbeat(0.0)
+    keep_alive(link, beat, KEEPALIVE_INTERVAL - 0.01)
+    link.flush()
+    assert bytes(fake.sent) == b""
+    keep_alive(link, beat, KEEPALIVE_INTERVAL)
+    link.flush()
+    assert bytes(fake.sent) == KEEPALIVE
+    keep_alive(link, beat, KEEPALIVE_INTERVAL + 1)  # sent a moment ago: not again
+    link.flush()
+    assert bytes(fake.sent) == KEEPALIVE
+    keep_alive(link, beat, 2 * KEEPALIVE_INTERVAL)
+    link.flush()
+    assert bytes(fake.sent) == KEEPALIVE * 2
+
+
+def test_a_frame_that_was_sent_instead_postpones_the_keepalive() -> None:
+    link, fake = fake_link()
+    beat = Heartbeat(0.0)
+    beat.frame_sent(4.0)  # what the loop does after tun_to_link() has queued a DATA frame
+    keep_alive(link, beat, 8.0)
+    link.flush()
+    assert bytes(fake.sent) == b""
+
+
+def test_keep_alive_adds_nothing_while_the_socket_has_not_taken_the_output() -> None:
+    # A peer that does not read: the socket is full, our frame waits. One KEEPALIVE every 5 s on
+    # top of it would let the buffer grow for as long as the peer cares to keep the session.
+    link, fake = fake_link()
+    fake.send_plan.extend([WANT_WRITE] * 1000)
+    link.send(frame_bytes(ipv4_packet(100, SERVER_IP, CLIENT_IP)))
+    link.flush()
+    queued = link.queued
+    assert queued == 3 + 100
+    beat = Heartbeat(0.0)
+    for minute in range(1, 61):  # an hour of 5 s steps would be the same
+        keep_alive(link, beat, 60.0 * minute)
+        link.flush()
+    assert link.queued == queued
+    assert fake.sent == b""
+
+    fake.send_plan.clear()  # the peer reads again
+    link.flush()
+    assert link.queued == 0
+    keep_alive(link, beat, 3600.0)  # and now the keepalive is due, as it has been for an hour
+    link.flush()
+    assert bytes(fake.sent).endswith(KEEPALIVE)
+
+
+def test_keep_alive_logs_at_debug_level_and_never_more_than_it_sends(
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    link, _ = fake_link()
+    beat = Heartbeat(0.0)
+    with caplog.at_level(logging.DEBUG, logger="busvpn.link"):
+        keep_alive(link, beat, 1.0)
+        keep_alive(link, beat, 5.0)
+    assert [r.levelname for r in caplog.records] == ["DEBUG"]
+    assert "KEEPALIVE" in caplog.text
+
+
+def test_receive_frames_returns_the_frames_and_counts_them_as_a_sign_of_life() -> None:
+    link, fake = fake_link()
+    fake.incoming.append(KEEPALIVE)
+    beat = Heartbeat(0.0)
+    assert receive_frames(link, beat, 12.0, "the server") == [(FrameType.KEEPALIVE, b"")]
+    assert not beat.peer_silent(12.0 + DEAD_AFTER - 0.01)  # the silence is counted from 12 s
+    assert beat.peer_silent(12.0 + DEAD_AFTER)
+
+
+def test_any_frame_is_a_sign_of_life_not_only_keepalive() -> None:
+    link, fake = fake_link()
+    fake.incoming.append(frame_bytes(ipv4_packet(100)))
+    beat = Heartbeat(0.0)
+    receive_frames(link, beat, 14.0, "the server")
+    assert not beat.peer_silent(20.0)
+
+
+def test_nothing_arrives_for_the_dead_time_and_the_connection_is_lost() -> None:
+    link, _ = fake_link()
+    beat = Heartbeat(0.0)
+    assert receive_frames(link, beat, DEAD_AFTER - 0.01, "the server") == []
+    with pytest.raises(LinkClosed) as caught:
+        receive_frames(link, beat, DEAD_AFTER, "the server")
+    assert str(caught.value) == (
+        "connection lost: nothing has arrived from the server for 15 s, "
+        "the network or the server is probably down"
+    )
+    # Not final: the network may be back at the next try. A refusal it is not.
+    assert not caught.value.final and caught.value.refusal is None
+
+
+def test_the_sentence_names_the_other_side_for_the_server_too() -> None:
+    link, _ = fake_link()
+    with pytest.raises(LinkClosed, match="nothing has arrived from the client for 15 s"):
+        receive_frames(link, Heartbeat(0.0), 15.0, "the client")
+
+
+def test_what_is_waiting_in_the_socket_is_read_before_the_peer_is_declared_dead() -> None:
+    # This program was frozen for a minute (laptop asleep, SIGSTOP). The peer's keepalives are
+    # waiting in the socket, and the clock says that nothing arrived for 60 s. The session is good.
+    link, fake = fake_link()
+    fake.incoming.extend([KEEPALIVE, KEEPALIVE, KEEPALIVE])
+    beat = Heartbeat(0.0)
+    assert beat.peer_silent(60.0)  # by the clock alone it would be over
+    frames = receive_frames(link, beat, 60.0, "the server")
+    assert frames == [(FrameType.KEEPALIVE, b"")] * 3
+    assert not beat.peer_silent(60.0)
+    assert receive_frames(link, beat, 61.0, "the server") == []  # and it goes on
+
+
+def test_a_pause_is_not_forgiven_twice() -> None:
+    # After the frames that were waiting, the silence starts again from that moment: a peer that
+    # sends nothing more is dead 15 s later, not never.
+    link, fake = fake_link()
+    fake.incoming.append(KEEPALIVE)
+    beat = Heartbeat(0.0)
+    receive_frames(link, beat, 60.0, "the server")
+    with pytest.raises(LinkClosed, match="nothing has arrived"):
+        receive_frames(link, beat, 60.0 + DEAD_AFTER, "the server")
+
+
+def test_the_end_of_the_connection_is_reported_as_it_is_not_as_silence() -> None:
+    # A peer that ended the connection gets its own sentence, also after a long silence.
+    link, fake = fake_link()
+    fake.incoming.append(b"")
+    with pytest.raises(LinkClosed, match="the peer ended the connection while reading"):
+        receive_frames(link, Heartbeat(0.0), 100.0, "the server")
+
+
+def test_a_link_with_a_full_buffer_and_a_silent_peer_still_ends_by_the_silence() -> None:
+    # The 15 s end while our output is blocked: the decision depends on what arrived, not on
+    # whether our own frames could leave.
+    link, fake = fake_link()
+    fake.send_plan.extend([WANT_WRITE] * 1000)
+    link.send(frame_bytes(ipv4_packet(100, SERVER_IP, CLIENT_IP)))
+    link.flush()
+    assert link.queued > 0
+    with pytest.raises(LinkClosed, match="nothing has arrived"):
+        receive_frames(link, Heartbeat(0.0), DEAD_AFTER, "the server")
+
+
+def test_discard_queued_empties_the_kernel_queue_and_counts() -> None:
+    tun = FakeTun(ipv4_packet(100, CLIENT_IP, SERVER_IP) for _ in range(7))
+    assert discard_queued(tun) == 7
+    assert not tun.queue
+    assert discard_queued(tun) == 0  # nothing left is not an error
+
+
+def test_discard_queued_stops_at_its_limit_so_that_a_flood_cannot_keep_the_caller() -> None:
+    tun = FakeTun(ipv4_packet(100, CLIENT_IP, SERVER_IP) for _ in range(MAX_DISCARD + 5))
+    assert discard_queued(tun) == MAX_DISCARD
+    assert len(tun.queue) == 5  # the rest is for the next call, or for the loop

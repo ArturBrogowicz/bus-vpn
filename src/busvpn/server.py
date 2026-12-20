@@ -6,6 +6,10 @@ when the handshake is done and the name is known it becomes the active session o
 D03 allows one active session. Its state is kept in one Connection object, so that more of them
 could be added later, but nothing here is prepared for it.
 
+The active session is kept alive and watched by session.Heartbeat: a KEEPALIVE when the server
+has sent nothing for a while, and the end of the session when nothing has arrived for longer.
+Only that session ends; the place is free for the next client.
+
 Nothing a connection does may end the server or block the others. The only error that ends the
 program is one of the TUN device, because then no session could work.
 """
@@ -23,7 +27,16 @@ from selectors import EVENT_READ
 
 from busvpn.config import ServerConfig
 from busvpn.framing import CloseReason, FrameType, FramingError, encode
-from busvpn.link import Link, LinkClosed, frames_to_tun, stop_on_signal, tun_to_link
+from busvpn.link import (
+    Link,
+    LinkClosed,
+    discard_queued,
+    frames_to_tun,
+    keep_alive,
+    receive_frames,
+    stop_on_signal,
+    tun_to_link,
+)
 from busvpn.packets import PacketRule
 from busvpn.session import Session
 from busvpn.tls import TlsSetupError, peer_name, server_context
@@ -33,7 +46,6 @@ log = logging.getLogger(__name__)
 
 HANDSHAKE_TIMEOUT = 10.0  # seconds from accept() to the end of the TLS handshake
 MAX_PENDING = 8  # connections that may be in the handshake at the same time
-MAX_DISCARD = 1000  # packets thrown away per look at the TUN device; the kernel keeps 500
 
 # What the selector's `data` says about a registered file that is not a connection.
 _LISTENER, _WAKE, _TUN = "listener", "wake", "tun"
@@ -126,16 +138,22 @@ class Server:
             self._selector.modify(conn.link, conn.link.events(), conn)
         self._watch_tun()
         ready = {key.data for key, _ in self._selector.select(self._timeout())}
+        now = time.monotonic()
         if _WAKE in ready:
             self._wake_r.recv(4096)
         if _LISTENER in ready:
             self._accept()
         for conn in list(self._conns):
-            # An earlier connection of this round may have closed this one (replaced).
-            if conn in self._conns and (conn in ready or conn.link.has_backlog()):
-                self._serve(conn)
+            # An earlier connection of this round may have closed this one (replaced). A session
+            # is also served when only its silence is over: receive_frames() reads first and
+            # decides afterwards, so that frames waiting in the socket after a pause count.
+            if conn in self._conns and (
+                conn in ready or conn.link.has_backlog() or self._is_silent(conn, now)
+            ):
+                self._serve(conn, now)
         if _TUN in ready:
-            self._read_tun()
+            self._read_tun(now)
+        self._send_keepalive(now)
         self._expire_handshakes()
 
     def _watch_tun(self) -> None:
@@ -151,10 +169,21 @@ class Server:
             self._tun_watched = want
 
     def _timeout(self) -> float | None:
+        """How long select() may sleep: until the first handshake deadline or the next moment
+        at which the active session needs a KEEPALIVE or has been silent too long."""
         if any(conn.link.has_backlog() for conn in self._conns):
             return 0
-        deadlines = [conn.deadline for conn in self._conns if conn.session is None]
-        return max(0.0, min(deadlines) - time.monotonic()) if deadlines else None
+        now = time.monotonic()
+        waits = [conn.deadline - now for conn in self._conns if conn.session is None]
+        active = self._active
+        if active is not None:
+            assert active.session is not None  # an active connection always has its session
+            waits.append(active.session.heartbeat.seconds_to_next(now, active.link.queued))
+        return max(0.0, min(waits)) if waits else None
+
+    @staticmethod
+    def _is_silent(conn: Connection, now: float) -> bool:
+        return conn.session is not None and conn.session.heartbeat.peer_silent(now)
 
     # ---- new connections --------------------------------------------------------------------
 
@@ -216,7 +245,7 @@ class Server:
 
     # ---- one connection ---------------------------------------------------------------------
 
-    def _serve(self, conn: Connection) -> None:
+    def _serve(self, conn: Connection, now: float) -> None:
         """The socket of conn is ready: one step of the login, or carry frames."""
         try:
             session = conn.session
@@ -226,7 +255,7 @@ class Server:
                 session = self._admit(conn)
                 if session is None:
                     return
-            self._carry(conn, session)
+            self._carry(conn, session, now)
         except LinkClosed as end:
             # A refusal is a security event and stays a warning. A peer that leaves or talks
             # garbage before the login is ordinary, and an attacker can make any number of
@@ -270,7 +299,7 @@ class Server:
         if self._discarded:
             log.info("%d packets were thrown away while no client was connected", self._discarded)
             self._discarded = 0
-        session = Session(name, self._outbound, self._inbound)
+        session = Session(name, self._outbound, self._inbound, time.monotonic())
         conn.session = session
         self._active = conn
         welcome = self._config.welcome
@@ -286,28 +315,32 @@ class Server:
         )
         return session
 
-    def _carry(self, conn: Connection, session: Session) -> None:
-        frames = conn.link.receive()
+    def _carry(self, conn: Connection, session: Session, now: float) -> None:
+        frames = receive_frames(conn.link, session.heartbeat, now, "the client")
         reason = frames_to_tun(frames, session, self._tun)
         if reason is None:
             conn.link.flush()
         else:
             self._close(conn, f"the client ended it: {reason.name}")
 
-    def _read_tun(self) -> None:
+    def _read_tun(self, now: float) -> None:
         active = self._active
         if active is None:
             self._discard_queued()
         else:
             assert active.session is not None  # an active connection always has its session
-            tun_to_link(self._tun, active.session, active.link)
+            if tun_to_link(self._tun, active.session, active.link):
+                active.session.heartbeat.frame_sent(now)
+
+    def _send_keepalive(self, now: float) -> None:
+        active = self._active
+        if active is not None:
+            assert active.session is not None  # an active connection always has its session
+            keep_alive(active.link, active.session.heartbeat, now)
+            active.link.flush()
 
     def _discard_queued(self) -> None:
-        """Read and throw away what waits in the kernel's queue for the tunnel."""
-        for _ in range(MAX_DISCARD):
-            if self._tun.read() is None:
-                return
-            self._discarded += 1
+        self._discarded += discard_queued(self._tun)
 
     def _close(
         self,

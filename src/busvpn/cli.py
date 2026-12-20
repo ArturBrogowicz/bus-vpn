@@ -3,12 +3,11 @@
 import argparse
 import getpass
 import logging
-import signal
 import ssl
 import sys
 from pathlib import Path
 
-from busvpn.client import run_client
+from busvpn.client import end_on_signal, run_client
 from busvpn.config import ClientConfig, ConfigError, load_client_config, load_server_config
 from busvpn.link import LinkClosed
 from busvpn.routes import RouteError
@@ -17,20 +16,28 @@ from busvpn.tls import PassphraseNeeded, TlsSetupError, client_context
 from busvpn.tun import TunError
 
 # Exit codes of `busvpn client`. 0 is a stop by Ctrl+C or SIGTERM, 1 and 2 are as for the server.
-EXIT_CAN_RETRY = 3  # the connection ended and another attempt may work: network, time-out, SHUTDOWN
-EXIT_FINAL = 4  # the connection ended and the server will answer the same again: see LinkClosed
+EXIT_CAN_RETRY = 3  # the first attempt failed, but not because the server said no (D32)
+EXIT_FINAL = 4  # the real server said no: see LinkClosed.final
 
 _CLIENT_EXIT_CODES = """\
+what the client does when the connection breaks: once it has been connected, it keeps its
+device and routes and connects again by itself (after 1, 2, 4, 8, 16, then every 30 s). Only
+Ctrl+C, SIGTERM, or an answer of the server that will not change ends it.
+
 exit codes:
   0  stopped by Ctrl+C or SIGTERM
   1  another failure, for example the TUN device cannot be opened, or a route of this
-     machine would send private traffic around the VPN
+     machine would send private traffic around the VPN (also one that appears while the
+     client runs: it ends at once, and the traffic is not protected after that)
   2  a configuration, certificate or key file is wrong, or the passphrase
-  3  the connection ended, and trying again may help: server not reachable, no answer
-     in time, connection lost, server shutting down
-  4  the connection ended, and trying again will not help: a certificate was refused (by
-     either side), server busy, replaced by a newer connection of the same certificate,
-     protocol error, tunnel network different from the configured one
+  3  the first attempt to connect failed, and the server did not say no: not reachable, no
+     answer in time, connection lost, TLS error or alert in the handshake (anybody on the
+     network can forge those, so the message says what arrived, not who sent it), the
+     certificate of the server was refused by this side, server shutting down
+  4  the server itself said no, after the TLS handshake: it refused our certificate, it is
+     busy, it replaced this connection by a newer one of the same certificate, it reported a
+     protocol error, or it offers another tunnel than the configured one (also after a
+     reconnect, then the client must be started again)
 """
 
 
@@ -38,11 +45,17 @@ def main(argv: list[str] | None = None) -> int:
     """Run the program and return its exit code.
 
     0 after a clean stop, 1 for any other failure (TUN device, routes, address in use), 2 for a
-    configuration or TLS file problem (also a wrong passphrase). A client also returns 3 when the
-    connection ended in a way that a new attempt may cure, and 4 when it will not.
+    configuration or TLS file problem (also a wrong passphrase). A client also returns 3 when its
+    first attempt failed for a reason that is not an answer of the server, and 4 when the real
+    server said no (D32), at the first attempt or after any number of reconnects.
     """
     parser = argparse.ArgumentParser(prog="busvpn", description="VPN over mutual TLS 1.3")
-    parser.add_argument("-v", "--verbose", action="store_true", help="log every dropped packet")
+    parser.add_argument(
+        "-v",
+        "--verbose",
+        action="store_true",
+        help="log every dropped packet and every check of the routes",
+    )
     commands = parser.add_subparsers(dest="command", required=True)
     server = commands.add_parser("server", help="run the VPN server")
     server.add_argument("--config", type=Path, required=True, metavar="FILE", help="TOML file")
@@ -74,9 +87,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         if args.command == "server":
             return serve(load_server_config(args.config))
-        # Until the client's loop runs, a signal must end whatever the program is doing, at the
-        # passphrase question as well as in connect(). SIGINT does it already.
-        signal.signal(signal.SIGTERM, signal.default_int_handler)
+        # From the first line on, a signal must end whatever the program is doing, also at the
+        # passphrase question, and also when SIGINT was inherited as ignored (a background job).
+        end_on_signal()
         config = load_client_config(args.config, args.cert, args.key)
         run_client(config, _client_context(config, args.keylog))
         return 0

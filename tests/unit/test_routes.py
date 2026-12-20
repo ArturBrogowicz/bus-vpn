@@ -3,14 +3,16 @@ table and answers the three commands that routes.py sends, and in section 3 by s
 that behave like an `ip` that is missing, fails, hangs or prints nonsense.
 
 Sections: 1 the commands that are sent, 2 conflicts, 3 an `ip` that does not work, 4 adding,
-5 asking the kernel, 6 the table before and after.
+5 asking the kernel, 6 the table before and after, 7 checking while the VPN runs, and the watch.
 """
 
 from __future__ import annotations
 
+import errno
 import os
 import subprocess
 import time
+from collections.abc import Callable, Iterator
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 from pathlib import Path
 
@@ -338,16 +340,12 @@ def kernel_with_routes(monkeypatch: pytest.MonkeyPatch, *extra: Route) -> FakeIp
 def test_routes_that_work_are_confirmed_and_the_kernel_is_asked_for_every_address(
     monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture
 ) -> None:
-    caplog.set_level("INFO", logger="busvpn")
+    caplog.set_level("DEBUG", logger="busvpn")
     fake = kernel_with_routes(monkeypatch)
+    caplog.clear()
     routes.verify_routes("tun0", SERVER, [LAN])
-    assert len(fake.calls) == 2
-    assert [
-        r.getMessage() for r in caplog.records if r.getMessage().startswith("route checked")
-    ] == [
-        "route checked: 10.10.10.1 leaves through tun0",
-        "route checked: 10.10.20.1 leaves through tun0",
-    ]
+    assert [argv[-1] for argv, _ in fake.calls] == ["10.10.10.1", "10.10.20.1"]
+    assert caplog.records == []  # it asks, and says nothing: check_routes() has the one line
 
 
 def test_a_wider_route_of_the_machine_does_not_take_the_traffic_away(
@@ -370,7 +368,7 @@ def test_routes_that_we_did_not_add_are_noticed(monkeypatch: pytest.MonkeyPatch)
         routes.verify_routes("tun0", SERVER, [LAN])
     assert str(info.value) == (
         "the kernel would send packets for 10.10.20.1 through eth0, not through tun0: "
-        "a policy rule or another VPN overrides our route"
+        "a policy rule or another VPN overrides our route, or our route is gone"
     )
 
 
@@ -436,3 +434,370 @@ def test_the_only_change_to_the_table_is_our_route_and_it_goes_with_the_device(
 
     fake.device_down("tun0")
     assert fake.table == before
+
+
+# ---- 7. checking the routes while the VPN runs, and the watch that asks for it -----------------
+#
+# The kernel is FakeIp: it keeps the table and reports every change on a fake netlink socket.
+
+OUR_NETWORKS = "10.10.10.0/24, 10.10.20.0/24"
+STOPPED = f"The VPN has stopped: traffic for {OUR_NETWORKS} is not protected now"
+HOST_ROUTE: Route = {"dst": "10.10.20.2", "gateway": "198.51.100.1", "dev": "eth0", "flags": []}
+SAME_AS_OURS: Route = {
+    "dst": "10.10.20.0/24",
+    "gateway": "198.51.100.1",
+    "dev": "eth0",
+    "flags": [],
+}
+
+
+def tunnel_is_up(monkeypatch: pytest.MonkeyPatch, *extra: Route) -> FakeIp:
+    """The lab client with the VPN running: tun0, its two routes, and `extra` routes of the
+    machine. Calls and events so far are forgotten."""
+    fake = kernel_with_routes(monkeypatch, *extra)
+    fake.calls.clear()
+    return fake
+
+
+@pytest.fixture
+def watches() -> Iterator[Callable[[], routes.RouteWatch]]:
+    """open() -> a RouteWatch on the fake netlink socket, closed at the end of the test."""
+    opened: list[routes.RouteWatch] = []
+
+    def open_one() -> routes.RouteWatch:
+        opened.append(routes.RouteWatch())
+        return opened[-1]
+
+    yield open_one
+    for watch in opened:
+        watch.__exit__()
+
+
+def started(fake: FakeIp, open_watch: Callable[[], routes.RouteWatch]) -> routes.RouteWatch:
+    watch = open_watch()
+    watch.start("tun0", SERVER, TUNNEL, [LAN])
+    fake.calls.clear()
+    return watch
+
+
+def check_commands(fake: FakeIp) -> list[str]:
+    """What the checks sent, one word each: show, or the address that was asked about."""
+    return [argv[-1] if "get" in argv else "show" for argv, _ in fake.calls]
+
+
+ONE_CHECK = ["show", "10.10.10.1", "10.10.20.1"]
+
+
+@pytest.mark.parametrize(
+    ("route", "named"),
+    [
+        (HOST_ROUTE, "a route to 10.10.20.2/32 on eth0"),
+        (
+            {"dst": "10.10.20.0/25", "gateway": "198.51.100.1", "dev": "eth0", "flags": []},
+            "a route to 10.10.20.0/25 on eth0",
+        ),
+        (SAME_AS_OURS, "a route to 10.10.20.0/24 on eth0"),
+        ({"dst": "10.10.10.1", "dev": "eth0", "flags": []}, "a route to 10.10.10.1/32 on eth0"),
+        ({"dst": "10.10.20.0/25", "type": "blackhole", "flags": []}, "10.10.20.0/25 (blackhole)"),
+        (
+            {
+                "dst": "10.10.20.0/25",
+                "flags": [],
+                "nexthops": [{"dev": "tun0", "flags": []}, {"dev": "eth0", "flags": []}],
+            },
+            "a route to 10.10.20.0/25 on eth0, tun0",
+        ),
+    ],
+    ids=[
+        "one host",
+        "a part of the LAN",
+        "the same prefix",
+        "the server",
+        "blackhole",
+        "multipath",
+    ],
+)
+@pytest.mark.parametrize("first", [False, True], ids=["appended", "prepended"])
+def test_a_route_around_the_tunnel_is_found_wherever_it_is_in_the_table(
+    monkeypatch: pytest.MonkeyPatch, route: Route, named: str, first: bool
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    fake.table.insert(0 if first else len(fake.table), route)  # `ip route prepend` and `append`
+    with pytest.raises(RouteError) as info:
+        routes.check_routes("tun0", SERVER, TUNNEL, [LAN])
+    assert named in str(info.value) and "around the VPN, unencrypted" in str(info.value)
+
+
+@pytest.mark.parametrize(
+    "route",
+    [
+        {"dst": "default", "gateway": "192.0.2.1", "dev": "eth1", "flags": []},
+        {"dst": "10.0.0.0/8", "dev": "eth0", "flags": []},
+        {"dst": "10.10.0.0/16", "gateway": "198.51.100.1", "dev": "eth0", "flags": []},
+        {"dst": "203.0.113.0/24", "dev": "eth0", "scope": "link", "flags": []},
+        {"dst": "10.10.20.0/25", "dev": "tun0", "flags": []},
+        {
+            "dst": "10.10.20.128/25",
+            "flags": [],
+            "nexthops": [{"dev": "tun0", "flags": []}, {"dev": "tun0", "flags": []}],
+        },
+    ],
+    ids=[
+        "new default",
+        "wider 10/8",
+        "wider 10.10/16",
+        "unrelated",
+        "part on tun0",
+        "multipath tun0",
+    ],
+)
+def test_a_change_that_leaves_our_networks_in_the_tunnel_is_no_problem(
+    monkeypatch: pytest.MonkeyPatch, route: Route
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    fake.table.append(route)
+    routes.check_routes("tun0", SERVER, TUNNEL, [LAN])  # does not raise
+    assert check_commands(fake) == ONE_CHECK
+
+
+def test_the_routes_of_the_lan_and_the_tunnel_that_are_ours_are_not_a_conflict(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    assert fake.routes_of("tun0") == ["10.10.10.0/24", "10.10.20.0/24"]
+    routes.check_routes("tun0", SERVER, TUNNEL, [LAN])
+    with pytest.raises(RouteError, match="already has a route to 10.10.10.0/24 on tun0"):
+        routes.refuse_conflicts([TUNNEL, LAN])  # without `ours`, the same table is a conflict
+
+
+@pytest.mark.parametrize(
+    ("change", "asked"),
+    [
+        (lambda fake: fake.policy.update({"10.10.20.1": "eth0"}), "10.10.20.1"),  # ip rule add
+        (lambda fake: fake.disappears("10.10.20.0/24"), "10.10.20.1"),  # ip route del
+        (lambda fake: fake.device_down("tun0"), "10.10.10.1"),  # ip link set tun0 down
+    ],
+    ids=["a policy rule", "our route deleted", "the device is down"],
+)
+def test_what_the_table_does_not_show_is_found_by_asking_the_kernel(
+    monkeypatch: pytest.MonkeyPatch, change: Callable[[FakeIp], object], asked: str
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    change(fake)
+    with pytest.raises(RouteError, match=f"packets for {asked} through eth0, not through tun0"):
+        routes.check_routes("tun0", SERVER, TUNNEL, [LAN])
+
+
+def test_neither_half_of_the_check_is_enough(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The route to one host is in the table but is not what the kernel is asked about, and the
+    # policy rule is what the table does not show. Each needs its own half.
+    fake = tunnel_is_up(monkeypatch, HOST_ROUTE)
+    routes.verify_routes("tun0", SERVER, [LAN])  # the half that asks: nothing wrong there
+    with pytest.raises(RouteError, match="10.10.20.2/32"):
+        routes.refuse_conflicts([TUNNEL, LAN], ours="tun0")
+    fake.table.remove(HOST_ROUTE)
+    fake.policy = {"10.10.20.1": "eth0"}
+    routes.refuse_conflicts([TUNNEL, LAN], ours="tun0")  # the half that reads: nothing wrong
+    with pytest.raises(RouteError, match="through eth0"):
+        routes.verify_routes("tun0", SERVER, [LAN])
+
+
+def test_the_watch_reads_away_what_was_reported_before_it_checks(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    watch = watches()
+    fake.reported(3)  # the client's own device and routes, as the kernel reports them
+    watch.start("tun0", SERVER, TUNNEL, [LAN])
+    assert check_commands(fake) == ONE_CHECK  # the check at the start
+    assert fake.netlink is not None and not fake.netlink.readable()
+
+
+def test_a_quiet_kernel_costs_no_check(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    watch = started(fake, watches)
+    watch.poll()
+    watch.poll()
+    assert fake.calls == []
+
+
+def test_one_message_is_one_check_and_the_watch_is_quiet_again_after_it(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    watch = started(fake, watches)
+    fake.reported()
+    watch.poll()
+    assert check_commands(fake) == ONE_CHECK
+    assert fake.netlink is not None and not fake.netlink.readable()  # else the loop would spin
+    watch.poll()
+    assert check_commands(fake) == ONE_CHECK
+
+
+def test_a_burst_of_messages_is_one_check(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    watch = started(fake, watches)
+    fake.reported(200)
+    watch.poll()
+    assert check_commands(fake) == ONE_CHECK
+    assert fake.netlink is not None and not fake.netlink.readable()
+
+
+def test_messages_that_the_kernel_had_to_drop_are_a_change(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    watch = started(fake, watches)
+    assert fake.netlink is not None
+    fake.netlink.lose()  # nothing else is waiting: only the news that some messages are gone
+    watch.poll()
+    assert check_commands(fake) == ONE_CHECK
+    assert not fake.netlink.readable()
+
+
+def test_another_error_of_the_socket_is_not_swallowed(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    watch = started(fake, watches)
+    assert fake.netlink is not None
+
+    def broken(size: int) -> bytes:
+        raise OSError(errno.EBADF, os.strerror(errno.EBADF))
+
+    monkeypatch.setattr(fake.netlink, "recv", broken)
+    with pytest.raises(OSError, match="Bad file descriptor"):
+        watch.poll()
+
+
+def test_before_the_start_the_messages_are_read_away_and_nothing_is_checked(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    watch = watches()
+    fake.reported(5)
+    watch.poll()
+    assert fake.calls == []  # there is no device yet, so there is nothing to protect
+    assert fake.netlink is not None and not fake.netlink.readable()
+
+
+def test_a_check_that_finds_nothing_says_one_line_and_not_at_info_level(
+    monkeypatch: pytest.MonkeyPatch,
+    watches: Callable[[], routes.RouteWatch],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level("DEBUG", logger="busvpn")
+    fake = tunnel_is_up(monkeypatch)
+    watch = started(fake, watches)
+    caplog.clear()
+    fake.reported(10)
+    watch.poll()
+    assert [(r.levelname, r.getMessage()) for r in caplog.records] == [
+        ("DEBUG", "routes checked: no route leads around tun0")
+    ]
+
+
+def test_the_start_says_one_line_at_info_level_naming_what_is_watched(
+    monkeypatch: pytest.MonkeyPatch,
+    watches: Callable[[], routes.RouteWatch],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level("INFO", logger="busvpn")
+    fake = tunnel_is_up(monkeypatch)
+    caplog.clear()  # the line of our route that was added
+    started(fake, watches)
+    assert [r.getMessage() for r in caplog.records] == [
+        f"watching the routes of {OUR_NETWORKS}: one that leads around tun0 ends the client"
+    ]
+
+
+def test_a_route_that_appears_while_the_vpn_runs_ends_it_with_the_route_and_the_consequence(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    watch = started(fake, watches)
+    fake.appears(HOST_ROUTE)  # what a DHCP server of a foreign network can hand out
+    with pytest.raises(RouteError) as info:
+        watch.poll()
+    assert str(info.value) == (
+        "cannot route 10.10.20.0/24 into the tunnel: this machine already has a route to "
+        "10.10.20.2/32 on eth0, which could send traffic for 10.10.20.0/24 around the VPN, "
+        f"unencrypted. {STOPPED}"
+    )
+
+
+def test_an_ip_that_fails_at_a_check_ends_the_vpn_too(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    watch = started(fake, watches)
+    fake.broken = {"route show": subprocess.TimeoutExpired([IP], routes.TIMEOUT)}
+    fake.reported()
+    with pytest.raises(RouteError) as info:
+        watch.poll()
+    assert "route show' did not finish within 5 s" in str(info.value)
+    assert str(info.value).endswith(STOPPED)
+
+
+def test_a_route_that_is_there_when_the_watch_starts_is_not_blamed_on_the_vpn_stopping(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = tunnel_is_up(monkeypatch, HOST_ROUTE)
+    with pytest.raises(RouteError) as info:
+        watches().start("tun0", SERVER, TUNNEL, [LAN])
+    assert "10.10.20.2/32 on eth0" in str(info.value) and "stopped" not in str(info.value)
+    assert fake.calls != []
+
+
+def test_the_real_socket_listens_to_links_routes_and_rules_and_needs_no_root() -> None:
+    sock = routes._open_netlink()
+    with sock:
+        assert sock.getsockname()[1] == 0x1 | 0x40 | 0x80  # RTMGRP_LINK, _IPV4_ROUTE, _IPV4_RULE
+        assert sock.getblocking() is False
+        with pytest.raises(BlockingIOError):  # nothing to read, and no wait
+            sock.recv(65536)
+
+
+class RefusingSocket:
+    """routes.socket, with a socket() that fails, or one whose bind() fails."""
+
+    AF_NETLINK, SOCK_RAW, SOCK_NONBLOCK, NETLINK_ROUTE = 16, 3, 2048, 0
+
+    def __init__(self, fail_at: str) -> None:
+        self.fail_at = fail_at
+        self.made: list[RefusingSocket.Made] = []
+
+    class Made:
+        closed = False
+
+        def bind(self, address: object) -> None:
+            raise OSError(errno.EPERM, "Operation not permitted")
+
+        def close(self) -> None:
+            self.closed = True
+
+    def socket(self, *args: object) -> RefusingSocket.Made:
+        if self.fail_at == "socket":
+            raise OSError(errno.EAFNOSUPPORT, "Address family not supported by protocol")
+        self.made.append(RefusingSocket.Made())
+        return self.made[-1]
+
+
+@pytest.mark.parametrize(
+    ("fail_at", "reason"),
+    [("socket", "Address family not supported"), ("bind", "Operation not permitted")],
+)
+def test_a_watch_that_cannot_be_opened_is_a_route_error_and_leaves_no_socket(
+    monkeypatch: pytest.MonkeyPatch, fail_at: str, reason: str
+) -> None:
+    refusing = RefusingSocket(fail_at)
+    monkeypatch.setattr(routes, "socket", refusing)
+    with pytest.raises(RouteError) as info:
+        routes._open_netlink()
+    assert str(info.value).startswith("cannot ask the kernel to report changes of the routes: ")
+    assert reason in str(info.value)
+    assert all(made.closed for made in refusing.made)

@@ -6,7 +6,7 @@ descriptor (a pipe) so that the selector can watch it. No root is needed.
 
 Sections: 1 login and WELCOME, 2 packets, 3 one client after the other, 4 stale packets,
 5 limits on connections that have not logged in, 6 errors of one connection, 7 errors that end
-the program, 8 shutdown, 9 start.
+the program, 8 shutdown, 9 start, 10 keepalive and dead peer detection.
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from __future__ import annotations
 import contextlib
 import logging
 import os
+import re
 import signal
 import socket
 import ssl
@@ -27,10 +28,13 @@ from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 from typing import TYPE_CHECKING, Any
 
 import pytest
+from freeze import Freezer
 
 from busvpn import server as server_module
+from busvpn import session as session_module
 from busvpn.config import ServerConfig
 from busvpn.framing import CloseReason, Frame, FrameDecoder, FrameType, Welcome, encode
+from busvpn.link import OUTPUT_LIMIT
 from busvpn.server import HANDSHAKE_TIMEOUT, MAX_PENDING, Server, serve
 from busvpn.tls import TlsSetupError, client_context
 from busvpn.tun import TunDevice, TunError
@@ -47,13 +51,13 @@ TIMEOUT = 5  # seconds; every wait in this file ends with a failure after this l
 # ---- helpers: packets, a fake TUN device, waiting --------------------------------------------
 
 
-def ipv4_packet(source: str, destination: str, ident: int = 0) -> bytes:
-    """A valid IPv4 packet of 40 bytes. `ident` tells packets apart."""
+def ipv4_packet(source: str, destination: str, ident: int = 0, size: int = 40) -> bytes:
+    """A valid IPv4 packet of `size` bytes (at least 20). `ident` tells packets apart."""
     header = struct.pack(
         "!BBHHHBBH4s4s",
         0x45,
         0,
-        40,
+        size,
         ident,
         0,
         64,
@@ -62,7 +66,11 @@ def ipv4_packet(source: str, destination: str, ident: int = 0) -> bytes:
         IPv4Address(source).packed,
         IPv4Address(destination).packed,
     )
-    return header + bytes(20)
+    return header + bytes(size - 20)
+
+
+def full_size_packet(source: str, destination: str, ident: int = 0) -> bytes:
+    return ipv4_packet(source, destination, ident, size=MTU)
 
 
 class FakeTun(TunDevice):
@@ -1025,3 +1033,271 @@ def test_the_listening_address_can_be_used_again_at_once_after_a_stop(
     again.stop()
     again.run()
     tun.close()
+
+
+# ---- 10. keepalive and dead peer detection ----------------------------------------------------
+
+# The real times are 5 s and 15 s. The tests use a twentieth of them. The loop reads the two
+# constants of busvpn.session at the moment of each decision, so patching them is enough.
+INTERVAL, DEAD = 0.2, 0.6
+
+
+@pytest.fixture
+def short_heartbeat(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(session_module, "KEEPALIVE_INTERVAL", INTERVAL)
+    monkeypatch.setattr(session_module, "DEAD_AFTER", DEAD)
+
+
+def talk_and_listen(client: Client, seconds: float, keepalives: bool) -> list[Frame]:
+    """For `seconds`: read what the server sends and, if asked, send a KEEPALIVE per INTERVAL."""
+    client.sock.settimeout(0.02)
+    decoder, frames = FrameDecoder(), []
+    end = time.monotonic() + seconds
+    next_keepalive = time.monotonic()
+    while time.monotonic() < end:
+        if keepalives and time.monotonic() >= next_keepalive:
+            client.send(encode(FrameType.KEEPALIVE))
+            next_keepalive += INTERVAL
+        try:
+            frames += decoder.feed(client.sock.recv(4096))
+        except TimeoutError:
+            pass
+    client.sock.settimeout(TIMEOUT)
+    return frames
+
+
+def count_log(caplog: pytest.LogCaptureFixture, text: str) -> int:
+    return sum(text in record.getMessage() for record in caplog.records)
+
+
+def read_until_closed(client: Client, seconds: float = TIMEOUT) -> tuple[list[Frame], float]:
+    """Everything the server sends until it ends the connection, and how long that took. The
+    server keeps sending keepalives, so the end of the data is not enough to stop waiting: the
+    whole wait has a limit."""
+    decoder, frames, started = FrameDecoder(), [], time.monotonic()
+    while time.monotonic() - started < seconds:
+        client.sock.settimeout(seconds)
+        try:
+            chunk = client.sock.recv(4096)
+        except (ssl.SSLError, ConnectionError):  # an end without close_notify
+            chunk = b""
+        if not chunk:
+            return frames, time.monotonic() - started
+        frames += decoder.feed(chunk)
+    pytest.fail(f"the server did not end the connection within {seconds:g} s")
+
+
+def read_data(client: Client, seconds: float = TIMEOUT) -> bytes:
+    """The next DATA payload; the KEEPALIVE frames in front of it are skipped."""
+    end = time.monotonic() + seconds
+    while time.monotonic() < end:
+        kind, payload = client.read_frame()
+        if kind is FrameType.DATA:
+            return payload
+    pytest.fail(f"no DATA frame within {seconds:g} s")
+
+
+def test_the_server_sends_a_keepalive_every_interval_and_keeps_a_client_that_does_the_same(
+    short_heartbeat: None,
+    start: Callable[..., Running],
+    connect: Callable[..., Client],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    running = start()
+    client = connect(running.port)
+    client.welcome()
+    frames = talk_and_listen(client, 2.5 * DEAD, keepalives=True)  # 1.5 s: 2.5 dead times
+    # One keepalive per INTERVAL is 7 or 8 in 1.5 s; the limits allow for a late one. And nothing
+    # else is sent: the keepalive is not a reply to ours.
+    assert {kind for kind, _ in frames} == {FrameType.KEEPALIVE}
+    assert 5 <= len(frames) <= 9
+    packet = ipv4_packet(LAN_IP, CLIENT_IP, ident=7)
+    running.tun.inject(packet)
+    assert read_data(client) == packet  # the session is alive after 2.5 dead times
+    assert log_lines(caplog, "session of", logging.INFO) == []
+
+
+def test_a_client_that_goes_silent_loses_its_session_after_the_dead_time_and_the_place_is_free(
+    short_heartbeat: None,
+    start: Callable[..., Running],
+    connect: Callable[..., Client],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    running = start()
+    first = connect(running.port, "client1")
+    first.welcome()
+    frames, waited = read_until_closed(first)  # sends nothing: the connection stays open
+    assert DEAD - 0.1 <= waited <= DEAD + 1.0  # not at once, and not much later
+    # The server said it was alive until the end, and gave no reason: none of the four reasons
+    # of CLOSE is "silence", and a peer that does not answer cannot read one.
+    assert {kind for kind, _ in frames} == {FrameType.KEEPALIVE}
+    wait_for_log(caplog, "session of 'client1' ended")  # the server logs after it has closed
+    ended = log_lines(caplog, "session of 'client1' ended", logging.INFO)
+    assert len(ended) == 1
+    assert "connection lost: nothing has arrived from the client for" in ended[0]
+    assert "to client: 0 packets, 0 bytes, dropped: none" in ended[0]  # the counters are logged
+    # Only that session ended, and the place is free: another name is not told "busy".
+    second = connect(running.port, "client2")
+    assert second.welcome().address.ip == IPv4Address(CLIENT_IP)
+    assert log_lines(caplog, "busy", logging.WARNING) == []
+
+
+def test_a_client_that_sends_data_now_and_then_is_never_dead(
+    short_heartbeat: None, start: Callable[..., Running], connect: Callable[..., Client]
+) -> None:
+    # A DATA frame is a sign of life like a KEEPALIVE. One every 0.4 s is far below DEAD.
+    running = start()
+    client = connect(running.port)
+    client.welcome()
+    for ident in range(4):
+        client.send(client_to_server(ident=ident))
+        talk_and_listen(client, 2 * INTERVAL, keepalives=False)
+    running.tun.inject(ipv4_packet(LAN_IP, CLIENT_IP, ident=9))
+    assert read_data(client) == ipv4_packet(LAN_IP, CLIENT_IP, ident=9)
+
+
+def test_a_server_that_sends_data_needs_no_keepalive(
+    short_heartbeat: None, start: Callable[..., Running], connect: Callable[..., Client]
+) -> None:
+    # A DATA frame says "I am alive" as well as a KEEPALIVE does. A packet every 0.1 s is faster
+    # than the interval of 0.2 s, so the server has no reason to add a frame of its own.
+    running = start()
+    client = connect(running.port)
+    client.welcome()
+    frames: list[Frame] = []
+    for ident in range(10):
+        running.tun.inject(ipv4_packet(LAN_IP, CLIENT_IP, ident=ident))
+        frames += talk_and_listen(client, 0.1, keepalives=True)
+    kinds = [kind for kind, _ in frames]
+    assert kinds.count(FrameType.DATA) == 10
+    # A keepalive that falls between the login and the first packet is allowed. Without the
+    # rule there would be one every 0.2 s: five or more.
+    assert kinds.count(FrameType.KEEPALIVE) <= 1
+
+
+class FrozenServer:
+    """The loop of the server is stopped between two steps, while its client goes on."""
+
+    def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
+        self.freezer = Freezer(monkeypatch, server_module.Server, server_module)
+
+
+@pytest.fixture
+def frozen(monkeypatch: pytest.MonkeyPatch) -> FrozenServer:
+    return FrozenServer(monkeypatch)
+
+
+def test_a_server_that_was_frozen_for_a_minute_reads_the_waiting_keepalives_before_it_judges(
+    short_heartbeat: None,
+    frozen: FrozenServer,
+    start: Callable[..., Running],
+    connect: Callable[..., Client],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # The server is stopped (SIGSTOP). Its client goes on, and the keepalives wait in the socket.
+    # When the server continues, its clock says that 60 s have passed since the last frame.
+    running = start()
+    client = connect(running.port)
+    client.welcome()
+    frozen.freezer.freeze()
+    for _ in range(3):
+        client.send(encode(FrameType.KEEPALIVE))
+    time.sleep(0.1)
+    frozen.freezer.thaw(away=60.0)
+    packet = ipv4_packet(LAN_IP, CLIENT_IP, ident=5)
+    running.tun.inject(packet)
+    assert read_data(client) == packet  # the session lives
+    assert log_lines(caplog, "session of", logging.INFO) == []
+
+
+def test_a_server_that_was_frozen_and_finds_nothing_waiting_ends_the_session(
+    short_heartbeat: None,
+    frozen: FrozenServer,
+    start: Callable[..., Running],
+    connect: Callable[..., Client],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # The same freeze, but the client has said nothing: the control for the test above. Without
+    # it that test would pass for a server that never ends a session at all.
+    running = start()
+    client = connect(running.port)
+    client.welcome()
+    frozen.freezer.freeze()
+    time.sleep(0.1)
+    frozen.freezer.thaw(away=60.0)
+    read_until_closed(client)
+    wait_for_log(caplog, "session of 'client1' ended")  # the server logs after it has closed
+    ended = log_lines(caplog, "session of 'client1' ended", logging.INFO)
+    assert len(ended) == 1
+    assert re.search(r"nothing has arrived from the client for 6\d s", ended[0])
+
+
+def test_the_server_sleeps_until_the_nearest_of_the_keepalive_and_a_handshake_deadline(
+    monkeypatch: pytest.MonkeyPatch,
+    start: Callable[..., Running],
+    connect: Callable[..., Client],
+    raw: Callable[[int], socket.socket],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # The keepalive is 1 s away, a handshake deadline 0.3 s. select() must wake up for the
+    # deadline, and then still for the keepalive, and in between it must not spin.
+    monkeypatch.setattr(session_module, "KEEPALIVE_INTERVAL", 1.0)
+    monkeypatch.setattr(session_module, "DEAD_AFTER", 3.0)
+    running = start(handshake_timeout=0.3)
+    timeouts: list[float | None] = []
+    real_select = running.server._selector.select
+
+    def spy(timeout: float | None = None) -> Any:
+        timeouts.append(timeout)
+        return real_select(timeout)
+
+    running.server._selector.select = spy  # type: ignore[method-assign]
+    client = connect(running.port)
+    client.welcome()
+    logged_in = time.monotonic()
+    timeouts.clear()  # what the loop did before the session existed is not the question
+    raw(running.port)  # a connection that never starts its handshake
+    wait_for_log(caplog, "no TLS handshake within 0.3 s")
+    assert time.monotonic() - logged_in <= 0.3 + 0.25  # on time, although the keepalive is later
+    assert client.read_frame() == (FrameType.KEEPALIVE, b"")
+    assert 0.8 <= time.monotonic() - logged_in <= 1.5  # and the keepalive came on time too
+    assert None not in timeouts  # it never sleeps for ever while a session is waiting
+    assert max(t for t in timeouts if t is not None) <= 1.0
+    assert len(timeouts) < 30, f"{len(timeouts)} calls of select(): a busy loop"
+
+
+def test_a_peer_that_sends_keepalives_but_never_reads_keeps_its_session_and_gets_no_more_output(
+    short_heartbeat: None,
+    pki_copy: Pki,
+    start: Callable[..., Running],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    running = start()
+    # Small buffers on both sides, so that the socket really is full: the accepted socket
+    # inherits the size from the listening one.
+    running.server._listener.setsockopt(socket.SOL_SOCKET, socket.SO_SNDBUF, 16384)
+    plain = socket.socket()
+    plain.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 4096)
+    plain.connect(("127.0.0.1", running.port))
+    ctx = client_context(pki_copy.ca, *pki_copy.client("client1"))
+    client = Client(ctx.wrap_socket(plain, server_hostname=SERVER_NAME))
+    try:
+        # From here on this client sends and never reads. The LAN sends it a flood.
+        wait_for_log(caplog, "session started")
+        for ident in range(600):
+            running.tun.inject(full_size_packet(LAN_IP, CLIENT_IP, ident))
+        active = running.server._active
+        assert active is not None
+        wait_until(lambda: active.link.queued >= OUTPUT_LIMIT, "the output buffer to fill up")
+        queued_keepalives = count_log(caplog, "queueing a KEEPALIVE")
+        end = time.monotonic() + 3 * DEAD
+        while time.monotonic() < end:  # the client is alive and says so, and reads nothing
+            client.send(encode(FrameType.KEEPALIVE))
+            time.sleep(INTERVAL)
+            assert active.link.queued <= OUTPUT_LIMIT + 1403  # the bound of link.py holds
+        assert running.server._active is active  # the session stays: the peer is not silent
+        assert log_lines(caplog, "session of", logging.INFO) == []
+        # Every INTERVAL a keepalive was due, and none was queued: the buffer is not empty.
+        assert count_log(caplog, "queueing a KEEPALIVE") == queued_keepalives
+    finally:
+        client.sock.close()

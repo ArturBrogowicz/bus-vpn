@@ -148,3 +148,52 @@ Raw material for Presentation II. One entry per problem that took real effort: s
 - **Cause:** Our own cleanup. The device and its routes disappear, as we wanted, and the kernel then uses the default route for the private addresses as well.
 - **Solution:** See "Accepted findings" in `docs/DECISIONS.md`, F1. Commercial VPNs call the alternative a kill switch.
 - **Lesson:** "Leaves nothing behind" and "never lets private traffic out unencrypted" are opposite goals. One has to choose on purpose.
+
+## 2026-12-20: "15 seconds" that are sometimes 11 and sometimes 18 (T14)
+
+- **Symptom:** A side counts as dead after 15 s of silence. After a cut of the network the client ended after 11 s in one run and after 14 s in another. When only the direction to the server was cut, it took 18 s.
+- **Cause:** The 15 s run from the last frame that arrived, not from the cut. With a keepalive every 5 s that frame is up to 5 s old when the network fails. In the one-way case one more keepalive still got through, and then TCP on the server stopped sending new data, because nobody confirmed the old data.
+- **Solution:** Nothing to repair. The times are described as "10 to 15 s after a complete cut", and tests allow this range.
+- **Lesson:** A timeout is only understood when one can say from which event it is counted.
+
+## 2026-12-20: A test that waited for ever once the program was broken (T14)
+
+- **Symptom:** With one deliberate breakage the test suite did not turn red, it hung.
+- **Cause:** The test read "until the server closes", with a time limit for each read. Since the keepalives exist, a read succeeds every few seconds, so the limit never applied.
+- **Solution:** One limit for the whole wait.
+- **Lesson:** A new feature can take away an assumption that old tests relied on.
+
+## 2026-12-20: A connection that ends between two lines of code (T14)
+
+- **Symptom:** None in 908 green tests. We let a server accept and reset the connection at once, 3000 times. In 95 cases the client ended with "Connection reset by peer" instead of trying again.
+- **Cause:** Opening the connection and starting TLS are two steps. The error handling covered both, but not the short moment in between, where Python's `ssl` module looks at the socket for the first time.
+- **Solution:** Every network error before the first TLS message counts as a failed attempt. The test prepares a socket that has already been reset, so it does not depend on luck.
+- **Lesson:** A network can fail between any two lines. An error that appears in 3 of 100 attempts is found by repeating, and then needs a test that does not need repeating.
+
+## 2026-12-20: The tunnel is back, but the download still hangs (T14)
+
+- **Symptom:** After a network failure of 30 s ping worked again after 1 s, but a TCP connection inside the tunnel continued only 23 s later.
+- **Cause:** The TCP inside the tunnel knows nothing about the VPN. During the failure it doubled its waiting time after each unsuccessful repetition (1, 2, 4, 8, 16 s ...) and simply slept on when the tunnel came back.
+- **Solution:** Nothing to repair in the VPN. Recovery is demonstrated with ping; a long transfer continues by itself, only later.
+- **Lesson:** Two layers each with its own timers: the upper one notices the repair only when its own timer runs out.
+
+## 2026-12-20: A test that failed once in twenty runs (T14)
+
+- **Symptom:** A test under full load failed once and then passed 13 times in a row. The failed run had kept no details.
+- **Cause:** The test waited for the first report of `iperf3`, literally "0.00-1.00 seconds". With both processors busy the report sometimes says "0.00-1.01". The tunnel was fine.
+- **Solution:** The test was repeated with the complete output saved until it failed again. The text in the saved log showed the cause at once. The test now accepts any end of the first interval.
+- **Lesson:** "It passed when I ran it again" is not an explanation. Repeat until it fails, and keep the whole output.
+
+## 2026-12-20: The worst moment for an attack is the moment without a connection (T14)
+
+- **Symptom:** The client watched its routes while it carried packets. During an interruption it did not: it slept between two attempts, or waited up to 10 s for an answer to its connection attempt.
+- **Cause:** A program with one thread reacts only where it waits for several things at once. Sleeping and the usual `connect()` wait for exactly one.
+- **Solution:** One waiting function for the pause, the connection attempt, the TLS handshake and WELCOME. It always listens to the kernel's messages about routes as well. A laptop that changes to a foreign Wi-Fi loses its connection and receives new routes at the same time, so this is the realistic case of the attack.
+- **Lesson:** For a protection ask not only "does it work" but "in which states of the program is it awake".
+
+## 2026-12-20: The list of sabotages found a gap in the tests (T14)
+
+- **Symptom:** We broke the program on purpose in 20 ways. One change, a network connection that is not closed after an abort, was noticed by no test.
+- **Cause:** The tests asked whether the program ends with the right message, not whether it cleans up on the way.
+- **Solution:** One more test that checks the closed socket.
+- **Lesson:** Sabotage shows what the tests do not look at. Counting the tests (then more than 900) does not.

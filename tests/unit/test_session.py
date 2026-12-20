@@ -15,7 +15,7 @@ from hypothesis import strategies as st
 
 from busvpn.framing import FrameDecoder, FrameType, encode
 from busvpn.packets import Drop, PacketRule
-from busvpn.session import Session, Traffic
+from busvpn.session import DEAD_AFTER, KEEPALIVE_INTERVAL, Heartbeat, Session, Traffic
 
 CLIENT = "10.10.10.2"
 SERVER = "10.10.10.1"
@@ -49,13 +49,13 @@ def server_session(peer: str = "client1") -> Session:
     """As the server sees a client that was assigned 10.10.10.2."""
     outbound = PacketRule((LAN, host(SERVER)), (host(CLIENT),), MTU)
     inbound = PacketRule((host(CLIENT),), (LAN, host(SERVER)), MTU)
-    return Session(peer, outbound, inbound)
+    return Session(peer, outbound, inbound, now=0.0)
 
 
 def client_session(peer: str = "vpn.bus.lab") -> Session:
     outbound = PacketRule((host(CLIENT),), (LAN, TUNNEL), MTU)
     inbound = PacketRule((LAN, TUNNEL), (host(CLIENT),), MTU)
-    return Session(peer, outbound, inbound)
+    return Session(peer, outbound, inbound, now=0.0)
 
 
 # --- wrap: from the TUN device to the peer ---
@@ -353,3 +353,172 @@ def test_the_summary_names_the_directions_with_the_words_it_is_given_and_each_dr
         "from client: 1 packets, 84 bytes, dropped: bad source: 1"
     )
     assert session.summary("to server", "from server").startswith("to server: 0 packets")
+
+
+# --- Heartbeat: when a KEEPALIVE is due and when the peer has been silent too long ---
+#
+# No test here sleeps: the time is a number that the test passes in.
+
+
+def test_the_two_times_are_the_decided_ones() -> None:
+    # A keepalive every 5 s, and three of them may be lost before the peer counts as dead.
+    assert (KEEPALIVE_INTERVAL, DEAD_AFTER) == (5.0, 15.0)
+
+
+def test_a_keepalive_is_due_after_the_interval_without_a_frame_sent_and_not_before() -> None:
+    beat = Heartbeat(now=100.0)
+    assert not beat.keepalive_due(100.0, queued=0)
+    assert not beat.keepalive_due(104.99, queued=0)
+    assert beat.keepalive_due(105.0, queued=0)
+    assert beat.keepalive_due(500.0, queued=0)  # stays due until a frame has been sent
+
+
+def test_any_frame_sent_restarts_the_interval_and_a_frame_received_does_not() -> None:
+    beat = Heartbeat(0.0)
+    beat.frame_received(4.0)
+    assert beat.keepalive_due(5.0, queued=0)  # the peer's frames say nothing about ours
+    beat.frame_sent(4.0)  # a DATA frame, say
+    assert not beat.keepalive_due(8.99, queued=0)
+    assert beat.keepalive_due(9.0, queued=0)
+
+
+def test_no_keepalive_is_due_while_output_is_queued_however_long_nothing_was_sent() -> None:
+    # A peer that does not read must not make the buffer grow by one frame every 5 s.
+    beat = Heartbeat(0.0)
+    assert beat.keepalive_due(1000.0, queued=0)
+    assert not beat.keepalive_due(1000.0, queued=1)
+
+
+def test_the_peer_is_silent_after_the_dead_time_without_a_frame_received_and_not_before() -> None:
+    beat = Heartbeat(now=100.0)
+    assert not beat.peer_silent(100.0)
+    assert not beat.peer_silent(114.99)
+    assert beat.peer_silent(115.0)
+    assert beat.silence(120.0) == 20.0
+
+
+def test_any_frame_received_restarts_the_silence_and_a_frame_sent_does_not() -> None:
+    beat = Heartbeat(0.0)
+    beat.frame_sent(14.0)  # we keep talking to a peer that never answers
+    assert beat.peer_silent(15.0)
+    beat.frame_received(14.0)
+    assert not beat.peer_silent(28.99)
+    assert beat.peer_silent(29.0)
+
+
+def test_the_session_starts_its_heartbeat_at_the_time_of_the_login() -> None:
+    session = Session("peer", PacketRule((), (), MTU), PacketRule((), (), MTU), now=50.0)
+    assert not session.heartbeat.keepalive_due(54.9, queued=0)
+    assert session.heartbeat.keepalive_due(55.0, queued=0)
+    assert not session.heartbeat.peer_silent(64.9)
+    assert session.heartbeat.peer_silent(65.0)
+
+
+def test_seconds_to_next_names_the_nearest_of_the_two_moments() -> None:
+    beat = Heartbeat(0.0)
+    assert beat.seconds_to_next(0.0, queued=0) == 5.0  # the keepalive comes first
+    assert beat.seconds_to_next(3.0, queued=0) == 2.0
+    beat.frame_sent(10.0)
+    beat.frame_received(10.0)
+    assert beat.seconds_to_next(12.0, queued=0) == 3.0
+    beat.frame_received(11.0)  # the silence is measured from here, the keepalive from 10 s
+    assert beat.seconds_to_next(12.0, queued=0) == 3.0
+
+
+def test_seconds_to_next_while_output_is_queued_waits_for_the_silence_only() -> None:
+    # The keepalive is not due while output is queued, so it is no reason to wake up: the loop
+    # wakes up when the socket takes data. A wait of 0 here would be a busy loop.
+    beat = Heartbeat(0.0)
+    assert beat.seconds_to_next(10.0, queued=1) == 5.0  # until the silence is over
+    assert beat.seconds_to_next(14.0, queued=1) == 1.0
+    assert beat.seconds_to_next(14.0, queued=0) == 0.0  # the keepalive is long due
+
+
+def test_seconds_to_next_is_never_negative_when_a_moment_has_passed() -> None:
+    beat = Heartbeat(0.0)
+    assert beat.seconds_to_next(50.0, queued=0) == 0.0
+    assert beat.seconds_to_next(50.0, queued=1) == 0.0
+
+
+@given(
+    sent=st.floats(0, 100),
+    received=st.floats(0, 100),
+    after=st.floats(0, 100),
+    queued=st.integers(0, 3),
+)
+def test_seconds_to_next_is_exactly_the_time_until_something_is_due(
+    sent: float, received: float, after: float, queued: int
+) -> None:
+    beat = Heartbeat(0.0)
+    beat.frame_sent(sent)
+    beat.frame_received(received)
+    now = max(sent, received) + after
+
+    def something_is_due(at: float) -> bool:
+        return beat.keepalive_due(at, queued) or beat.peer_silent(at)
+
+    wait = beat.seconds_to_next(now, queued)
+    assert wait >= 0.0
+    assert something_is_due(now + wait + 1e-6)  # nothing is missed ...
+    if wait > 1e-6:
+        assert not something_is_due(now + wait - 1e-6)  # ... and the loop is not woken early
+
+
+# The two heartbeats of one tunnel, driven the way the loops drive them: sleep for
+# seconds_to_next(), then send a KEEPALIVE if one is due, or end the session if the peer has been
+# silent. Time jumps from one wake-up to the next, so ten minutes cost no time.
+
+
+class SimulatedPeer:
+    def __init__(self, name: str) -> None:
+        self.name = name
+        self.beat = Heartbeat(0.0)
+        self.wake_at = self.beat.seconds_to_next(0.0, 0)
+        self.wakeups = 0
+        self.keepalives = 0
+        self.dead_at: float | None = None
+
+
+def run_two_peers(until: float, cut_at: float | None = None) -> tuple[SimulatedPeer, SimulatedPeer]:
+    """Both ends idle. Frames arrive at once, unless the network was cut at `cut_at`."""
+    a, b = SimulatedPeer("a"), SimulatedPeer("b")
+    while True:
+        alive = [peer for peer in (a, b) if peer.dead_at is None]
+        if not alive:
+            break
+        peer = min(alive, key=lambda p: p.wake_at)
+        now = peer.wake_at
+        if now > until:
+            break
+        other = b if peer is a else a
+        peer.wakeups += 1
+        if peer.beat.peer_silent(now):  # the loop has read and found nothing
+            peer.dead_at = now
+            continue
+        if peer.beat.keepalive_due(now, queued=0):
+            peer.keepalives += 1
+            peer.beat.frame_sent(now)
+            if cut_at is None or now < cut_at:
+                other.beat.frame_received(now)
+        peer.wake_at = now + peer.beat.seconds_to_next(now, 0)
+    return a, b
+
+
+def test_an_idle_tunnel_lives_for_ten_minutes_with_one_keepalive_every_five_seconds() -> None:
+    a, b = run_two_peers(until=600.0)
+    assert a.dead_at is None and b.dead_at is None
+    assert a.keepalives == b.keepalives == 120
+    # One wake-up per keepalive, none for the silence: no busy loop between the moments.
+    assert a.wakeups == b.wakeups == 120
+
+
+@pytest.mark.parametrize("cut_at", [100.0, 101.3, 102.5, 103.9, 104.99])
+def test_a_network_that_is_cut_ends_the_session_of_both_ends_10_to_15_seconds_later(
+    cut_at: float,
+) -> None:
+    # The last keepalive before the cut arrived at most 5 s before it, and the silence lasts 15 s.
+    a, b = run_two_peers(until=200.0, cut_at=cut_at)
+    for peer in (a, b):
+        assert peer.dead_at is not None, f"{peer.name} never noticed"
+        assert 10.0 <= peer.dead_at - cut_at <= 15.0, peer.dead_at - cut_at
+        assert peer.wakeups < 40  # the silence did not cost a wake-up per millisecond

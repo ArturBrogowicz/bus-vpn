@@ -15,6 +15,9 @@ Four traps shape this module:
    again with the same bytes in front. So the output buffer keeps its front until a send succeeds.
 4. The output buffer is bounded. When it is full the loop stops reading the TUN device; the
    kernel queue then drops packets and the TCP inside the tunnel slows down.
+
+Below the class are the steps that both programs take, so that client and server cannot differ:
+discard_queued, tun_to_link, receive_frames (with the dead peer check), keep_alive, frames_to_tun.
 """
 
 import logging
@@ -25,7 +28,7 @@ from collections.abc import Callable
 from selectors import EVENT_READ, EVENT_WRITE
 
 from busvpn.framing import CloseReason, Frame, FrameDecoder, FrameType, FramingError, encode
-from busvpn.session import Session
+from busvpn.session import Heartbeat, Session
 from busvpn.tls import refusal_reason
 from busvpn.tun import TunDevice
 
@@ -36,6 +39,7 @@ log = logging.getLogger(__name__)
 READ_SIZE = WRITE_SIZE = 16384
 MAX_READS_PER_CALL = 8  # 128 KiB, about 90 full packets, before the loop looks at anything else
 PACKETS_PER_CALL = 64  # the same limit for the TUN device
+MAX_DISCARD = 1000  # packets thrown away per call of discard_queued(); the kernel keeps 500
 # tun_to_link stops reading the TUN device at this much queued output. The limit is exceeded by
 # at most one frame (1403 bytes), read just before it was reached, plus the few bytes of the
 # control frames that the loop queues itself.
@@ -47,17 +51,20 @@ class LinkClosed(Exception):
 
     refusal is the text of tls.refusal_reason() when a certificate was refused.
 
-    final says whether trying again can help. False: the network failed or the peer went away
-    (reset, silence, time-out, a CLOSE frame with reason SHUTDOWN), the next attempt may work.
-    True: the peer will answer the same way again (a refused certificate, a peer that does not
-    speak TLS 1.3 or our frames, BUSY, REPLACED), so a client must not reconnect on its own. A
-    refusal is always final, so the two cannot disagree.
+    final says whether the real peer has told us no (D32), so that a client must not reconnect
+    on its own. False is the default and covers everything that anybody could have caused: the
+    network failed, the peer went away (reset, silence, time-out, a CLOSE frame with reason
+    SHUTDOWN), a TLS error or alert in the handshake (before the keys exist anybody on the
+    network can send one), a certificate that this side refused. True is only an answer that
+    cannot be forged and will be the same next time: our certificate refused by an alert after
+    the handshake, BUSY, REPLACED, a protocol violation, a tunnel that does not fit. A refusal
+    is not final by itself: it is the text, `final` is the decision.
     """
 
     def __init__(self, message: str, refusal: str | None = None, final: bool = False) -> None:
         super().__init__(message)
         self.refusal = refusal
-        self.final = final or refusal is not None
+        self.final = final
 
 
 class Link:
@@ -115,7 +122,8 @@ class Link:
             self._read_needs = EVENT_WRITE
             return False
         except OSError as exc:
-            raise _closed(exc, "during the TLS handshake") from exc
+            client = not self._sock.server_side
+            raise _closed(exc, "during the TLS handshake", handshake=True, client=client) from exc
         self._read_needs = EVENT_READ
         self._established = True
         log.debug("TLS handshake finished: %s, %s", self._sock.version(), self._sock.cipher())
@@ -203,35 +211,72 @@ def _peer_gone(where: str) -> LinkClosed:
     return LinkClosed(f"connection lost: the peer ended the connection {where}, no CLOSE frame")
 
 
-def _closed(exc: OSError, where: str) -> LinkClosed:
-    """The sentence for an error of the socket. It never contains data from the packets."""
+def _closed(exc: OSError, where: str, handshake: bool = False, client: bool = False) -> LinkClosed:
+    """The sentence for an error of the socket, and whether it is final (see LinkClosed).
+
+    handshake: the error came out of the TLS handshake; client: and this is the client's end of
+    it. It never contains data from the packets.
+    """
     if isinstance(exc, ssl.SSLEOFError | ssl.SSLZeroReturnError):
         return _peer_gone(where)
     if isinstance(exc, ssl.SSLError):
-        refusal = refusal_reason(exc)
-        if refusal is not None:
-            return LinkClosed(refusal, refusal)
-        # Not a refusal of a certificate, so the peer does not speak the protocol we need, for
-        # example TLS 1.2 only, or no TLS at all. The same peer will do it again.
-        reason = getattr(exc, "reason", None) or exc
-        hint = ". This program needs a peer that speaks TLS 1.3" if reason in _NOT_TLS13 else ""
-        return LinkClosed(f"TLS error {where}: {reason}{hint}", final=True)
+        return _tls_error(exc, where, handshake, client)
     if isinstance(exc, ConnectionResetError | BrokenPipeError | ConnectionAbortedError):
         return LinkClosed(f"connection lost: reset by the peer {where}")
     return LinkClosed(f"connection lost: {exc.strerror or exc} {where}")
 
 
+def _tls_error(exc: ssl.SSLError, where: str, handshake: bool, client: bool) -> LinkClosed:
+    reason = getattr(exc, "reason", None) or exc
+    refusal = refusal_reason(exc)
+    if refusal is None:
+        # Not about a certificate: a damaged record, a peer that offers TLS 1.2 only, or no TLS
+        # at all. Somebody on the path can cause every one of them, so a retry is allowed.
+        hint = ". This program needs a peer that speaks TLS 1.3" if reason in _NOT_TLS13 else ""
+        return LinkClosed(f"TLS error {where}: {reason}{hint}")
+    if isinstance(exc, ssl.SSLCertVerificationError):
+        # Our verdict on the certificate that was shown to us. It is certain, but it says
+        # nothing about the real server: whoever is on the path can show another certificate.
+        return LinkClosed(refusal, refusal)
+    if handshake and client:
+        # An alert before the keys exist is a plaintext record that anybody can forge. Claiming
+        # "the server refused us" would be a statement that nothing proves.
+        return LinkClosed(
+            f"received the TLS alert {reason} {where}. Before the keys exist anybody on the "
+            "network can send an alert, so it is not proven that the server sent it"
+        )
+    # After the handshake the alert is protected by the keys: the peer itself said no. In the
+    # handshake of the server it is only a log line, and a client's end is not a decision.
+    return LinkClosed(refusal, refusal, final=not handshake)
+
+
 def stop_on_signal(stop: Callable[[], None]) -> None:
     """From now on SIGINT and SIGTERM call stop(), which must only set a flag and wake the loop.
     A flag cannot fail, so a second signal during the clean-up changes nothing and cannot cause
-    a traceback in the middle of it."""
+    a traceback in the middle of it. For the server, whose loop is the only place where it
+    waits. The client waits in many places and uses an exception (client.end_on_signal)."""
     for number in (signal.SIGINT, signal.SIGTERM):
         signal.signal(number, lambda _number, _frame: stop())
 
 
-def tun_to_link(tun: TunDevice, session: Session, link: Link) -> None:
+def discard_queued(tun: TunDevice) -> int:
+    """Read and throw away what waits in the kernel's queue for the tunnel; returns how many.
+
+    Packets that were queued while nobody carried them are stale (a ping answered 20 s late is
+    worse than a lost one), and may be meant for somebody else than the next peer. It stops at
+    MAX_DISCARD, so that a flood that never ends cannot keep the caller here.
+    """
+    for count in range(MAX_DISCARD):
+        if tun.read() is None:
+            return count
+    return MAX_DISCARD
+
+
+def tun_to_link(tun: TunDevice, session: Session, link: Link) -> bool:
     """Read packets while there are some and the link has room, then send them as one batch.
-    After PACKETS_PER_CALL packets it stops; the TUN device stays readable, so select() returns."""
+    After PACKETS_PER_CALL packets it stops; the TUN device stays readable, so select() returns.
+    True if at least one frame was queued, for the heartbeat: it counts as a frame sent."""
+    queued = False
     for _ in range(PACKETS_PER_CALL):
         if not link.has_room():
             break
@@ -241,7 +286,37 @@ def tun_to_link(tun: TunDevice, session: Session, link: Link) -> None:
         frame = session.wrap(packet)
         if frame is not None:
             link.send(frame)
+            queued = True
     link.flush()  # once for the batch: many small packets travel in a few records
+    return queued
+
+
+def receive_frames(link: Link, heartbeat: Heartbeat, now: float, who: str) -> list[Frame]:
+    """link.receive(), plus the dead peer check. `who` is "the server" or "the client".
+
+    The read comes first. A program that was frozen for a minute (laptop asleep, SIGSTOP) has
+    its peer's keepalives waiting in the socket, and the clock says that nothing arrived for a
+    minute. Only a read that brings nothing, after DEAD_AFTER of silence, ends the session. The end
+    is not final: a new connection may work once the network is back.
+    """
+    frames = link.receive()
+    if frames:
+        heartbeat.frame_received(now)
+    elif heartbeat.peer_silent(now):
+        raise LinkClosed(
+            f"connection lost: nothing has arrived from {who} for "
+            f"{heartbeat.silence(now):.0f} s, the network or {who} is probably down"
+        )
+    return frames
+
+
+def keep_alive(link: Link, heartbeat: Heartbeat, now: float) -> None:
+    """Queue a KEEPALIVE if this side has sent nothing for a while and nothing waits for the
+    socket (Heartbeat.keepalive_due). The caller flushes."""
+    if heartbeat.keepalive_due(now, link.queued):
+        log.debug("nothing sent for a while, queueing a KEEPALIVE")
+        link.send(encode(FrameType.KEEPALIVE))
+        heartbeat.frame_sent(now)
 
 
 def frames_to_tun(frames: list[Frame], session: Session, tun: TunDevice) -> CloseReason | None:

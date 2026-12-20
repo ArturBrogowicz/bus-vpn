@@ -210,7 +210,9 @@ def test_a_missing_tls_file_stops_the_client_with_code_2_and_the_file_name(
     [
         (LinkClosed("cannot reach the server", final=False), 3),
         (LinkClosed("the server is busy", final=True), 4),
-        (LinkClosed("a certificate was refused", refusal="refused"), 4),
+        # A refusal is a text, not a decision (D32): only the real server's answer is final.
+        (LinkClosed("a certificate was refused", refusal="refused"), 3),
+        (LinkClosed("our certificate was refused", refusal="refused", final=True), 4),
     ],
 )
 def test_the_end_of_the_connection_is_one_sentence_and_the_code_says_whether_to_retry(
@@ -250,12 +252,19 @@ def test_a_failure_of_the_device_gives_code_1_for_the_client_too(
     assert capsys.readouterr().err == f"busvpn: error: {error}\n"
 
 
-def test_sigterm_ends_the_start_like_ctrl_c_and_not_only_the_loop(
+def test_both_signals_end_the_start_and_not_only_the_loop(
     tmp_path: Path, ran: list[tuple[ClientConfig, ssl.SSLContext]]
 ) -> None:
-    saved = signal.getsignal(signal.SIGTERM)
+    # Set before run_client() is called, so that the passphrase question is covered too. It was
+    # SIGTERM only, because SIGINT had Python's default; a job that a shell starts in the
+    # background has SIGINT ignored and has to get the handler as well.
+    saved = {n: signal.getsignal(n) for n in (signal.SIGINT, signal.SIGTERM)}
+    signal.signal(signal.SIGINT, signal.SIG_IGN)
     try:
         cli.main(["client", "--config", str(write_client_config(tmp_path))])
-        assert signal.getsignal(signal.SIGTERM) is signal.default_int_handler
+        for number in saved:
+            handler = signal.getsignal(number)
+            assert callable(handler) and handler not in (signal.SIG_IGN, signal.SIG_DFL)
     finally:
-        signal.signal(signal.SIGTERM, saved)
+        for number, handler in saved.items():
+            signal.signal(number, handler)

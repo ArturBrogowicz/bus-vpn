@@ -1,7 +1,8 @@
 """R4, R9, R10, D11 to D13, D15, D28: who may come in, and whose server this is.
 
 Each case is refused for its own reason, and the reason is checked on both sides: the sentence that
-the user reads at the client (exit code 4: do not try again) and the line that the operator reads
+the user reads at the client (exit code 4 when the server refused our certificate, 3 when we refused
+the server's: D32) and the line that the operator reads
 in the log of the server. "The connection failed" proves nothing, because it is also what happens
 when the lab is broken. After every refusal the same lab must still serve a good client (the
 control), and no tun0 may have existed at any moment on the refused machine.
@@ -184,8 +185,10 @@ def test_a_client_refuses_a_server_that_is_not_ours(lab_copy: Lab, case: str) ->
     """R9, D11, D13, D28. The real server program, started with the wrong certificate (it accepts
     any file whose key matches), against the real client: a name that is not vpn.bus.lab, a
     certificate of another CA, an expired one, and the valid certificate of client2, which a
-    client must not be able to use to play the server. Exit code 4, the client's own sentence, no
-    tun0. The control is the right certificate on the same lab."""
+    client must not be able to use to play the server. Exit code 3, the client's own sentence, no
+    tun0: whoever sits on the path can show a certificate, so this is no answer of the real server
+    and not final (D32; it was exit code 4 before). The control is the right certificate on the
+    same lab."""
     lab, pki = lab_copy, lab_copy.pki
     identities = {
         "wrong-name": pki.bad("wrong-name"),
@@ -199,7 +202,7 @@ def test_a_client_refuses_a_server_that_is_not_ours(lab_copy: Lab, case: str) ->
     watch = lab.watch_links("client")
 
     client = lab.client(wait=False)
-    assert client.wait_exit(timeout=15) == 4, client.failure_text("exit code is not 4")
+    assert client.wait_exit(timeout=15) == 3, client.failure_text("exit code is not 3")
     sentence = client.log.strip()
     assert sentence.startswith("busvpn: error: The peer's certificate was refused: "), sentence
     assert "\n" not in sentence, "the user gets one sentence"
