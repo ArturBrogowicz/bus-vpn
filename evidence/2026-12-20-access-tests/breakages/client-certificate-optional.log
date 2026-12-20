@@ -1,0 +1,32 @@
+busvpn from: /tmp/scratch/rerun/copies/client-certificate-optional-1u80qsf8/project/src/busvpn/__init__.py
+....F.....                                                               [100%]
+=================================== FAILURES ===================================
+E   AssertionError: the server did not refuse it
+      --- log of peer no-cert (/tmp/pytest-of-beton/pytest-217/lab4/02-peer-no-cert.log) ---
+      result: {"alert": null, "message": "the server accepted us"}
+    assert 0 == 4
+     +  where 0 = wait_exit(timeout=15)
+     +    where wait_exit = <peer no-cert pid=250089 in client>.wait_exit
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-217/lab4/00-busvpn-server.log
+2026-12-20 12:59:53,472 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:59:53,472 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:59:53,731 WARNING connection from 198.51.100.2:43944 closed: the peer has no verified certificate, so it has no name
+----------------------- ip monitor client, still running -----------------------
+/tmp/pytest-of-beton/pytest-217/lab4/01-ip-monitor-client.log
+3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 3e:e5:dc:6a:a2:24 brd ff:ff:ff:ff:ff:ff
+4: probe0@probe1: <BROADCAST,MULTICAST,M-DOWN> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 46:c3:81:30:a6:1a brd ff:ff:ff:ff:ff:ff
+Deleted 4: probe0@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 46:c3:81:30:a6:1a brd ff:ff:ff:ff:ff:ff
+Deleted 3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 3e:e5:dc:6a:a2:24 brd ff:ff:ff:ff:ff:ff
+-------------------------- peer no-cert, exit code 0 ---------------------------
+/tmp/pytest-of-beton/pytest-217/lab4/02-peer-no-cert.log
+result: {"alert": null, "message": "the server accepted us"}
+/tmp/scratch/rerun/copies/client-certificate-optional-1u80qsf8/project/tests/integration/test_identity.py:148: AssertionError: the server did not refuse it
+=========================== short test summary info ============================
+FAILED tests/integration/test_identity.py::test_a_client_without_a_certificate_or_with_tls12_is_refused_for_that_reason[no-certificate]
+1 failed, 9 passed in 27.38s
+

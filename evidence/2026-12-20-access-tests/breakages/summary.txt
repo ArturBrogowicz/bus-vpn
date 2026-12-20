@@ -1,0 +1,45 @@
+no-crl-check: exit 1, 4 failed, 4 passed in 81.72s (0:01:21) [82 s]
+    tests/integration/test_crl.py::test_a_bad_crl_locks_everybody_out_until_a_good_one_is_published[expired]
+    tests/integration/test_crl.py::test_a_bad_crl_locks_everybody_out_until_a_good_one_is_published[without-intermediate]
+    tests/integration/test_crl.py::test_revocation_works_at_the_next_login_without_a_restart
+    tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[revoked]
+crl-read-once-at-start: exit 1, 4 failed in 42.06s [42 s]
+    tests/integration/test_crl.py::test_a_bad_crl_locks_everybody_out_until_a_good_one_is_published[expired]
+    tests/integration/test_crl.py::test_a_bad_crl_locks_everybody_out_until_a_good_one_is_published[without-intermediate]
+    tests/integration/test_crl.py::test_a_vanished_crl_file_refuses_that_connection_and_the_server_lives_on
+    tests/integration/test_crl.py::test_revocation_works_at_the_next_login_without_a_restart
+no-purpose-check: exit 1, 1 failed, 3 passed in 26.86s [27 s]
+    tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[wrong-eku]
+no-hostname-check: exit 1, 1 failed, 3 passed in 28.04s [28 s]
+    tests/integration/test_identity.py::test_a_client_refuses_a_server_that_is_not_ours[wrong-name]
+client-certificate-optional: exit 1, 1 failed, 9 passed in 27.38s [28 s]
+    tests/integration/test_identity.py::test_a_client_without_a_certificate_or_with_tls12_is_refused_for_that_reason[no-certificate]
+tls12-allowed: exit 1, 1 failed, 1 passed in 6.61s [7 s]
+    tests/integration/test_identity.py::test_a_client_without_a_certificate_or_with_tls12_is_refused_for_that_reason[tls12-only]
+server-rule-no-source-check: exit 1, 2 failed in 7.56s [8 s]
+    tests/integration/test_hostile_peer.py::test_a_logged_in_peer_cannot_send_what_the_packet_rules_forbid[program-rules-only]
+    tests/integration/test_hostile_peer.py::test_a_logged_in_peer_cannot_send_what_the_packet_rules_forbid[with-firewall]
+server-rule-no-destination-check: exit 1, 2 failed in 7.45s [8 s]
+    tests/integration/test_hostile_peer.py::test_a_logged_in_peer_cannot_send_what_the_packet_rules_forbid[program-rules-only]
+    tests/integration/test_hostile_peer.py::test_a_logged_in_peer_cannot_send_what_the_packet_rules_forbid[with-firewall]
+server-rule-options-allowed: exit 1, 2 failed in 7.72s [8 s]
+    tests/integration/test_hostile_peer.py::test_a_logged_in_peer_cannot_send_what_the_packet_rules_forbid[program-rules-only]
+    tests/integration/test_hostile_peer.py::test_a_logged_in_peer_cannot_send_what_the_packet_rules_forbid[with-firewall]
+client-rule-no-source-check: exit 1, 1 failed in 6.89s [7 s]
+    tests/integration/test_hostile_peer.py::test_a_foreign_source_from_the_real_client_is_dropped_and_counted_by_the_client
+firewall-no-final-drop: exit 1, 2 failed, 1 passed in 15.14s [15 s]
+    tests/integration/test_detours.py::test_the_wan_cannot_reach_the_private_networks_through_the_server
+    tests/integration/test_detours.py::test_the_lan_cannot_open_a_connection_to_the_client
+firewall-no-tunnel-address-rule: exit 1, 1 failed, 2 passed in 19.02s [19 s]
+    tests/integration/test_detours.py::test_the_wan_cannot_reach_the_private_networks_through_the_server
+firewall-replies-without-ct-state: exit 1, 1 failed, 2 passed in 20.09s [20 s]
+    tests/integration/test_detours.py::test_the_lan_cannot_open_a_connection_to_the_client
+client-no-conflict-check: exit 1, 3 failed, 2 passed in 44.82s [45 s]
+    tests/integration/test_route_conflicts.py::test_a_conflicting_route_stops_the_client_and_leaves_nothing_behind[same-network]
+    tests/integration/test_route_conflicts.py::test_a_conflicting_route_stops_the_client_and_leaves_nothing_behind[part-of-the-lan]
+    tests/integration/test_route_conflicts.py::test_a_conflicting_route_stops_the_client_and_leaves_nothing_behind[part-of-the-tunnel-network]
+routes-wider-than-configured: exit 1, 2 failed, 5 passed in 27.09s [27 s]
+    tests/integration/test_access.py::test_the_page_answers_only_while_the_client_runs_and_comes_from_the_tunnel_address
+    tests/integration/test_route_conflicts.py::test_a_wider_route_is_no_conflict_and_the_page_comes_through_the_tunnel
+busy-check-removed: exit 1, 1 failed, 1 passed in 22.49s [23 s]
+    tests/integration/test_sessions.py::test_another_name_is_told_busy_and_the_first_session_goes_on

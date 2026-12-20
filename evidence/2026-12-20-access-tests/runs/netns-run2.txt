@@ -1,0 +1,129 @@
+..........................................                               [100%]
+============================== slowest durations ===============================
+21.97s call     tests/integration/test_load.py::test_iperf3_in_both_directions_does_not_stall
+11.47s call     tests/integration/test_load.py::test_mixed_traffic_in_both_directions_keeps_replies_coming
+9.30s call     tests/integration/test_load.py::test_a_peer_that_stops_reading_does_not_make_the_sender_grow
+6.21s call     tests/integration/test_detours.py::test_the_server_answers_ping_through_the_tunnel_and_nothing_else
+5.68s call     tests/integration/test_detours.py::test_the_wan_cannot_reach_the_private_networks_through_the_server
+4.75s call     tests/integration/test_encryption.py::test_marker_is_seen_inside_the_tunnel_and_not_on_the_wan
+4.15s call     tests/integration/test_encryption.py::test_the_marker_detector_sees_a_marker_outside_the_tunnel
+3.99s call     tests/integration/test_access.py::test_the_page_is_readable_inside_the_tunnel_and_the_wan_addresses_stay_outside
+3.69s call     tests/integration/test_tunnel.py::test_ping_crosses_the_tunnel_and_only_then
+3.50s call     tests/integration/test_hostile_peer.py::test_a_foreign_source_from_the_real_client_is_dropped_and_counted_by_the_client
+3.16s call     tests/integration/test_detours.py::test_the_lan_cannot_open_a_connection_to_the_client
+2.94s call     tests/integration/test_crl.py::test_revocation_works_at_the_next_login_without_a_restart
+2.85s setup    tests/integration/test_access.py::test_the_page_answers_only_while_the_client_runs_and_comes_from_the_tunnel_address
+2.73s call     tests/integration/test_access.py::test_the_page_answers_only_while_the_client_runs_and_comes_from_the_tunnel_address
+2.73s setup    tests/integration/test_identity.py::test_a_client_refuses_a_server_that_is_not_ours[wrong-name]
+2.07s call     tests/integration/test_route_conflicts.py::test_a_wider_route_is_no_conflict_and_the_page_comes_through_the_tunnel
+2.03s call     tests/integration/test_pause.py::test_a_server_that_hangs_for_a_moment_comes_back
+2.00s call     tests/integration/test_sessions.py::test_another_name_is_told_busy_and_the_first_session_goes_on
+1.53s call     tests/integration/test_sessions.py::test_the_same_name_replaces_the_old_session
+1.50s call     tests/integration/test_crl.py::test_a_vanished_crl_file_refuses_that_connection_and_the_server_lives_on
+1.49s call     tests/integration/test_identity.py::test_a_client_refuses_a_server_that_is_not_ours[client-certificate]
+1.41s call     tests/integration/test_identity.py::test_a_client_refuses_a_server_that_is_not_ours[wrong-name]
+1.39s setup    tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[rogue-ca]
+1.32s setup    tests/integration/test_identity.py::test_a_client_without_a_certificate_or_with_tls12_is_refused_for_that_reason[tls12-TLSV1_ALERT_PROTOCOL_VERSION-line1]
+1.32s setup    tests/integration/test_load.py::test_mixed_traffic_in_both_directions_keeps_replies_coming
+1.31s call     tests/integration/test_identity.py::test_a_client_refuses_a_server_that_is_not_ours[rogue-ca]
+1.31s setup    tests/integration/test_load.py::test_iperf3_in_both_directions_does_not_stall
+1.31s setup    tests/integration/test_load.py::test_a_peer_that_stops_reading_does_not_make_the_sender_grow
+1.30s setup    tests/integration/test_pause.py::test_a_server_that_hangs_for_a_moment_comes_back
+1.29s call     tests/integration/test_identity.py::test_a_client_refuses_a_server_that_is_not_ours[expired]
+1.29s call     tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[revoked]
+1.28s call     tests/integration/test_route_conflicts.py::test_a_conflicting_route_stops_the_client_and_leaves_nothing_behind[part-of-the-tunnel-network]
+1.27s call     tests/integration/test_hostile_peer.py::test_a_logged_in_peer_cannot_send_what_the_packet_rules_forbid[with-firewall]
+1.26s call     tests/integration/test_hostile_peer.py::test_a_logged_in_peer_cannot_send_what_the_packet_rules_forbid[program-rules-only]
+1.24s call     tests/integration/test_route_conflicts.py::test_a_conflicting_route_stops_the_client_and_leaves_nothing_behind[policy-rule]
+1.23s call     tests/integration/test_route_conflicts.py::test_a_conflicting_route_stops_the_client_and_leaves_nothing_behind[same-network]
+1.23s setup    tests/integration/test_lifecycle.py::test_nothing_is_left_after_the_client_ends[SIGKILL--9-connection lost]
+1.16s setup    tests/integration/test_sessions.py::test_another_name_is_told_busy_and_the_first_session_goes_on
+1.16s call     tests/integration/test_hostile_peer.py::test_a_frame_that_breaks_the_protocol_ends_that_session_and_only_that_one
+1.16s call     tests/integration/test_identity.py::test_a_client_without_a_certificate_or_with_tls12_is_refused_for_that_reason[no-cert-TLSV13_ALERT_CERTIFICATE_REQUIRED-line0]
+1.15s call     tests/integration/test_route_conflicts.py::test_a_conflicting_route_stops_the_client_and_leaves_nothing_behind[part-of-the-lan]
+1.14s setup    tests/integration/test_identity.py::test_a_client_refuses_a_server_that_is_not_ours[rogue-ca]
+1.13s setup    tests/integration/test_lifecycle.py::test_nothing_is_left_after_the_client_ends[SIGTERM-0-the client ended it: SHUTDOWN]
+1.12s setup    tests/integration/test_detours.py::test_the_lan_cannot_open_a_connection_to_the_client
+1.11s setup    tests/integration/test_identity.py::test_a_client_without_a_certificate_or_with_tls12_is_refused_for_that_reason[no-cert-TLSV13_ALERT_CERTIFICATE_REQUIRED-line0]
+1.11s setup    tests/integration/test_identity.py::test_a_client_refuses_a_server_that_is_not_ours[client-certificate]
+1.11s setup    tests/integration/test_refusal.py::test_revoked_certificate_is_refused_for_that_reason
+1.10s setup    tests/integration/test_access.py::test_the_page_is_readable_inside_the_tunnel_and_the_wan_addresses_stay_outside
+1.10s setup    tests/integration/test_crl.py::test_a_bad_crl_locks_everybody_out_until_a_good_one_is_published[expired]
+1.10s setup    tests/integration/test_identity.py::test_a_client_refuses_a_server_that_is_not_ours[expired]
+1.10s setup    tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[expired]
+1.10s setup    tests/integration/test_tunnel.py::test_ping_crosses_the_tunnel_and_only_then
+1.10s setup    tests/integration/test_route_conflicts.py::test_a_conflicting_route_stops_the_client_and_leaves_nothing_behind[part-of-the-tunnel-network]
+1.10s setup    tests/integration/test_hostile_peer.py::test_a_logged_in_peer_cannot_send_what_the_packet_rules_forbid[with-firewall]
+1.09s setup    tests/integration/test_encryption.py::test_the_marker_detector_sees_a_marker_outside_the_tunnel
+1.09s setup    tests/integration/test_route_conflicts.py::test_a_conflicting_route_stops_the_client_and_leaves_nothing_behind[part-of-the-lan]
+1.09s setup    tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[wrong-eku]
+1.09s setup    tests/integration/test_crl.py::test_revocation_works_at_the_next_login_without_a_restart
+1.09s setup    tests/integration/test_sessions.py::test_the_same_name_replaces_the_old_session
+1.09s setup    tests/integration/test_detours.py::test_the_server_answers_ping_through_the_tunnel_and_nothing_else
+1.09s setup    tests/integration/test_crl.py::test_a_bad_crl_locks_everybody_out_until_a_good_one_is_published[without-intermediate]
+1.09s setup    tests/integration/test_crl.py::test_a_vanished_crl_file_refuses_that_connection_and_the_server_lives_on
+1.09s setup    tests/integration/test_hostile_peer.py::test_a_frame_that_breaks_the_protocol_ends_that_session_and_only_that_one
+1.09s setup    tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[revoked]
+1.09s setup    tests/integration/test_encryption.py::test_marker_is_seen_inside_the_tunnel_and_not_on_the_wan
+1.09s setup    tests/integration/test_route_conflicts.py::test_a_wider_route_is_no_conflict_and_the_page_comes_through_the_tunnel
+1.09s setup    tests/integration/test_hostile_peer.py::test_a_logged_in_peer_cannot_send_what_the_packet_rules_forbid[program-rules-only]
+1.09s setup    tests/integration/test_hostile_peer.py::test_a_foreign_source_from_the_real_client_is_dropped_and_counted_by_the_client
+1.09s setup    tests/integration/test_route_conflicts.py::test_a_conflicting_route_stops_the_client_and_leaves_nothing_behind[same-network]
+1.09s setup    tests/integration/test_route_conflicts.py::test_a_conflicting_route_stops_the_client_and_leaves_nothing_behind[policy-rule]
+1.09s setup    tests/integration/test_lifecycle.py::test_nothing_is_left_after_the_client_ends[SIGINT-0-the client ended it: SHUTDOWN]
+1.09s setup    tests/integration/test_detours.py::test_the_wan_cannot_reach_the_private_networks_through_the_server
+1.09s setup    tests/integration/test_lifecycle.py::test_connected_client_has_the_tunnel_on_link_and_the_default_route_untouched
+1.07s call     tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[expired]
+1.06s call     tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[wrong-eku]
+1.05s call     tests/integration/test_crl.py::test_a_bad_crl_locks_everybody_out_until_a_good_one_is_published[expired]
+1.05s call     tests/integration/test_identity.py::test_a_client_without_a_certificate_or_with_tls12_is_refused_for_that_reason[tls12-TLSV1_ALERT_PROTOCOL_VERSION-line1]
+1.02s call     tests/integration/test_crl.py::test_a_bad_crl_locks_everybody_out_until_a_good_one_is_published[without-intermediate]
+1.01s call     tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[rogue-ca]
+0.79s call     tests/integration/test_refusal.py::test_revoked_certificate_is_refused_for_that_reason
+0.77s teardown tests/integration/test_access.py::test_the_page_answers_only_while_the_client_runs_and_comes_from_the_tunnel_address
+0.77s teardown tests/integration/test_hostile_peer.py::test_a_logged_in_peer_cannot_send_what_the_packet_rules_forbid[with-firewall]
+0.57s call     tests/integration/test_lifecycle.py::test_nothing_is_left_after_the_client_ends[SIGTERM-0-the client ended it: SHUTDOWN]
+0.50s call     tests/integration/test_lifecycle.py::test_nothing_is_left_after_the_client_ends[SIGINT-0-the client ended it: SHUTDOWN]
+0.49s teardown tests/integration/test_pause.py::test_a_server_that_hangs_for_a_moment_comes_back
+0.49s call     tests/integration/test_lifecycle.py::test_nothing_is_left_after_the_client_ends[SIGKILL--9-connection lost]
+0.49s teardown tests/integration/test_encryption.py::test_marker_is_seen_inside_the_tunnel_and_not_on_the_wan
+0.48s teardown tests/integration/test_route_conflicts.py::test_a_wider_route_is_no_conflict_and_the_page_comes_through_the_tunnel
+0.47s teardown tests/integration/test_access.py::test_the_page_is_readable_inside_the_tunnel_and_the_wan_addresses_stay_outside
+0.47s teardown tests/integration/test_load.py::test_a_peer_that_stops_reading_does_not_make_the_sender_grow
+0.47s teardown tests/integration/test_load.py::test_mixed_traffic_in_both_directions_keeps_replies_coming
+0.47s teardown tests/integration/test_lifecycle.py::test_connected_client_has_the_tunnel_on_link_and_the_default_route_untouched
+0.35s teardown tests/integration/test_hostile_peer.py::test_a_logged_in_peer_cannot_send_what_the_packet_rules_forbid[program-rules-only]
+0.32s teardown tests/integration/test_detours.py::test_the_server_answers_ping_through_the_tunnel_and_nothing_else
+0.32s teardown tests/integration/test_identity.py::test_a_client_refuses_a_server_that_is_not_ours[client-certificate]
+0.30s teardown tests/integration/test_crl.py::test_a_bad_crl_locks_everybody_out_until_a_good_one_is_published[expired]
+0.30s teardown tests/integration/test_refusal.py::test_revoked_certificate_is_refused_for_that_reason
+0.30s teardown tests/integration/test_load.py::test_iperf3_in_both_directions_does_not_stall
+0.29s teardown tests/integration/test_identity.py::test_a_client_refuses_a_server_that_is_not_ours[rogue-ca]
+0.29s teardown tests/integration/test_route_conflicts.py::test_a_conflicting_route_stops_the_client_and_leaves_nothing_behind[same-network]
+0.28s teardown tests/integration/test_tunnel.py::test_ping_crosses_the_tunnel_and_only_then
+0.28s teardown tests/integration/test_route_conflicts.py::test_a_conflicting_route_stops_the_client_and_leaves_nothing_behind[policy-rule]
+0.28s teardown tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[rogue-ca]
+0.28s teardown tests/integration/test_hostile_peer.py::test_a_foreign_source_from_the_real_client_is_dropped_and_counted_by_the_client
+0.28s call     tests/integration/test_lifecycle.py::test_connected_client_has_the_tunnel_on_link_and_the_default_route_untouched
+0.27s teardown tests/integration/test_detours.py::test_the_lan_cannot_open_a_connection_to_the_client
+0.27s teardown tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[revoked]
+0.27s teardown tests/integration/test_identity.py::test_a_client_refuses_a_server_that_is_not_ours[expired]
+0.27s teardown tests/integration/test_crl.py::test_a_bad_crl_locks_everybody_out_until_a_good_one_is_published[without-intermediate]
+0.26s teardown tests/integration/test_identity.py::test_a_client_refuses_a_server_that_is_not_ours[wrong-name]
+0.26s teardown tests/integration/test_route_conflicts.py::test_a_conflicting_route_stops_the_client_and_leaves_nothing_behind[part-of-the-tunnel-network]
+0.26s teardown tests/integration/test_identity.py::test_a_client_without_a_certificate_or_with_tls12_is_refused_for_that_reason[no-cert-TLSV13_ALERT_CERTIFICATE_REQUIRED-line0]
+0.26s teardown tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[expired]
+0.26s teardown tests/integration/test_sessions.py::test_another_name_is_told_busy_and_the_first_session_goes_on
+0.26s teardown tests/integration/test_crl.py::test_revocation_works_at_the_next_login_without_a_restart
+0.26s teardown tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[wrong-eku]
+0.26s teardown tests/integration/test_lifecycle.py::test_nothing_is_left_after_the_client_ends[SIGTERM-0-the client ended it: SHUTDOWN]
+0.26s teardown tests/integration/test_identity.py::test_a_client_without_a_certificate_or_with_tls12_is_refused_for_that_reason[tls12-TLSV1_ALERT_PROTOCOL_VERSION-line1]
+0.26s teardown tests/integration/test_route_conflicts.py::test_a_conflicting_route_stops_the_client_and_leaves_nothing_behind[part-of-the-lan]
+0.26s teardown tests/integration/test_lifecycle.py::test_nothing_is_left_after_the_client_ends[SIGINT-0-the client ended it: SHUTDOWN]
+0.26s teardown tests/integration/test_crl.py::test_a_vanished_crl_file_refuses_that_connection_and_the_server_lives_on
+0.26s teardown tests/integration/test_hostile_peer.py::test_a_frame_that_breaks_the_protocol_ends_that_session_and_only_that_one
+0.26s teardown tests/integration/test_lifecycle.py::test_nothing_is_left_after_the_client_ends[SIGKILL--9-connection lost]
+0.26s teardown tests/integration/test_detours.py::test_the_wan_cannot_reach_the_private_networks_through_the_server
+0.26s teardown tests/integration/test_sessions.py::test_the_same_name_replaces_the_old_session
+0.04s teardown tests/integration/test_encryption.py::test_the_marker_detector_sees_a_marker_outside_the_tunnel
+42 passed, 766 deselected in 184.78s (0:03:04)

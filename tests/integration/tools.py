@@ -9,6 +9,8 @@ from __future__ import annotations
 import json
 import re
 import signal
+import socket
+import struct
 import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass
@@ -16,6 +18,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
 import pytest
+
+from busvpn.framing import FrameType, encode
 
 if TYPE_CHECKING:
     from .harness import Lab, Program
@@ -250,3 +254,112 @@ class LinkWatch:
 
     def events_since(self, mark: int) -> str:
         return self.events[mark:]
+
+
+# ---- the firewall of the server ----------------------------------------------------------------
+
+
+def rule_counters(nft_json: str) -> dict[str, int]:
+    """The packets counted by each rule of a table (`nft -j list table`), by the rule's comment."""
+    counts: dict[str, int] = {}
+    for item in json.loads(nft_json)["nftables"]:
+        rule = item.get("rule")
+        if rule is None or "comment" not in rule:
+            continue
+        for expression in rule["expr"]:
+            if "counter" in expression:
+                counts[rule["comment"]] = expression["counter"]["packets"]
+    return counts
+
+
+# ---- one TCP connection ------------------------------------------------------------------------
+
+# Run by Lab.probe() in a node: host, port, time limit. The difference between "refused" and
+# "timeout" is the point: a refusal means that the packets arrived and the port is closed, a
+# timeout that something dropped them.
+PROBE_SCRIPT = """
+import socket, sys
+s = socket.socket()
+s.settimeout(float(sys.argv[3]))
+try:
+    s.connect((sys.argv[1], int(sys.argv[2])))
+    print("connected")
+except ConnectionRefusedError:
+    print("refused")
+except TimeoutError:
+    print("timeout")
+except OSError as exc:
+    print("error", exc.strerror)
+"""
+
+
+# ---- packets that the real client never sends --------------------------------------------------
+
+
+def _checksum(data: bytes) -> int:
+    """The Internet checksum of RFC 1071, so that the packets are real ones."""
+    if len(data) % 2:
+        data += b"\0"
+    total = sum(struct.unpack(f"!{len(data) // 2}H", data))
+    while total > 0xFFFF:
+        total = (total & 0xFFFF) + (total >> 16)
+    return ~total & 0xFFFF
+
+
+def echo_request(
+    source: str,
+    destination: str,
+    marker: str,
+    *,
+    options: bytes = b"",
+    total_length: int | None = None,
+    padding: int = 0,
+) -> bytes:
+    """An ICMP echo request in an IPv4 packet with correct checksums. The marker is its payload,
+    to find it in a capture. `options` go into the header, `total_length` lies about the size, and
+    `padding` is added to the payload (to reach a size)."""
+    payload = marker.encode() + bytes(padding)
+    icmp = struct.pack("!BBHHH", 8, 0, 0, 0x4242, 1) + payload
+    icmp = icmp[:2] + struct.pack("!H", _checksum(icmp)) + icmp[4:]
+    header_size = 20 + len(options)
+    total = header_size + len(icmp) if total_length is None else total_length
+    addresses = socket.inet_aton(source) + socket.inet_aton(destination)
+    header = struct.pack("!BBHHHBBH", 0x40 | header_size // 4, 0, total, 0x4242, 0, 64, 1, 0)
+    header += addresses + options
+    header = header[:10] + struct.pack("!H", _checksum(header)) + header[12:]
+    return header + icmp
+
+
+def ipv6_packet(marker: str) -> bytes:
+    """An IPv6 packet (ICMPv6 echo request from fe80::2 to fe80::1). The kernel sends such packets
+    into a tun device by itself; D29 drops them."""
+    payload = struct.pack("!BBHHH", 128, 0, 0, 1, 1) + marker.encode()
+    link_local = [socket.inet_pton(socket.AF_INET6, f"fe80::{n}") for n in (2, 1)]
+    return struct.pack("!IHBB", 6 << 28, len(payload), 58, 64) + b"".join(link_local) + payload
+
+
+def data_frame(packet: bytes) -> bytes:
+    return encode(FrameType.DATA, packet)
+
+
+def raw_frame(kind: int, payload: bytes) -> bytes:
+    """A frame as the decoder reads it, whatever the content: encode() refuses the invalid ones."""
+    return struct.pack("!BH", kind, len(payload)) + payload
+
+
+def peer_result(program: Program) -> dict[str, Any]:
+    """What peer.py reported at its end ("result: {...}" in its log). It must have ended."""
+    program.wait_exit(timeout=30)
+    match = re.search(r"^result: (\{.*\})$", program.log, re.MULTILINE)
+    if match is None:
+        pytest.fail(program.failure_text(f"{program.name} reported no result"), pytrace=False)
+    result: dict[str, Any] = json.loads(match[1])
+    return result
+
+
+def read_echo(packet: bytes) -> tuple[str, str, int, str]:
+    """(source, destination, ICMP type, marker) of a packet that echo_request() could have made
+    (or the reply to it), so that a test can say which of its packets came back."""
+    header = (packet[0] & 0x0F) * 4
+    source, destination = (socket.inet_ntoa(packet[at : at + 4]) for at in (12, 16))
+    return source, destination, packet[header], packet[header + 8 :].rstrip(b"\0").decode()

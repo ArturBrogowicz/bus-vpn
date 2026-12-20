@@ -1,0 +1,47 @@
+busvpn from: /tmp/scratch/copies/no-purpose-check-618vea1e/project/src/busvpn/__init__.py
+.F..                                                                     [100%]
+=================================== FAILURES ===================================
+busvpn client did not exit within 15 s
+--- log of busvpn client (/tmp/pytest-of-beton/pytest-195/lab1/02-busvpn-client.log) ---
+2026-12-20 12:28:56,432 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:28:56,433 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:28:56,434 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:28:56,435 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:28:56,435 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:28:56,435 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-195/lab1/00-busvpn-server.log
+2026-12-20 12:28:56,167 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:28:56,168 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:28:56,429 INFO 1 packets were thrown away while no client was connected
+2026-12-20 12:28:56,429 INFO session started: 'wrong-eku' from 198.51.100.2:53024, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 12:29:00,173 WARNING session 'wrong-eku': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+----------------------- ip monitor client, still running -----------------------
+/tmp/pytest-of-beton/pytest-195/lab1/01-ip-monitor-client.log
+3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 0e:02:fe:41:b1:68 brd ff:ff:ff:ff:ff:ff
+4: probe0@probe1: <BROADCAST,MULTICAST,M-DOWN> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 6e:2c:bd:26:f2:60 brd ff:ff:ff:ff:ff:ff
+Deleted 4: probe0@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 6e:2c:bd:26:f2:60 brd ff:ff:ff:ff:ff:ff
+Deleted 3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 0e:02:fe:41:b1:68 brd ff:ff:ff:ff:ff:ff
+5: tun0: <POINTOPOINT,MULTICAST,NOARP> mtu 1500 qdisc noop state DOWN group default 
+    link/none 
+5: tun0: <POINTOPOINT,MULTICAST,NOARP> mtu 1400 qdisc noop state DOWN group default 
+    link/none 
+5: tun0: <POINTOPOINT,MULTICAST,NOARP,UP,LOWER_UP> mtu 1400 qdisc fq_codel state UNKNOWN group default 
+    link/none 
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-195/lab1/02-busvpn-client.log
+2026-12-20 12:28:56,432 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:28:56,433 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:28:56,434 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:28:56,435 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:28:56,435 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:28:56,435 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+/tmp/scratch/copies/no-purpose-check-618vea1e/project/tests/integration/harness.py:237: Failed: busvpn client did not exit within 15 s
+=========================== short test summary info ============================
+FAILED tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[wrong-eku]
+1 failed, 3 passed in 26.86s
+

@@ -1,0 +1,63 @@
+busvpn from: /tmp/scratch/copies/firewall-no-final-drop-_fuz7o2x/project/src/busvpn/__init__.py
+FF.                                                                      [100%]
+=================================== FAILURES ===================================
+E   AssertionError: 10.10.20.2 answers the WAN:
+      PING 10.10.20.2 (10.10.20.2) 56(84) bytes of data.
+      [1797766254.482521] 64 bytes from 10.10.20.2: icmp_seq=1 ttl=63 time=0.034 ms
+      [1797766254.685776] 64 bytes from 10.10.20.2: icmp_seq=2 ttl=63 time=0.049 ms
+      [1797766254.893775] 64 bytes from 10.10.20.2: icmp_seq=3 ttl=63 time=0.056 ms
+      
+      --- 10.10.20.2 ping statistics ---
+      3 packets transmitted, 3 received, 0% packet loss, time 411ms
+      rtt min/avg/max/mdev = 0.034/0.046/0.056/0.009 ms
+      
+    assert 3 == 0
+     +  where 3 = PingResult(sent=3, received=3, output='PING 10.10.20.2 (10.10.20.2) 56(84) bytes of data.\n[1797766254.482521] 64 byte...in/avg/max/mdev = 0.034/0.046/0.056/0.009 ms\n', reply_times=[1797766254.482521, 1797766254.685776, 1797766254.893775]).received
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-203/lab0/00-busvpn-server.log
+2026-12-20 12:30:54,193 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:30:54,194 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:30:54,353 INFO 1 packets were thrown away while no client was connected
+2026-12-20 12:30:54,353 INFO session started: 'client1' from 198.51.100.2:39934, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-203/lab0/01-busvpn-client.log
+2026-12-20 12:30:54,356 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:30:54,357 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:30:54,359 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:30:54,360 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:30:54,360 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:30:54,360 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+---------------------- tcpdump server/tun0, still running ----------------------
+/tmp/pytest-of-beton/pytest-203/lab0/02-tcpdump-server-tun0.log
+tcpdump: listening on tun0, link-type RAW (Raw IP), snapshot length 262144 bytes
+/tmp/scratch/copies/firewall-no-final-drop-_fuz7o2x/project/tests/integration/test_detours.py:67: AssertionError: 10.10.20.2 answers the WAN:
+E   AssertionError: assert 3 == 0
+     +  where 3 = PingResult(sent=3, received=3, output='PING 10.10.10.2 (10.10.10.2) 56(84) bytes of data.\n[1797766257.066308] 64 byte...in/avg/max/mdev = 0.626/0.775/0.878/0.108 ms\n', reply_times=[1797766257.066308, 1797766257.270262, 1797766257.474791]).received
+     +    where PingResult(sent=3, received=3, output='PING 10.10.10.2 (10.10.10.2) 56(84) bytes of data.\n[1797766257.066308] 64 byte...in/avg/max/mdev = 0.626/0.775/0.878/0.108 ms\n', reply_times=[1797766257.066308, 1797766257.270262, 1797766257.474791]) = ping('lan', '10.10.10.2', count=3, wait=0.5)
+     +      where ping = <integration.harness.Lab object at 0x7f3937f21f90>.ping
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-203/lab1/00-busvpn-server.log
+2026-12-20 12:30:56,624 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:30:56,624 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:30:56,907 INFO 1 packets were thrown away while no client was connected
+2026-12-20 12:30:56,908 INFO session started: 'client1' from 198.51.100.2:39950, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+-------------------------- web server, still running ---------------------------
+/tmp/pytest-of-beton/pytest-203/lab1/01-web-server.log
+Serving HTTP on 10.10.20.2 port 80 (http://10.10.20.2:80/) ...
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-203/lab1/02-busvpn-client.log
+2026-12-20 12:30:56,910 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:30:56,912 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:30:56,913 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:30:56,915 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:30:56,915 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:30:56,915 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+-------------------- a service on the client, still running --------------------
+/tmp/pytest-of-beton/pytest-203/lab1/03-a-service-on-the-client.log
+Serving HTTP on 10.10.10.2 port 7777 (http://10.10.10.2:7777/) ...
+/tmp/scratch/copies/firewall-no-final-drop-_fuz7o2x/project/tests/integration/test_detours.py:102: AssertionError: assert 3 == 0
+=========================== short test summary info ============================
+FAILED tests/integration/test_detours.py::test_the_wan_cannot_reach_the_private_networks_through_the_server
+FAILED tests/integration/test_detours.py::test_the_lan_cannot_open_a_connection_to_the_client
+2 failed, 1 passed in 15.14s
+

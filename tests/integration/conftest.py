@@ -88,6 +88,14 @@ def lab(
 
 
 @pytest.fixture
+def lab_copy(lab: Lab, pki_copy: Pki) -> Lab:
+    """The lab of this test, working with a writable copy of the PKI (lab.pki): for a test that
+    revokes a client, replaces or deletes the CRL, or issues a certificate of its own."""
+    lab.pki = pki_copy
+    return lab
+
+
+@pytest.fixture
 def tunnel(lab: Lab) -> Tunnel:
     """Server and client, started and connected, for tests that are not about the start."""
     server = lab.server()

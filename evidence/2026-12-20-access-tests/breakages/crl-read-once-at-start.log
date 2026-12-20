@@ -1,0 +1,132 @@
+busvpn from: /tmp/scratch/copies/crl-read-once-at-start-yzt3yeht/project/src/busvpn/__init__.py
+FFFF                                                                     [100%]
+=================================== FAILURES ===================================
+busvpn client exited (4) before 'connected to '
+--- log of busvpn client (/tmp/pytest-of-beton/pytest-194/lab0/03-busvpn-client.log) ---
+busvpn: error: The peer refused our certificate: it has expired or is not valid yet (check the clocks of both machines); or the server's CRL has expired.
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-194/lab0/00-busvpn-server.log
+2026-12-20 12:28:11,315 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:28:11,315 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:28:11,573 WARNING connection from 198.51.100.2:35534 closed: The peer's certificate was refused: this side's CRL has expired (renew it with scripts/pki/refresh-crl.sh <pki-dir>).
+2026-12-20 12:28:11,803 WARNING connection from 198.51.100.2:35548 closed: The peer's certificate was refused: this side's CRL has expired (renew it with scripts/pki/refresh-crl.sh <pki-dir>).
+----------------------- ip monitor client, still running -----------------------
+/tmp/pytest-of-beton/pytest-194/lab0/01-ip-monitor-client.log
+3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 1e:f4:85:ff:09:1a brd ff:ff:ff:ff:ff:ff
+4: probe0@probe1: <BROADCAST,MULTICAST,M-DOWN> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 4e:4e:25:8f:e9:6b brd ff:ff:ff:ff:ff:ff
+Deleted 4: probe0@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 4e:4e:25:8f:e9:6b brd ff:ff:ff:ff:ff:ff
+Deleted 3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 1e:f4:85:ff:09:1a brd ff:ff:ff:ff:ff:ff
+-------------------------- busvpn client, exit code 4 --------------------------
+/tmp/pytest-of-beton/pytest-194/lab0/02-busvpn-client.log
+busvpn: error: The peer refused our certificate: it has expired or is not valid yet (check the clocks of both machines); or the server's CRL has expired.
+-------------------------- busvpn client, exit code 4 --------------------------
+/tmp/pytest-of-beton/pytest-194/lab0/03-busvpn-client.log
+busvpn: error: The peer refused our certificate: it has expired or is not valid yet (check the clocks of both machines); or the server's CRL has expired.
+/tmp/scratch/copies/crl-read-once-at-start-yzt3yeht/project/tests/integration/harness.py:201: Failed: busvpn client exited (4) before 'connected to '
+busvpn client exited (4) before 'connected to '
+--- log of busvpn client (/tmp/pytest-of-beton/pytest-194/lab1/03-busvpn-client.log) ---
+busvpn: error: The peer refused our certificate: the peer does not trust the CA that issued it; or the server's CRL file is incomplete.
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-194/lab1/00-busvpn-server.log
+2026-12-20 12:28:13,356 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:28:13,357 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:28:13,649 WARNING connection from 198.51.100.2:35554 closed: The peer's certificate was refused: this side has no CRL for the CA that issued it (the CRL file needs one for the root and one for the intermediate CA).
+2026-12-20 12:28:13,828 WARNING connection from 198.51.100.2:35558 closed: The peer's certificate was refused: this side has no CRL for the CA that issued it (the CRL file needs one for the root and one for the intermediate CA).
+----------------------- ip monitor client, still running -----------------------
+/tmp/pytest-of-beton/pytest-194/lab1/01-ip-monitor-client.log
+3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 9a:10:d2:20:02:b4 brd ff:ff:ff:ff:ff:ff
+4: probe0@probe1: <BROADCAST,MULTICAST,M-DOWN> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 26:df:1f:00:3c:de brd ff:ff:ff:ff:ff:ff
+Deleted 4: probe0@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 26:df:1f:00:3c:de brd ff:ff:ff:ff:ff:ff
+Deleted 3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 9a:10:d2:20:02:b4 brd ff:ff:ff:ff:ff:ff
+-------------------------- busvpn client, exit code 4 --------------------------
+/tmp/pytest-of-beton/pytest-194/lab1/02-busvpn-client.log
+busvpn: error: The peer refused our certificate: the peer does not trust the CA that issued it; or the server's CRL file is incomplete.
+-------------------------- busvpn client, exit code 4 --------------------------
+/tmp/pytest-of-beton/pytest-194/lab1/03-busvpn-client.log
+busvpn: error: The peer refused our certificate: the peer does not trust the CA that issued it; or the server's CRL file is incomplete.
+/tmp/scratch/copies/crl-read-once-at-start-yzt3yeht/project/tests/integration/harness.py:201: Failed: busvpn client exited (4) before 'connected to '
+busvpn client did not exit within 15 s
+--- log of busvpn client (/tmp/pytest-of-beton/pytest-194/lab2/02-busvpn-client.log) ---
+2026-12-20 12:28:16,326 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:28:16,328 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:28:16,330 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:28:16,331 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:28:16,331 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:28:16,331 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-194/lab2/00-busvpn-server.log
+2026-12-20 12:28:15,528 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:28:15,528 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:28:15,629 INFO 1 packets were thrown away while no client was connected
+2026-12-20 12:28:15,629 INFO session started: 'client1' from 198.51.100.2:35562, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 12:28:16,190 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 3 packets, 252 bytes, dropped: none; from client: 3 packets, 252 bytes, dropped: none
+2026-12-20 12:28:16,323 INFO session started: 'client1' from 198.51.100.2:35564, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 12:28:19,796 WARNING session 'client1': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+-------------------------- busvpn client, exit code 0 --------------------------
+/tmp/pytest-of-beton/pytest-194/lab2/01-busvpn-client.log
+2026-12-20 12:28:15,632 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:28:15,634 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:28:15,635 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:28:15,636 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:28:15,636 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:28:15,636 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+2026-12-20 12:28:16,163 INFO stopped on request
+2026-12-20 12:28:16,163 INFO session ended: to server: 3 packets, 252 bytes, dropped: not IPv4: 1; from server: 3 packets, 252 bytes, dropped: none
+2026-12-20 12:28:16,190 INFO closed TUN device tun0
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-194/lab2/02-busvpn-client.log
+2026-12-20 12:28:16,326 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:28:16,328 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:28:16,330 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:28:16,331 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:28:16,331 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:28:16,331 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+/tmp/scratch/copies/crl-read-once-at-start-yzt3yeht/project/tests/integration/harness.py:237: Failed: busvpn client did not exit within 15 s
+busvpn client did not exit within 15 s
+--- log of busvpn client (/tmp/pytest-of-beton/pytest-194/lab3/02-busvpn-client.log) ---
+2026-12-20 12:28:34,337 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:28:34,339 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:28:34,339 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: none
+2026-12-20 12:28:34,339 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-194/lab3/00-busvpn-server.log
+2026-12-20 12:28:32,960 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:28:32,961 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:28:33,068 INFO 1 packets were thrown away while no client was connected
+2026-12-20 12:28:33,069 INFO session started: 'client1' from 198.51.100.2:55270, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 12:28:34,334 INFO session of 'client1' ended: replaced by a new connection of 'client1' from 203.0.113.1:35282. to client: 6 packets, 504 bytes, dropped: none; from client: 6 packets, 504 bytes, dropped: none
+2026-12-20 12:28:34,334 INFO session started: 'client1' from 203.0.113.1:35282, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 12:28:37,389 WARNING session 'client1': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+-------------------------- busvpn client, exit code 4 --------------------------
+/tmp/pytest-of-beton/pytest-194/lab3/01-busvpn-client.log
+2026-12-20 12:28:33,071 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:28:33,073 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:28:33,074 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:28:33,075 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:28:33,076 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:28:33,076 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+2026-12-20 12:28:34,334 INFO session ended: to server: 6 packets, 504 bytes, dropped: not IPv4: 1; from server: 6 packets, 504 bytes, dropped: none
+2026-12-20 12:28:34,353 INFO closed TUN device tun0
+busvpn: error: the server replaced this connection by a newer one
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-194/lab3/02-busvpn-client.log
+2026-12-20 12:28:34,337 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:28:34,339 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:28:34,339 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: none
+2026-12-20 12:28:34,339 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+/tmp/scratch/copies/crl-read-once-at-start-yzt3yeht/project/tests/integration/harness.py:237: Failed: busvpn client did not exit within 15 s
+=========================== short test summary info ============================
+FAILED tests/integration/test_crl.py::test_a_bad_crl_locks_everybody_out_until_a_good_one_is_published[expired]
+FAILED tests/integration/test_crl.py::test_a_bad_crl_locks_everybody_out_until_a_good_one_is_published[without-intermediate]
+FAILED tests/integration/test_crl.py::test_a_vanished_crl_file_refuses_that_connection_and_the_server_lives_on
+FAILED tests/integration/test_crl.py::test_revocation_works_at_the_next_login_without_a_restart
+4 failed in 42.06s
+

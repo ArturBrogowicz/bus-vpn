@@ -1,0 +1,37 @@
+busvpn from: /tmp/scratch/copies/firewall-no-tunnel-address-rule-c3avita2/project/src/busvpn/__init__.py
+F..                                                                      [100%]
+=================================== FAILURES ===================================
+E   AssertionError: 10.10.10.1 answers the WAN:
+      PING 10.10.10.1 (10.10.10.1) 56(84) bytes of data.
+      [1797766271.723418] 64 bytes from 10.10.10.1: icmp_seq=1 ttl=64 time=0.041 ms
+      [1797766271.925715] 64 bytes from 10.10.10.1: icmp_seq=2 ttl=64 time=0.046 ms
+      [1797766272.129851] 64 bytes from 10.10.10.1: icmp_seq=3 ttl=64 time=0.046 ms
+      
+      --- 10.10.10.1 ping statistics ---
+      3 packets transmitted, 3 received, 0% packet loss, time 406ms
+      rtt min/avg/max/mdev = 0.041/0.044/0.046/0.002 ms
+      
+    assert 3 == 0
+     +  where 3 = PingResult(sent=3, received=3, output='PING 10.10.10.1 (10.10.10.1) 56(84) bytes of data.\n[1797766271.723418] 64 byte...in/avg/max/mdev = 0.041/0.044/0.046/0.002 ms\n', reply_times=[1797766271.723418, 1797766271.925715, 1797766272.129851]).received
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-204/lab0/00-busvpn-server.log
+2026-12-20 12:31:09,514 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:31:09,515 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:31:09,663 INFO 1 packets were thrown away while no client was connected
+2026-12-20 12:31:09,664 INFO session started: 'client1' from 198.51.100.2:42586, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-204/lab0/01-busvpn-client.log
+2026-12-20 12:31:09,666 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:31:09,667 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:31:09,669 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:31:09,670 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:31:09,670 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:31:09,670 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+---------------------- tcpdump server/tun0, still running ----------------------
+/tmp/pytest-of-beton/pytest-204/lab0/02-tcpdump-server-tun0.log
+tcpdump: listening on tun0, link-type RAW (Raw IP), snapshot length 262144 bytes
+/tmp/scratch/copies/firewall-no-tunnel-address-rule-c3avita2/project/tests/integration/test_detours.py:67: AssertionError: 10.10.10.1 answers the WAN:
+=========================== short test summary info ============================
+FAILED tests/integration/test_detours.py::test_the_wan_cannot_reach_the_private_networks_through_the_server
+1 failed, 2 passed in 19.02s
+

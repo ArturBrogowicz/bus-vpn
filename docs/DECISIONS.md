@@ -40,6 +40,7 @@ Result of the kickoff meeting on 2026-12-19, extended during the work. Binding f
 | D28 | The client connects to a configured address, and the certificate is checked against a separately configured server name, `vpn.bus.lab` (DNS entry in the certificate, no IP entry) | One server certificate works in the lab and in the demo, although the addresses differ | Authors (design) | R9 |
 | D30 | Packets with IP options are dropped in both directions | A source route option makes the real destination something other than the destination field that we check. Costs nothing but `ping -R` | Authors (implementation) | R6 |
 | D31 | The client accepts a tunnel subnet from the server only with a prefix of /16 to /30 | The kernel routes the whole subnet into the tunnel. A prefix of /1 would hijack half of the client's traffic and break the split tunnel | Authors (implementation) | R7 |
+| D32 | When the client gives up (from T14 on). The first connection attempt: every failure ends the program with its reason, because the user is sitting in front of it. After it has been connected once, it retries everything except an answer that provably comes from the server: its refusal of our certificate after the handshake, "busy" or "replaced". An alert during the handshake, a wrong server certificate and a damaged record are retried with growing pauses | Until the handshake is complete, anybody on the network can forge a TLS alert. A forged one must not switch the VPN off for good (T13, F5). Every retry checks the server again, so nothing is weakened | Authors (design) | G8 |
 
 ## Delivery
 
@@ -68,4 +69,17 @@ Result of the kickoff meeting on 2026-12-19, extended during the work. Binding f
 
 ## Accepted findings
 
-None yet. Security review findings that are accepted instead of fixed are listed here with a reason.
+Security review findings that are accepted instead of fixed, with a reason. Findings that will be fixed are in the plan at the task that fixes them.
+
+### T13, end of M3 (2026-12-20)
+
+| Finding | Decision | Reason |
+| :- | :- | :- |
+| F1: after the client has ended (Ctrl+C, refusal, crash, `kill -9`) packets for the private LAN follow the default route, unencrypted | Accepted on 2026-12-20 as a documented limit; no kill switch | Confirmed in the lab: three pings in plaintext on the WAN after `kill -9`. Without the VPN the machine behaves as before its start and nothing of ours is left behind. During a lost connection the client keeps `tun0` (T14), so nothing leaks then. T25 documents it |
+| F2: without the firewall of `deploy/server-net.sh` a client reaches every service of the server, not only ping | Not checked by the VPN program. T21 makes the service refuse to start without the table | The program knows the LAN as a network, not which address in it is the server's own (`10.10.20.1`), so a rule in the program would close only half of it. The kernel is the right place |
+| F3: a revoked client keeps its open session, and no other client gets in meanwhile | Accepted, with a remedy: restart the server after the revocation. The session ends, the revoked client cannot come back, everybody else reconnects (T14) | D14 stays simple. T21 puts this into the command that publishes a CRL; T25 documents it |
+| F6, remaining part: many attackers with different addresses can still push out a real client's handshake; a flood costs throughput (one thread for everything) | Accepted after the improvement in T15 | Needs protection in front of the server, like for every public service. Memory, open files and running sessions stay safe |
+| Late packets of a previous client's connections can reach the next client, because both get `10.10.10.2` | Accepted | Both clients have the same rights in the LAN. One client at a time is D03 |
+| `--keylog`: the file is opened by name a second time by OpenSSL | Accepted | Debug option for the lab only (D18), off by default, prints a warning |
+| Incomplete IP fragments from a client with a valid certificate use memory of the server's kernel | Accepted, not tested | The kernel limits this memory by itself |
+| The lab account has `sudo` without a password on the machine that also holds the CA | Accepted for the project | Needed for the lab (D09). The VPN service gets its own account without these rights (T21) |

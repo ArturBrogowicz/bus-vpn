@@ -120,3 +120,31 @@ Raw material for Presentation II. One entry per problem that took real effort: s
 - **Cause:** The kernel always takes the most specific route. A route to a part of our network wins against ours.
 - **Solution:** The client looks for such routes before it starts and refuses with the name of the route and its interface. After adding its routes it asks the kernel where packets really go.
 - **Lesson:** A connected VPN does not mean that the traffic goes through it. The same idea is used by a real attack, TunnelVision (CVE-2024-3661, 2024), in which a foreign DHCP server hands out such routes. Sources: https://www.leviathansecurity.com/blog/tunnelvision and https://access.redhat.com/security/cve/CVE-2024-3661
+
+## 2026-12-20: Testing the tests, and testing the wrong program (T12)
+
+- **Symptom:** To see whether a test can fail, we break the program on purpose on a copy of the project. The tests of the copy stayed green, whatever was broken.
+- **Cause:** The VPN programs run as root through `sudo`, and `sudo` removes environment variables such as `PYTHONPATH`. The tests came from the copy, the programs they started came from the original.
+- **Solution:** The test harness passes the path on explicitly, and the script for the breakages checks first from which directory the program was loaded. Then 20 of 20 breakages were noticed.
+- **Lesson:** A surprising "all green" needs an explanation as much as a failure does.
+
+## 2026-12-20: A leak hidden behind a counter (T12)
+
+- **Symptom:** With the source check removed from the server, the test for forged packets failed, but only with "the counter is wrong". It did not say that forged packets had reached the private LAN.
+- **Cause:** The test compared the counters of the program first and stopped there. The capture from the LAN was never looked at.
+- **Solution:** The capture comes first, the counters second. Now the failure names the packets that got through. A related trap: `tshark` also counts a packet that is only quoted inside an ICMP error message, so the outer header has to be compared.
+- **Lesson:** First check what really happened on the wire, then what the program says about it.
+
+## 2026-12-20: "Your certificate has been revoked", said by a stranger (T13)
+
+- **Symptom:** In the security review the client ended with "The peer refused our certificate: it has been revoked" although nobody had revoked anything and the real server was never reached.
+- **Cause:** In TLS 1.3 everything after ServerHello is encrypted, but an alert before that is plaintext and has no proof of origin. Seven bytes from anybody on the network were enough. Our client took the message as the final word of the server and would never have tried again.
+- **Solution:** The client believes a refusal only after the handshake, when it comes encrypted from a server whose certificate has been checked. Everything earlier counts as a disturbance and is tried again (D32, built in T14).
+- **Lesson:** Encryption protects a connection from the moment the keys exist. For every message we have to ask who could have sent it at that point.
+
+## 2026-12-20: What happens to private traffic when the VPN is not running? (T13)
+
+- **Symptom:** After the client was killed, pings to the private network appeared unencrypted on the "public" network.
+- **Cause:** Our own cleanup. The device and its routes disappear, as we wanted, and the kernel then uses the default route for the private addresses as well.
+- **Solution:** See "Accepted findings" in `docs/DECISIONS.md`, F1. Commercial VPNs call the alternative a kill switch.
+- **Lesson:** "Leaves nothing behind" and "never lets private traffic out unencrypted" are opposite goals. One has to choose on purpose.

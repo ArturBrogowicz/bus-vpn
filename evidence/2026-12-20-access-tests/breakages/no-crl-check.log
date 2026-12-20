@@ -1,0 +1,163 @@
+busvpn from: /tmp/scratch/copies/no-crl-check-0j2b0_2z/project/src/busvpn/__init__.py
+FF.F..F.                                                                 [100%]
+=================================== FAILURES ===================================
+busvpn client did not exit within 15 s
+--- log of busvpn client (/tmp/pytest-of-beton/pytest-193/lab0/02-busvpn-client.log) ---
+2026-12-20 12:26:49,801 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:26:49,803 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:26:49,804 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:26:49,805 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:26:49,805 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:26:49,806 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-193/lab0/00-busvpn-server.log
+2026-12-20 12:26:49,332 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:26:49,332 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:26:49,798 INFO 1 packets were thrown away while no client was connected
+2026-12-20 12:26:49,798 INFO session started: 'client1' from 198.51.100.2:41080, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 12:26:53,709 WARNING session 'client1': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+----------------------- ip monitor client, still running -----------------------
+/tmp/pytest-of-beton/pytest-193/lab0/01-ip-monitor-client.log
+3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 82:f3:87:1d:14:38 brd ff:ff:ff:ff:ff:ff
+4: probe0@probe1: <BROADCAST,MULTICAST,M-DOWN> mtu 1500 qdisc noop state DOWN group default 
+    link/ether ca:e4:1f:2a:c7:78 brd ff:ff:ff:ff:ff:ff
+Deleted 4: probe0@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether ca:e4:1f:2a:c7:78 brd ff:ff:ff:ff:ff:ff
+Deleted 3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 82:f3:87:1d:14:38 brd ff:ff:ff:ff:ff:ff
+5: tun0: <POINTOPOINT,MULTICAST,NOARP> mtu 1500 qdisc noop state DOWN group default 
+    link/none 
+5: tun0: <POINTOPOINT,MULTICAST,NOARP> mtu 1400 qdisc noop state DOWN group default 
+    link/none 
+5: tun0: <POINTOPOINT,MULTICAST,NOARP,UP,LOWER_UP> mtu 1400 qdisc fq_codel state UNKNOWN group default 
+    link/none 
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-193/lab0/02-busvpn-client.log
+2026-12-20 12:26:49,801 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:26:49,803 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:26:49,804 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:26:49,805 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:26:49,805 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:26:49,806 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+/tmp/scratch/copies/no-crl-check-0j2b0_2z/project/tests/integration/harness.py:237: Failed: busvpn client did not exit within 15 s
+busvpn client did not exit within 15 s
+--- log of busvpn client (/tmp/pytest-of-beton/pytest-193/lab1/02-busvpn-client.log) ---
+2026-12-20 12:27:06,747 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:27:06,749 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:27:06,750 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:27:06,751 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:27:06,751 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:27:06,751 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-193/lab1/00-busvpn-server.log
+2026-12-20 12:27:06,466 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:27:06,466 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:27:06,744 INFO 1 packets were thrown away while no client was connected
+2026-12-20 12:27:06,745 INFO session started: 'client1' from 198.51.100.2:56382, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 12:27:10,350 WARNING session 'client1': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+----------------------- ip monitor client, still running -----------------------
+/tmp/pytest-of-beton/pytest-193/lab1/01-ip-monitor-client.log
+3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 8a:0d:a5:f6:49:7b brd ff:ff:ff:ff:ff:ff
+4: probe0@probe1: <BROADCAST,MULTICAST,M-DOWN> mtu 1500 qdisc noop state DOWN group default 
+    link/ether ce:a6:aa:e8:e4:8a brd ff:ff:ff:ff:ff:ff
+Deleted 4: probe0@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether ce:a6:aa:e8:e4:8a brd ff:ff:ff:ff:ff:ff
+Deleted 3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 8a:0d:a5:f6:49:7b brd ff:ff:ff:ff:ff:ff
+5: tun0: <POINTOPOINT,MULTICAST,NOARP> mtu 1500 qdisc noop state DOWN group default 
+    link/none 
+5: tun0: <POINTOPOINT,MULTICAST,NOARP> mtu 1400 qdisc noop state DOWN group default 
+    link/none 
+5: tun0: <POINTOPOINT,MULTICAST,NOARP,UP,LOWER_UP> mtu 1400 qdisc fq_codel state UNKNOWN group default 
+    link/none 
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-193/lab1/02-busvpn-client.log
+2026-12-20 12:27:06,747 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:27:06,749 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:27:06,750 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:27:06,751 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:27:06,751 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:27:06,751 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+/tmp/scratch/copies/no-crl-check-0j2b0_2z/project/tests/integration/harness.py:237: Failed: busvpn client did not exit within 15 s
+busvpn client did not exit within 15 s
+--- log of busvpn client (/tmp/pytest-of-beton/pytest-193/lab3/02-busvpn-client.log) ---
+2026-12-20 12:27:27,467 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:27:27,468 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:27:27,468 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: none
+2026-12-20 12:27:27,468 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-193/lab3/00-busvpn-server.log
+2026-12-20 12:27:26,299 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:27:26,299 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:27:26,407 INFO 1 packets were thrown away while no client was connected
+2026-12-20 12:27:26,407 INFO session started: 'client1' from 198.51.100.2:51548, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 12:27:27,463 INFO session of 'client1' ended: replaced by a new connection of 'client1' from 203.0.113.1:52168. to client: 6 packets, 504 bytes, dropped: none; from client: 6 packets, 504 bytes, dropped: none
+2026-12-20 12:27:27,463 INFO session started: 'client1' from 203.0.113.1:52168, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 12:27:30,417 WARNING session 'client1': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+-------------------------- busvpn client, exit code 4 --------------------------
+/tmp/pytest-of-beton/pytest-193/lab3/01-busvpn-client.log
+2026-12-20 12:27:26,410 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:27:26,412 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:27:26,413 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:27:26,414 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:27:26,414 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:27:26,414 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+2026-12-20 12:27:27,463 INFO session ended: to server: 6 packets, 504 bytes, dropped: not IPv4: 1; from server: 6 packets, 504 bytes, dropped: none
+2026-12-20 12:27:27,477 INFO closed TUN device tun0
+busvpn: error: the server replaced this connection by a newer one
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-193/lab3/02-busvpn-client.log
+2026-12-20 12:27:27,467 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:27:27,468 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:27:27,468 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: none
+2026-12-20 12:27:27,468 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+/tmp/scratch/copies/no-crl-check-0j2b0_2z/project/tests/integration/harness.py:237: Failed: busvpn client did not exit within 15 s
+busvpn client did not exit within 15 s
+--- log of busvpn client (/tmp/pytest-of-beton/pytest-193/lab6/02-busvpn-client.log) ---
+2026-12-20 12:27:49,649 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:27:49,650 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:27:49,652 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:27:49,653 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:27:49,653 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:27:49,653 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-193/lab6/00-busvpn-server.log
+2026-12-20 12:27:49,369 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:27:49,369 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:27:49,646 INFO 1 packets were thrown away while no client was connected
+2026-12-20 12:27:49,646 INFO session started: 'revoked' from 198.51.100.2:51510, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 12:27:53,614 WARNING session 'revoked': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+----------------------- ip monitor client, still running -----------------------
+/tmp/pytest-of-beton/pytest-193/lab6/01-ip-monitor-client.log
+3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 1e:bb:6c:7f:73:22 brd ff:ff:ff:ff:ff:ff
+4: probe0@probe1: <BROADCAST,MULTICAST,M-DOWN> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 66:e5:18:27:bd:ed brd ff:ff:ff:ff:ff:ff
+Deleted 4: probe0@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 66:e5:18:27:bd:ed brd ff:ff:ff:ff:ff:ff
+Deleted 3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 1e:bb:6c:7f:73:22 brd ff:ff:ff:ff:ff:ff
+5: tun0: <POINTOPOINT,MULTICAST,NOARP> mtu 1500 qdisc noop state DOWN group default 
+    link/none 
+5: tun0: <POINTOPOINT,MULTICAST,NOARP> mtu 1400 qdisc noop state DOWN group default 
+    link/none 
+5: tun0: <POINTOPOINT,MULTICAST,NOARP,UP,LOWER_UP> mtu 1400 qdisc fq_codel state UNKNOWN group default 
+    link/none 
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-193/lab6/02-busvpn-client.log
+2026-12-20 12:27:49,649 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:27:49,650 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:27:49,652 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:27:49,653 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:27:49,653 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:27:49,653 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+/tmp/scratch/copies/no-crl-check-0j2b0_2z/project/tests/integration/harness.py:237: Failed: busvpn client did not exit within 15 s
+=========================== short test summary info ============================
+FAILED tests/integration/test_crl.py::test_a_bad_crl_locks_everybody_out_until_a_good_one_is_published[expired]
+FAILED tests/integration/test_crl.py::test_a_bad_crl_locks_everybody_out_until_a_good_one_is_published[without-intermediate]
+FAILED tests/integration/test_crl.py::test_revocation_works_at_the_next_login_without_a_restart
+FAILED tests/integration/test_identity.py::test_a_bad_client_certificate_is_refused_for_its_own_reason[revoked]
+4 failed, 4 passed in 81.72s (0:01:21)
+

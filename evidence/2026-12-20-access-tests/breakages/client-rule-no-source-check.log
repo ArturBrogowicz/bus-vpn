@@ -1,0 +1,42 @@
+busvpn from: /tmp/scratch/copies/client-rule-no-source-check-xc35ly_2/project/src/busvpn/__init__.py
+F                                                                        [100%]
+=================================== FAILURES ===================================
+E   AssertionError: Traffic(packets=9, bytes=756, dropped={'not IPv4': 1})
+    assert 9 == 6
+     +  where 9 = Traffic(packets=9, bytes=756, dropped={'not IPv4': 1}).packets
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-202/lab0/00-busvpn-server.log
+2026-12-20 12:30:46,958 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:30:46,959 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:30:47,065 INFO 1 packets were thrown away while no client was connected
+2026-12-20 12:30:47,065 INFO session started: 'client1' from 198.51.100.2:33046, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 12:30:47,628 WARNING session 'client1': dropped inbound packet of 84 bytes: bad source (1 of this kind so far)
+2026-12-20 12:30:49,906 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 6 packets, 504 bytes, dropped: none; from client: 6 packets, 504 bytes, dropped: bad source: 3
+-------------------------- busvpn client, exit code 0 --------------------------
+/tmp/pytest-of-beton/pytest-202/lab0/01-busvpn-client.log
+2026-12-20 12:30:47,067 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:30:47,069 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:30:47,070 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:30:47,071 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:30:47,071 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:30:47,071 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+2026-12-20 12:30:49,885 INFO stopped on request
+2026-12-20 12:30:49,885 INFO session ended: to server: 9 packets, 756 bytes, dropped: not IPv4: 1; from server: 6 packets, 504 bytes, dropped: none
+2026-12-20 12:30:49,905 INFO closed TUN device tun0
+----------------------- tcpdump client/tun0, exit code 0 -----------------------
+/tmp/pytest-of-beton/pytest-202/lab0/02-tcpdump-client-tun0.log
+tcpdump: listening on tun0, link-type RAW (Raw IP), snapshot length 262144 bytes
+15 packets captured
+15 packets received by filter
+0 packets dropped by kernel
+----------------------- tcpdump server/tun0, exit code 0 -----------------------
+/tmp/pytest-of-beton/pytest-202/lab0/03-tcpdump-server-tun0.log
+tcpdump: listening on tun0, link-type RAW (Raw IP), snapshot length 262144 bytes
+12 packets captured
+12 packets received by filter
+0 packets dropped by kernel
+/tmp/scratch/copies/client-rule-no-source-check-xc35ly_2/project/tests/integration/test_hostile_peer.py:229: AssertionError: Traffic(packets=9, bytes=756, dropped={'not IPv4': 1})
+=========================== short test summary info ============================
+FAILED tests/integration/test_hostile_peer.py::test_a_foreign_source_from_the_real_client_is_dropped_and_counted_by_the_client
+1 failed in 6.89s
+

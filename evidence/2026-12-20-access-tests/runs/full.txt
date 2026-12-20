@@ -1,0 +1,24 @@
+........................................................................ [  8%]
+........................................................................ [ 17%]
+........................................................................ [ 26%]
+........................................................................ [ 35%]
+........................................................................ [ 44%]
+........................................................................ [ 53%]
+........................................................................ [ 62%]
+........................................................................ [ 71%]
+........................................................................ [ 80%]
+........................................................................ [ 89%]
+........................................................................ [ 98%]
+................                                                         [100%]
+============================= slowest 10 durations =============================
+22.33s call     tests/integration/test_load.py::test_iperf3_in_both_directions_does_not_stall
+11.69s call     tests/integration/test_load.py::test_mixed_traffic_in_both_directions_keeps_replies_coming
+10.28s call     tests/integration/test_load.py::test_a_peer_that_stops_reading_does_not_make_the_sender_grow
+6.48s call     tests/integration/test_detours.py::test_the_server_answers_ping_through_the_tunnel_and_nothing_else
+5.62s call     tests/integration/test_detours.py::test_the_wan_cannot_reach_the_private_networks_through_the_server
+4.51s call     tests/integration/test_encryption.py::test_marker_is_seen_inside_the_tunnel_and_not_on_the_wan
+4.38s setup    tests/integration/test_identity.py::test_a_client_refuses_a_server_that_is_not_ours[wrong-name]
+4.11s call     tests/integration/test_access.py::test_the_page_is_readable_inside_the_tunnel_and_the_wan_addresses_stay_outside
+3.69s call     tests/integration/test_tunnel.py::test_ping_crosses_the_tunnel_and_only_then
+3.33s call     tests/integration/test_detours.py::test_the_lan_cannot_open_a_connection_to_the_client
+808 passed in 209.04s (0:03:29)

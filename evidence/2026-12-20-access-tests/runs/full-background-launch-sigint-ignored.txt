@@ -1,0 +1,120 @@
+........................................................................ [  8%]
+.....................................F.F.F.............................. [ 17%]
+........................................................................ [ 26%]
+........................................................................ [ 35%]
+........................................................................ [ 44%]
+........................................................................ [ 53%]
+........................................................................ [ 62%]
+........................................................................ [ 71%]
+........................................................................ [ 80%]
+........................................................................ [ 89%]
+........................................................................ [ 98%]
+................                                                         [100%]
+=================================== FAILURES ===================================
+_______________ test_a_signal_ends_a_connect_that_is_waiting[2] ________________
+
+config_file = <function config_file.<locals>.write at 0x7ff599158cc0>
+tuns = Tuns(ip=<fake_ip.FakeIp object at 0x7ff59918add0>, opened=[])
+capsys = <_pytest.capture.CaptureFixture object at 0x7ff599bdf750>
+number = <Signals.SIGINT: 2>
+
+    @pytest.mark.parametrize("number", [signal.SIGINT, signal.SIGTERM])
+    def test_a_signal_ends_a_connect_that_is_waiting(
+        config_file: Callable[..., Path],
+        tuns: Tuns,
+        capsys: pytest.CaptureFixture[str],
+        number: signal.Signals,
+    ) -> None:
+        with full_backlog() as port:
+            started = time.monotonic()
+>           assert run_cli(client_argv(config_file(port)), lambda: time.sleep(0.3), then=number) == 0
+E           AssertionError: assert 3 == 0
+E            +  where 3 = run_cli(['client', '--config', '/tmp/pytest-of-beton/pytest-213/test_a_signal_ends_a_connect_t0/client.toml'], <function test_a_signal_ends_a_connect_that_is_waiting.<locals>.<lambda> at 0x7ff599158180>, then=<Signals.SIGINT: 2>)
+E            +    where ['client', '--config', '/tmp/pytest-of-beton/pytest-213/test_a_signal_ends_a_connect_t0/client.toml'] = client_argv(PosixPath('/tmp/pytest-of-beton/pytest-213/test_a_signal_ends_a_connect_t0/client.toml'))
+E            +      where PosixPath('/tmp/pytest-of-beton/pytest-213/test_a_signal_ends_a_connect_t0/client.toml') = <function config_file.<locals>.write at 0x7ff599158cc0>(56385)
+
+tests/unit/test_client.py:1140: AssertionError
+----------------------------- Captured stderr call -----------------------------
+busvpn: error: cannot reach the server 127.0.0.1:56385: timed out
+______________ test_a_signal_ends_a_handshake_that_is_waiting[2] _______________
+
+scripted = <function scripted.<locals>.start at 0x7ff599159440>
+config_file = <function config_file.<locals>.write at 0x7ff5991582c0>
+tuns = Tuns(ip=<fake_ip.FakeIp object at 0x7ff5991375b0>, opened=[])
+capsys = <_pytest.capture.CaptureFixture object at 0x7ff599bdced0>
+number = <Signals.SIGINT: 2>
+
+    @pytest.mark.parametrize("number", [signal.SIGINT, signal.SIGTERM])
+    def test_a_signal_ends_a_handshake_that_is_waiting(
+        scripted: Callable[[Behaviour], Scripted],
+        config_file: Callable[..., Path],
+        tuns: Tuns,
+        capsys: pytest.CaptureFixture[str],
+        number: signal.Signals,
+    ) -> None:
+        server = scripted(silent_tcp)
+        started = time.monotonic()
+>       assert run_cli(client_argv(config_file(server.port)), lambda: time.sleep(0.3), then=number) == 0
+E       AssertionError: assert 3 == 0
+E        +  where 3 = run_cli(['client', '--config', '/tmp/pytest-of-beton/pytest-213/test_a_signal_ends_a_handshake0/client.toml'], <function test_a_signal_ends_a_handshake_that_is_waiting.<locals>.<lambda> at 0x7ff599161440>, then=<Signals.SIGINT: 2>)
+E        +    where ['client', '--config', '/tmp/pytest-of-beton/pytest-213/test_a_signal_ends_a_handshake0/client.toml'] = client_argv(PosixPath('/tmp/pytest-of-beton/pytest-213/test_a_signal_ends_a_handshake0/client.toml'))
+E        +      where PosixPath('/tmp/pytest-of-beton/pytest-213/test_a_signal_ends_a_handshake0/client.toml') = <function config_file.<locals>.write at 0x7ff5991582c0>(39645)
+E        +        where 39645 = <test_client.Scripted object at 0x7ff5994cbcd0>.port
+
+tests/unit/test_client.py:1156: AssertionError
+----------------------------- Captured stderr call -----------------------------
+busvpn: error: the TLS handshake did not finish within 10 s
+------------------------------ Captured log call -------------------------------
+DEBUG    busvpn.link:link.py:191 link closed (0 bytes were still queued)
+__ test_a_signal_while_waiting_for_welcome_says_goodbye_and_opens_nothing[2] ___
+
+scripted = <function scripted.<locals>.start at 0x7ff599160360>
+config_file = <function config_file.<locals>.write at 0x7ff599160f40>
+tuns = Tuns(ip=<fake_ip.FakeIp object at 0x7ff599189d30>, opened=[])
+capsys = <_pytest.capture.CaptureFixture object at 0x7ff5994c4b50>
+number = <Signals.SIGINT: 2>
+
+    @pytest.mark.parametrize("number", [signal.SIGINT, signal.SIGTERM])
+    def test_a_signal_while_waiting_for_welcome_says_goodbye_and_opens_nothing(
+        scripted: Callable[[Behaviour], Scripted],
+        config_file: Callable[..., Path],
+        tuns: Tuns,
+        capsys: pytest.CaptureFixture[str],
+        number: signal.Signals,
+    ) -> None:
+        server = scripted(finishes_tls_and_says_nothing)
+        started = time.monotonic()
+>       assert run_cli(client_argv(config_file(server.port)), lambda: time.sleep(0.3), then=number) == 0
+E       AssertionError: assert 3 == 0
+E        +  where 3 = run_cli(['client', '--config', '/tmp/pytest-of-beton/pytest-213/test_a_signal_while_waiting_fo0/client.toml'], <function test_a_signal_while_waiting_for_welcome_says_goodbye_and_opens_nothing.<locals>.<lambda> at 0x7ff599160cc0>, then=<Signals.SIGINT: 2>)
+E        +    where ['client', '--config', '/tmp/pytest-of-beton/pytest-213/test_a_signal_while_waiting_fo0/client.toml'] = client_argv(PosixPath('/tmp/pytest-of-beton/pytest-213/test_a_signal_while_waiting_fo0/client.toml'))
+E        +      where PosixPath('/tmp/pytest-of-beton/pytest-213/test_a_signal_while_waiting_fo0/client.toml') = <function config_file.<locals>.write at 0x7ff599160f40>(33419)
+E        +        where 33419 = <test_client.Scripted object at 0x7ff5994c42d0>.port
+
+tests/unit/test_client.py:1172: AssertionError
+----------------------------- Captured stderr call -----------------------------
+busvpn: error: connection lost: the peer ended the connection while reading, no CLOSE frame
+------------------------------ Captured log call -------------------------------
+DEBUG    busvpn.link:link.py:121 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+DEBUG    busvpn.link:link.py:191 link closed (4 bytes were still queued)
+============================= slowest 15 durations =============================
+22.07s call     tests/integration/test_load.py::test_iperf3_in_both_directions_does_not_stall
+11.33s call     tests/integration/test_load.py::test_mixed_traffic_in_both_directions_keeps_replies_coming
+10.02s call     tests/unit/test_client.py::test_a_signal_ends_a_handshake_that_is_waiting[2]
+10.01s call     tests/unit/test_client.py::test_a_signal_ends_a_connect_that_is_waiting[2]
+9.73s call     tests/integration/test_load.py::test_a_peer_that_stops_reading_does_not_make_the_sender_grow
+6.35s call     tests/integration/test_detours.py::test_the_server_answers_ping_through_the_tunnel_and_nothing_else
+5.63s call     tests/integration/test_detours.py::test_the_wan_cannot_reach_the_private_networks_through_the_server
+5.07s call     tests/unit/test_client.py::test_a_signal_while_waiting_for_welcome_says_goodbye_and_opens_nothing[2]
+4.11s call     tests/integration/test_encryption.py::test_marker_is_seen_inside_the_tunnel_and_not_on_the_wan
+4.08s call     tests/integration/test_access.py::test_the_page_is_readable_inside_the_tunnel_and_the_wan_addresses_stay_outside
+3.65s call     tests/integration/test_tunnel.py::test_ping_crosses_the_tunnel_and_only_then
+3.15s call     tests/integration/test_detours.py::test_the_lan_cannot_open_a_connection_to_the_client
+2.94s call     tests/integration/test_hostile_peer.py::test_a_foreign_source_from_the_real_client_is_dropped_and_counted_by_the_client
+2.88s call     tests/integration/test_crl.py::test_revocation_works_at_the_next_login_without_a_restart
+2.86s setup    tests/integration/test_access.py::test_the_page_answers_only_while_the_client_runs_and_comes_from_the_tunnel_address
+=========================== short test summary info ============================
+FAILED tests/unit/test_client.py::test_a_signal_ends_a_connect_that_is_waiting[2]
+FAILED tests/unit/test_client.py::test_a_signal_ends_a_handshake_that_is_waiting[2]
+FAILED tests/unit/test_client.py::test_a_signal_while_waiting_for_welcome_says_goodbye_and_opens_nothing[2]
+3 failed, 805 passed in 228.01s (0:03:48)

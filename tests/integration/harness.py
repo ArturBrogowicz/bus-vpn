@@ -21,6 +21,17 @@ a capture in wire.py, an example in test_tunnel.py.
   a failed test left paused. Only a SIGKILL of pytest during a pause leaves a stopped root `sudo`
   behind (state T in `ps`, next to a zombie): end it with `sudo -n kill -CONT <pid>`.
 * The logs of every program are attached to a failing test (conftest.py).
+* The private LAN (T12): `lab.gateway()` runs deploy/server-net.sh up in vl-server (`"down"` for the
+  control "without the firewall"; forwarding is then switched on by hand), `lab.web_server()` serves
+  a page in vl-lan whose log names the client addresses, `lab.fetch()` is curl, `lab.probe()` one
+  TCP connection ("refused" and "timeout" differ), `lab.firewall_counters()` and `lab.counted()`
+  read the rule counters of the nftables table. `lab.peer()` starts peer.py, a peer that does what
+  the real client never would (hostile frames, no certificate, TLS 1.2). The fixture `lab_copy`
+  gives a writable copy of the PKI for tests that revoke or replace files.
+* A second client needs a node of its own (`lab.client(node="wan", lan=[])`): tun0 and the routes
+  belong to the node.
+* Breakages on a copy of the project: the copy needs PYTHONPATH for pytest, and ROOT_ENV passes it
+  on to the programs, which sudo would otherwise strip. Check that `busvpn.__file__` is in the copy.
 * What root writes is root-owned. Hand root a file that your user opened (`start(stdout=...)`),
   and start Python through ROOT_ENV (no .pyc files in src/), and nothing root-owned is left behind.
 """
@@ -28,6 +39,7 @@ a capture in wire.py, an example in test_tunnel.py.
 from __future__ import annotations
 
 import json
+import os
 import re
 import signal
 import subprocess
@@ -41,11 +53,13 @@ from typing import TYPE_CHECKING, Any, NamedTuple
 import pytest
 
 from .tools import (
+    PROBE_SCRIPT,
     Capture,
     LinkWatch,
     PingResult,
     parse_ping,
     ping_command,
+    rule_counters,
 )
 
 if TYPE_CHECKING:
@@ -56,8 +70,16 @@ LAB_SCRIPT = ROOT / "lab" / "netns-lab.sh"
 LOCK_FILE = ROOT / "lab" / ".lock"
 # The console script of the virtual environment that runs pytest.
 BUSVPN = Path(sys.executable).parent / "busvpn"
-# Root would otherwise write .pyc files into src/ and the virtual environment.
-ROOT_ENV = ["env", "PYTHONDONTWRITEBYTECODE=1"]
+# Root would otherwise write .pyc files into src/ and the virtual environment. PYTHONPATH is
+# passed on because sudo drops it, and a test of a modified copy of the project (a deliberate
+# breakage, to see a test fail) would otherwise run the original programs and stay green.
+ROOT_ENV = [
+    "env",
+    "PYTHONDONTWRITEBYTECODE=1",
+    *([f"PYTHONPATH={os.environ['PYTHONPATH']}"] if "PYTHONPATH" in os.environ else []),
+]
+SERVER_NET = ROOT / "deploy" / "server-net.sh"
+PEER = Path(__file__).with_name("peer.py")
 
 # The addresses of the lab and of the tunnel (README.md, "Adresacja").
 CLIENT_WAN = "198.51.100.2"
@@ -65,7 +87,17 @@ SERVER_WAN = "203.0.113.2"
 TUNNEL_SERVER = "10.10.10.1"
 TUNNEL_CLIENT = "10.10.10.2"
 LAN_NET = "10.10.20.0/24"
+LAN_HOST = "10.10.20.2"  # the web server of the lab
+LAN_GATEWAY = "10.10.20.1"  # the server's address in the LAN
 PORT = 8443
+PAGE_MARKER = "BUSVPN-LAN-PAGE-MARKER"  # the text of the web page, to find it in a capture
+
+# The comments of the rules in deploy/server-net.sh: the names under which the tests read counters.
+RULE_CLIENT_TO_LAN = "client to LAN"
+RULE_REPLIES = "replies of the LAN to the client"
+RULE_FORWARD_DROP = "everything else that would be forwarded"
+RULE_SERVER_DROP = "tunnel: everything else to the server"
+RULE_TUNNEL_ADDRESS = "tunnel address only through the tunnel"
 
 # What a program logs when it can be used, and when a session of the server is over. If a message
 # of the product changes, this is the place to follow it.
@@ -361,13 +393,17 @@ class Lab:
             program.wait_for(ready, timeout)
         return program
 
-    def _busvpn(self, role: str, values: Config, args: Sequence[str]) -> list[str]:
+    def _busvpn(
+        self, role: str, values: Config, args: Sequence[str], verbose: bool = False
+    ) -> list[str]:
         path = self.tmp / f"{role}-{len(self.programs)}.toml"
         path.write_text(_toml(values))
-        return [*ROOT_ENV, str(BUSVPN), role, "--config", str(path), *args]
+        flag = ["-v"] if verbose else []  # -v belongs before the role
+        return [*ROOT_ENV, str(BUSVPN), *flag, role, "--config", str(path), *args]
 
-    def server(self, **config: str | int | Sequence[str]) -> Program:
-        """`busvpn server`. `config` replaces keys of its configuration file (see config/)."""
+    def server(self, *, verbose: bool = False, **config: str | int | Sequence[str]) -> Program:
+        """`busvpn server`. `config` replaces keys of its configuration file (see config/).
+        verbose: `busvpn -v`, which also logs what is otherwise only debug output."""
         cert, key = self.pki.server
         values: dict[str, str | int | Sequence[str]] = {
             "listen": "0.0.0.0",
@@ -383,7 +419,7 @@ class Lab:
             "crl": str(self.pki.crl),
         }
         values.update(config)
-        argv = self._busvpn("server", values, ())
+        argv = self._busvpn("server", values, (), verbose)
         return self.start("server", "busvpn server", argv, ready=SERVER_READY)
 
     def client(
@@ -392,10 +428,13 @@ class Lab:
         *,
         wait: bool = True,
         args: Sequence[str] = (),
+        node: str = "client",
         **config: str | int | Sequence[str],
     ) -> Program:
         """`busvpn client` with a certificate and key (default: client1) that `identity` replaces.
-        wait=False returns without waiting for "connected", for a client that must be refused."""
+        wait=False returns without waiting for "connected", for a client that must be refused.
+        node: where it runs; a second client needs a node of its own (and `lan=[]`), because
+        tun0 and the routes belong to the node."""
         cert, key = identity or self.pki.client("client1")
         values: dict[str, str | int | Sequence[str]] = {
             "server": SERVER_WAN,
@@ -410,7 +449,7 @@ class Lab:
         }
         values.update(config)
         argv = self._busvpn("client", values, args)
-        return self.start("client", "busvpn client", argv, ready=CLIENT_READY if wait else None)
+        return self.start(node, "busvpn client", argv, ready=CLIENT_READY if wait else None)
 
     # -- tools
 
@@ -454,6 +493,82 @@ class Lab:
         end. It reports every half second, so that a stall shows as an interval without bytes."""
         command = ["iperf3", "-c", server, "-t", str(seconds), "-i", "0.5", "-J", *args]
         return self.start("client", f"iperf3 client {' '.join(args)}", command)
+
+    # -- the private LAN behind the server (T10, T11)
+
+    def gateway(self, action: str = "up") -> None:
+        """deploy/server-net.sh up|down inside vl-server: forwarding and the firewall. The script
+        is never run on the real system by a test."""
+        self.run("server", str(SERVER_NET), action)
+
+    def firewall_counters(self) -> dict[str, int]:
+        """The packets that each rule of the table `busvpn` has counted, by the rule's comment."""
+        shown = self.run("server", "/usr/sbin/nft", "-j", "list", "table", "ip", "busvpn").stdout
+        return rule_counters(shown)
+
+    def counted(self, before: dict[str, int]) -> dict[str, int]:
+        """The rules whose counter rose since `before` (a firewall_counters() result), and by how
+        much. A rule that is gone is a failure: a table without its rules proves nothing."""
+        after = self.firewall_counters()
+        gone = sorted(set(before) - set(after))
+        if gone:
+            pytest.fail(f"rules missing from the table busvpn: {gone}")
+        return {name: after[name] - n for name, n in before.items() if after[name] != n}
+
+    def web_server(
+        self, node: str = "lan", address: str = LAN_HOST, port: int = 80, name: str = "web server"
+    ) -> Program:
+        """A web server with one page (PAGE_MARKER). Its log names the peer of every request, so
+        it tells which address a client really came from."""
+        www = self.tmp / f"www-{len(self.programs)}"
+        www.mkdir()
+        (www / "index.html").write_text(f"<html><body>{PAGE_MARKER}</body></html>\n")
+        # -u: into a file, Python holds its output back and "ready" never comes.
+        command = [*ROOT_ENV, sys.executable, "-B", "-u", "-m", "http.server", str(port)]
+        command += ["--bind", address, "--directory", str(www)]
+        return self.start(node, name, command, ready=r"Serving HTTP")
+
+    def fetch(self, node: str, url: str, timeout: float = 1.0) -> subprocess.CompletedProcess[str]:
+        """curl from a node. No answer is a result (exit code 28), not an error."""
+        command = [
+            "curl",
+            "-sS",
+            "--connect-timeout",
+            f"{timeout:g}",
+            "--max-time",
+            f"{timeout + 4:g}",
+        ]
+        return self.run(node, *command, url, check=False)
+
+    def probe(self, node: str, host: str, port: int, timeout: float = 1.5) -> str:
+        """Try one TCP connection from a node: "connected", "refused" (a reset came back, so the
+        packet arrived), "timeout" (nothing came back) or "error ...". Says why, not only "no"."""
+        command = [sys.executable, "-B", "-c", PROBE_SCRIPT, host, str(port), f"{timeout:g}"]
+        return self.run(node, *command, check=False).stdout.strip()
+
+    def peer(
+        self,
+        mode: str,
+        node: str = "client",
+        *,
+        identity: tuple[Path, Path] | None = None,
+        **settings: object,
+    ) -> Program:
+        """peer.py: a peer that does what the real client never would (see its docstring). The
+        settings are the keys that mode reads; the common ones are filled in. Read the result
+        with peer_result() after the program has ended."""
+        cert, key = identity or self.pki.client("client1")
+        values = {
+            "server": SERVER_WAN,
+            "port": PORT,
+            "server_name": "vpn.bus.lab",
+            "ca": str(self.pki.ca),
+            "cert": str(cert),
+            "key": str(key),
+            **settings,
+        }
+        command = [*ROOT_ENV, sys.executable, "-B", str(PEER), mode, json.dumps(values)]
+        return self.start(node, f"peer {mode}", command)
 
     def capture(self, node: str, interface: str) -> Capture:
         return Capture(self, node, interface, PORT)

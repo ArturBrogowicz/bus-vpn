@@ -83,3 +83,15 @@ def foreign_traffic(pcap: Pcap, client: str, server: str, port: int) -> list[lis
         if not (connection or arp or discovery):
             foreign.append(row)
     return foreign
+
+
+def echo_requests(pcap: Pcap, source: str, destination: str) -> int:
+    """How many ICMP echo requests from `source` to `destination` are in the capture. Looks at
+    the outer header only: an ICMP error quotes the packet that caused it, and a display filter
+    would count that quotation as well."""
+    count = 0
+    for src, dst, kind in pcap.rows("icmp", "ip.src", "ip.dst", "icmp.type"):
+        # With several values (outer and quoted) the first is the packet itself.
+        if (src.split(",")[0], dst.split(",")[0], kind.split(",")[0]) == (source, destination, "8"):
+            count += 1
+    return count

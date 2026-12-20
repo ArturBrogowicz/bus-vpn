@@ -1,0 +1,36 @@
+busvpn from: /tmp/scratch/rerun/copies/tls12-allowed-8ce0ox71/project/src/busvpn/__init__.py
+.F                                                                       [100%]
+=================================== FAILURES ===================================
+E   AssertionError: the server did not refuse it
+      --- log of peer tls12 (/tmp/pytest-of-beton/pytest-218/lab1/02-peer-tls12.log) ---
+      result: {"alert": null, "message": "the server accepted us"}
+    assert 0 == 4
+     +  where 0 = wait_exit(timeout=15)
+     +    where wait_exit = <peer tls12 pid=251652 in client>.wait_exit
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-218/lab1/00-busvpn-server.log
+2026-12-20 13:00:13,678 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 13:00:13,678 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 13:00:13,924 DEBUG TLS handshake finished: TLSv1.2, ('ECDHE-ECDSA-AES256-GCM-SHA384', 'TLSv1.2', 256)
+2026-12-20 13:00:13,924 INFO 1 packets were thrown away while no client was connected
+2026-12-20 13:00:13,925 INFO session started: 'client1' from 198.51.100.2:56796, address 10.10.10.2, TLSv1.2 ECDHE-ECDSA-AES256-GCM-SHA384
+2026-12-20 13:00:13,925 DEBUG link closed (0 bytes were still queued)
+2026-12-20 13:00:13,925 INFO session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none
+----------------------- ip monitor client, still running -----------------------
+/tmp/pytest-of-beton/pytest-218/lab1/01-ip-monitor-client.log
+3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 0a:db:8e:24:e9:1a brd ff:ff:ff:ff:ff:ff
+4: probe0@probe1: <BROADCAST,MULTICAST,M-DOWN> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 46:8f:2c:eb:65:e0 brd ff:ff:ff:ff:ff:ff
+Deleted 4: probe0@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 46:8f:2c:eb:65:e0 brd ff:ff:ff:ff:ff:ff
+Deleted 3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 0a:db:8e:24:e9:1a brd ff:ff:ff:ff:ff:ff
+--------------------------- peer tls12, exit code 0 ----------------------------
+/tmp/pytest-of-beton/pytest-218/lab1/02-peer-tls12.log
+result: {"alert": null, "message": "the server accepted us"}
+/tmp/scratch/rerun/copies/tls12-allowed-8ce0ox71/project/tests/integration/test_identity.py:148: AssertionError: the server did not refuse it
+=========================== short test summary info ============================
+FAILED tests/integration/test_identity.py::test_a_client_without_a_certificate_or_with_tls12_is_refused_for_that_reason[tls12-only]
+1 failed, 1 passed in 6.61s
+

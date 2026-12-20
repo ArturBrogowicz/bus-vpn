@@ -1,0 +1,56 @@
+busvpn from: /tmp/scratch/copies/routes-wider-than-configured-7f9h3low/project/src/busvpn/__init__.py
+F.....F                                                                  [100%]
+=================================== FAILURES ===================================
+E   AssertionError: 10.10.30.1 is routed into the tunnel
+    assert 'tun0' == 'eth0'
+      
+      - eth0
+      + tun0
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-207/lab0/00-busvpn-server.log
+2026-12-20 12:32:34,175 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:32:34,176 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:32:35,493 INFO 1 packets were thrown away while no client was connected
+2026-12-20 12:32:35,493 INFO session started: 'client1' from 198.51.100.2:49768, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+-------------------------- web server, still running ---------------------------
+/tmp/pytest-of-beton/pytest-207/lab0/01-web-server.log
+Serving HTTP on 10.10.20.2 port 80 (http://10.10.20.2:80/) ...
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-207/lab0/02-busvpn-client.log
+2026-12-20 12:32:35,496 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:32:35,498 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:32:35,499 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:32:35,500 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:32:35,500 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:32:35,500 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+/tmp/scratch/copies/routes-wider-than-configured-7f9h3low/project/tests/integration/test_access.py:71: AssertionError: 10.10.30.1 is routed into the tunnel
+E   AssertionError: assert {'10.10.0.0/1...0.10.10.0/24'} == {'10.10.10.0/...0.10.20.0/24'}
+      
+      Extra items in the left set:
+      '10.10.0.0/16'
+      Extra items in the right set:
+      '10.10.20.0/24'
+      Use -v to get more diff
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-207/lab6/00-busvpn-server.log
+2026-12-20 12:32:55,714 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:32:55,714 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:32:57,110 INFO 1 packets were thrown away while no client was connected
+2026-12-20 12:32:57,110 INFO session started: 'client1' from 198.51.100.2:52164, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+-------------------------- web server, still running ---------------------------
+/tmp/pytest-of-beton/pytest-207/lab6/01-web-server.log
+Serving HTTP on 10.10.20.2 port 80 (http://10.10.20.2:80/) ...
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-207/lab6/02-busvpn-client.log
+2026-12-20 12:32:57,113 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 12:32:57,114 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 12:32:57,115 INFO route checked: 10.10.10.1 leaves through tun0
+2026-12-20 12:32:57,117 INFO route checked: 10.10.20.1 leaves through tun0
+2026-12-20 12:32:57,117 INFO connected to 203.0.113.2:8443 as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 12:32:57,117 WARNING session 'vpn.bus.lab': dropped outbound packet of 48 bytes: not IPv4 (1 of this kind so far)
+/tmp/scratch/copies/routes-wider-than-configured-7f9h3low/project/tests/integration/test_route_conflicts.py:146: AssertionError: assert {'10.10.0.0/1...0.10.10.0/24'} == {'10.10.10.0/...0.10.20.0/24'}
+=========================== short test summary info ============================
+FAILED tests/integration/test_access.py::test_the_page_answers_only_while_the_client_runs_and_comes_from_the_tunnel_address
+FAILED tests/integration/test_route_conflicts.py::test_a_wider_route_is_no_conflict_and_the_page_comes_through_the_tunnel
+2 failed, 5 passed in 27.09s
+

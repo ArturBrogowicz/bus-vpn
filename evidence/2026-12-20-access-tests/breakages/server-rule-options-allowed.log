@@ -1,0 +1,78 @@
+busvpn from: /tmp/scratch/copies/server-rule-options-allowed-whz6fr5b/project/src/busvpn/__init__.py
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+E   AssertionError: counted: {'bad source': 4, 'bad destination': 6, 'not IPv4': 1, 'malformed': 3, 'too large': 1}
+    assert {'bad source'...rmed': 3, ...} == {'bad source'...rmed': 3, ...}
+      
+      Omitting 5 identical items, use -vv to show
+      Right contains 1 more item:
+      {'IP options': 1}
+      Use -v to get more diff
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-201/lab0/00-busvpn-server.log
+2026-12-20 12:30:38,954 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:30:38,954 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:30:39,164 INFO 1 packets were thrown away while no client was connected
+2026-12-20 12:30:39,164 INFO session started: 'client1' from 198.51.100.2:34008, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 12:30:39,165 WARNING session 'client1': dropped inbound packet of 43 bytes: bad source (1 of this kind so far)
+2026-12-20 12:30:39,165 WARNING session 'client1': dropped inbound packet of 43 bytes: bad destination (1 of this kind so far)
+2026-12-20 12:30:39,165 WARNING session 'client1': dropped inbound packet of 60 bytes: not IPv4 (1 of this kind so far)
+2026-12-20 12:30:39,165 WARNING session 'client1': dropped inbound packet of 20 bytes: malformed (1 of this kind so far)
+2026-12-20 12:30:39,165 WARNING session 'client1': dropped inbound packet of 1495 bytes: too large (1 of this kind so far)
+2026-12-20 12:30:39,171 INFO session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 2 packets, 83 bytes, dropped: none; from client: 3 packets, 137 bytes, dropped: bad source: 4, bad destination: 6, not IPv4: 1, malformed: 3, too large: 1
+------------------------ tcpdump lan/eth0, exit code 0 -------------------------
+/tmp/pytest-of-beton/pytest-201/lab0/01-tcpdump-lan-eth0.log
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+5 packets captured
+5 packets received by filter
+0 packets dropped by kernel
+------------------------- tcpdump wan/s0, exit code 0 --------------------------
+/tmp/pytest-of-beton/pytest-201/lab0/02-tcpdump-wan-s0.log
+tcpdump: listening on s0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+19 packets captured
+19 packets received by filter
+0 packets dropped by kernel
+-------------------------- peer hostile, exit code 0 ---------------------------
+/tmp/pytest-of-beton/pytest-201/lab0/03-peer-hostile.log
+result: {"welcome": true, "data": ["4500002aa47d00003f01a53e0a0a14020a0a0a020000526242420001434f4e54524f4c2d6265666f7265", "45000029a47e00003f01a53e0a0a14020a0a0a02000045d042420001434f4e54524f4c2d6166746572"], "close": null, "end": "expected frames received"}
+/tmp/scratch/copies/server-rule-options-allowed-whz6fr5b/project/tests/integration/test_hostile_peer.py:158: AssertionError: counted: {'bad source': 4, 'bad destination': 6, 'not IPv4': 1, 'malformed': 3, 'too large': 1}
+E   AssertionError: counted: {'bad source': 4, 'bad destination': 6, 'not IPv4': 1, 'malformed': 3, 'too large': 1}
+    assert {'bad source'...rmed': 3, ...} == {'bad source'...rmed': 3, ...}
+      
+      Omitting 5 identical items, use -vv to show
+      Right contains 1 more item:
+      {'IP options': 1}
+      Use -v to get more diff
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-201/lab1/00-busvpn-server.log
+2026-12-20 12:30:41,658 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 12:30:41,658 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 12:30:41,879 INFO 1 packets were thrown away while no client was connected
+2026-12-20 12:30:41,880 INFO session started: 'client1' from 198.51.100.2:33038, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 12:30:41,880 WARNING session 'client1': dropped inbound packet of 43 bytes: bad source (1 of this kind so far)
+2026-12-20 12:30:41,880 WARNING session 'client1': dropped inbound packet of 43 bytes: bad destination (1 of this kind so far)
+2026-12-20 12:30:41,880 WARNING session 'client1': dropped inbound packet of 60 bytes: not IPv4 (1 of this kind so far)
+2026-12-20 12:30:41,880 WARNING session 'client1': dropped inbound packet of 20 bytes: malformed (1 of this kind so far)
+2026-12-20 12:30:41,880 WARNING session 'client1': dropped inbound packet of 1495 bytes: too large (1 of this kind so far)
+2026-12-20 12:30:41,887 INFO session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 2 packets, 83 bytes, dropped: none; from client: 3 packets, 137 bytes, dropped: bad source: 4, bad destination: 6, not IPv4: 1, malformed: 3, too large: 1
+------------------------ tcpdump lan/eth0, exit code 0 -------------------------
+/tmp/pytest-of-beton/pytest-201/lab1/01-tcpdump-lan-eth0.log
+tcpdump: listening on eth0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+4 packets captured
+4 packets received by filter
+0 packets dropped by kernel
+------------------------- tcpdump wan/s0, exit code 0 --------------------------
+/tmp/pytest-of-beton/pytest-201/lab1/02-tcpdump-wan-s0.log
+tcpdump: listening on s0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+21 packets captured
+21 packets received by filter
+0 packets dropped by kernel
+-------------------------- peer hostile, exit code 0 ---------------------------
+/tmp/pytest-of-beton/pytest-201/lab1/03-peer-hostile.log
+result: {"welcome": true, "data": ["4500002ab6a700003f0193140a0a14020a0a0a020000526242420001434f4e54524f4c2d6265666f7265", "45000029b6a800003f0193140a0a14020a0a0a02000045d042420001434f4e54524f4c2d6166746572"], "close": null, "end": "expected frames received"}
+/tmp/scratch/copies/server-rule-options-allowed-whz6fr5b/project/tests/integration/test_hostile_peer.py:158: AssertionError: counted: {'bad source': 4, 'bad destination': 6, 'not IPv4': 1, 'malformed': 3, 'too large': 1}
+=========================== short test summary info ============================
+FAILED tests/integration/test_hostile_peer.py::test_a_logged_in_peer_cannot_send_what_the_packet_rules_forbid[program-rules-only]
+FAILED tests/integration/test_hostile_peer.py::test_a_logged_in_peer_cannot_send_what_the_packet_rules_forbid[with-firewall]
+2 failed in 7.72s
+
