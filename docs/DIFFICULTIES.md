@@ -106,3 +106,17 @@ Raw material for Presentation II. One entry per problem that took real effort: s
 - **Cause:** `sudo` notices that its command was stopped and stops itself too. The signal to continue only reached the program.
 - **Solution:** Pause and resume are functions of the test harness that always address both processes.
 - **Lesson:** `sudo` is a process of its own between us and the program. We had met the same trap before with the process ID.
+
+## 2026-12-20: One switch turns the whole machine into a router (T10)
+
+- **Symptom:** Not a failure, but a trap found while planning. To let the client reach the private LAN the server needs `ip_forward = 1`. This switch is valid for all interfaces, so the server VM would also forward between its home network and the host-only network.
+- **Cause:** Linux separates "may this machine forward" (one switch) from "what may be forwarded" (the firewall).
+- **Solution:** An own nftables table that allows only tunnel to LAN and the replies, and drops and counts everything else. Rules first, then the switch; in reverse order when it is turned off. The script was killed at random moments in 600 runs, and forwarding was never on without the rules. With the order reversed on purpose it happened in 124 of 300 runs.
+- **Lesson:** The order of two harmless commands can be a security property, and it can be tested.
+
+## 2026-12-20: The home network that looks like the company network (T11)
+
+- **Symptom:** If the user's own network also uses 10.10.20.0/24, or a part of it, private traffic leaves the computer unencrypted although the VPN is connected. Nothing fails visibly.
+- **Cause:** The kernel always takes the most specific route. A route to a part of our network wins against ours.
+- **Solution:** The client looks for such routes before it starts and refuses with the name of the route and its interface. After adding its routes it asks the kernel where packets really go.
+- **Lesson:** A connected VPN does not mean that the traffic goes through it. The same idea is used by a real attack, TunnelVision (CVE-2024-3661, 2024), in which a foreign DHCP server hands out such routes. Sources: https://www.leviathansecurity.com/blog/tunnelvision and https://access.redhat.com/security/cve/CVE-2024-3661

@@ -5,8 +5,10 @@ The order is the one of the plan (section 1, "Session"):
 1. TCP connect, TLS handshake and WELCOME, each with a time limit. Until WELCOME has arrived
    nothing on this system is changed. A finished client handshake does not say that the server
    accepted our certificate (TLS 1.3, see link.py), so only WELCOME counts as the login.
-2. The tunnel network in WELCOME is compared with the configured one. Only then the TUN device
-   is opened and "connected" is said.
+2. The tunnel network in WELCOME is compared with the configured one. Then the machine is
+   prepared, in this order (routes.py): a check that no route of the machine would win against
+   ours, the TUN device, the routes, and the kernel's answer that they work. Only then
+   "connected" is said.
 3. The loop of link.py carries packets until a signal or the end of the connection.
 
 Every end of the connection is a LinkClosed. Its `final` value says whether another attempt can
@@ -24,6 +26,7 @@ from collections.abc import Callable
 from ipaddress import IPv4Network
 from selectors import EVENT_READ
 
+from busvpn import routes
 from busvpn.config import ClientConfig
 from busvpn.framing import CloseReason, Frame, FrameType, FramingError, Welcome
 from busvpn.link import Link, LinkClosed, frames_to_tun, stop_on_signal, tun_to_link
@@ -54,15 +57,20 @@ def run_client(config: ClientConfig, ctx: ssl.SSLContext) -> None:
     """The client program, from TCP connect to the end.
 
     Returns when SIGINT or SIGTERM stopped it in the loop. Raises LinkClosed when the connection
-    ended, TunError when the device cannot be opened or used. Before the loop runs a signal
-    arrives as KeyboardInterrupt: the caller must make SIGTERM do that (cli.py), because it is the
-    only way to end a connect() or a handshake that is waiting for its time limit. On every way
-    out the server is told if it can be, and the device is removed.
+    ended, TunError when the device cannot be opened or used, RouteError when the routes of the
+    machine do not allow the VPN. Before the loop runs a signal arrives as KeyboardInterrupt: the
+    caller must make SIGTERM do that (cli.py), because it is the only way to end a connect() or a
+    handshake that is waiting for its time limit. On every way out the server is told if it can
+    be, and the device is removed.
     """
     link = _connect(config, ctx)
     try:
         welcome, early = _log_in(link, config)
+        routes.refuse_conflicts((config.tunnel, *config.lan))
         with TunDevice(config.tun, welcome.address, welcome.mtu) as tun:
+            # On a failure here the device is closed, and the kernel removes the routes with it.
+            routes.add_routes(tun.name, config.lan)
+            routes.verify_routes(tun.name, welcome.server, config.lan)
             log.info(
                 "connected to %s:%d as %s, tunnel %s, server %s, MTU %d, networks behind it: %s",
                 config.server,

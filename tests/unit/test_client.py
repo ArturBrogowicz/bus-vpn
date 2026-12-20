@@ -10,7 +10,11 @@ happen while the client runs (a packet injected, a second client connecting) is 
 thread, which then sends the signal that ends the run, or does not if the run ends by itself.
 
 Sections: 1 login and the order of things, 2 packets, 3 how a connection ends, 4 signals in each
-phase, 5 passphrase and key log, 6 certificate and key from the command line.
+phase, 5 passphrase and key log, 6 certificate and key from the command line, 7 routes.
+
+`ip` is a fake (fake_ip.FakeIp) that keeps a routing table, and the fake TUN device tells it what
+the kernel does: a route for the address of the device when it opens, and the removal of every
+route of the device when it closes.
 """
 
 from __future__ import annotations
@@ -22,6 +26,7 @@ import signal
 import socket
 import ssl
 import struct
+import subprocess
 import threading
 import time
 from collections import deque
@@ -32,6 +37,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 import pytest
+from fake_ip import DEFAULT_TABLE, FakeIp, Route, done
 
 from busvpn import cli
 from busvpn import client as client_module
@@ -100,9 +106,18 @@ class FakeTun(TunDevice):
     """
 
     def __init__(
-        self, name: str = "", address: IPv4Interface | None = None, mtu: int = 0
+        self,
+        name: str = "",
+        address: IPv4Interface | None = None,
+        mtu: int = 0,
+        ip: FakeIp | None = None,
     ) -> None:  # no super().__init__: there is no kernel device
         self.args = (name, address, mtu)  # what the client asked for
+        self.name = name
+        self._ip = ip
+        if ip is not None and address is not None:
+            ip.events.append(f"open {name}")
+            ip.device_up(name, address)
         self._wake_r, self._wake_w = os.pipe()
         os.set_blocking(self._wake_r, False)
         self.queue: deque[bytes] = deque()
@@ -130,16 +145,20 @@ class FakeTun(TunDevice):
             self.closed = True
             os.close(self._wake_r)
             os.close(self._wake_w)
+            if self._ip is not None:
+                self._ip.events.append(f"close {self.name}")
+                self._ip.device_down(self.name)
 
 
 @dataclass
 class Tuns:
     """Stands in for TunDevice in busvpn.client and remembers every device it made."""
 
+    ip: FakeIp
     opened: list[FakeTun] = field(default_factory=list)
 
     def __call__(self, name: str, address: IPv4Interface, mtu: int) -> FakeTun:
-        self.opened.append(FakeTun(name, address, mtu))
+        self.opened.append(FakeTun(name, address, mtu, self.ip))
         return self.opened[-1]
 
     @property
@@ -187,10 +206,33 @@ def restore_signal_handlers() -> Iterator[None]:
         signal.signal(number, handler)
 
 
+class SaysConnected(logging.Handler):
+    """Puts "connected" into the list of events when the client says it, so that a test sees
+    whether that was before or after the routes."""
+
+    def __init__(self, events: list[str]) -> None:
+        super().__init__()
+        self.events = events
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if record.getMessage().startswith("connected to"):
+            self.events.append("connected")
+
+
 @pytest.fixture(autouse=True)
-def tuns(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture) -> Tuns:
+def ip(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeIp]:
+    """No test of this file runs the real `ip`: it needs root to add a route."""
+    fake = FakeIp().install(monkeypatch)
+    handler = SaysConnected(fake.events)
+    logging.getLogger("busvpn.client").addHandler(handler)
+    yield fake
+    logging.getLogger("busvpn.client").removeHandler(handler)
+
+
+@pytest.fixture(autouse=True)
+def tuns(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, ip: FakeIp) -> Tuns:
     caplog.set_level(logging.DEBUG, logger="busvpn")
-    fake = Tuns()
+    fake = Tuns(ip)
     monkeypatch.setattr(client_module, "TunDevice", fake)
     return fake
 
@@ -1430,3 +1472,190 @@ def test_a_wrong_key_for_the_certificate_stops_the_start_before_the_network_is_u
     assert "do not belong together" in capsys.readouterr().err
     assert tuns.opened == []
     assert not [r for r in caplog.records if "connection from" in r.getMessage()]
+
+
+# ---- 7. routes -------------------------------------------------------------------------------
+
+IP = "/usr/sbin/ip"
+ROUTE_COMMANDS = [
+    f"{IP} -j -4 route show",
+    "open tun-test",
+    f"{IP} route add 10.10.20.0/24 dev tun-test",
+    f"{IP} -j -4 route get 10.10.10.1",
+    f"{IP} -j -4 route get 10.10.20.1",
+    "connected",
+]
+SERVER_WAS_TOLD = "session of 'client1' ended: the client ended it: SHUTDOWN"
+
+
+def test_the_machine_is_prepared_in_this_order_and_connected_is_said_last(
+    real_server: Callable[[], Running],
+    config_file: Callable[..., Path],
+    ip: FakeIp,
+    tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    server = real_server()
+    seen: dict[str, list[str]] = {}
+
+    def during() -> None:
+        wait_for_log(caplog, "connected to")
+        seen["table"] = ip.routes_of("tun-test")
+
+    assert run_cli(client_argv(config_file(server.port)), during, then=signal.SIGTERM) == 0
+    assert ip.events == [*ROUTE_COMMANDS, "close tun-test"]
+    assert seen["table"] == ["10.10.10.0/24", "10.10.20.0/24"]  # the kernel's and ours
+    assert ip.routes_of("tun-test") == []  # gone with the device
+    assert ip.table == [dict(r) for r in DEFAULT_TABLE]  # the table is as it was before
+
+
+def test_every_command_of_the_client_has_a_time_limit_and_no_shell(
+    real_server: Callable[[], Running], config_file: Callable[..., Path], ip: FakeIp
+) -> None:
+    server = real_server()
+    code = run_cli(
+        client_argv(config_file(server.port)), lambda: time.sleep(0.5), then=signal.SIGTERM
+    )
+    assert code == 0
+    assert len(ip.calls) == 4  # show, add, get for the server, get for the LAN
+    for argv, kwargs in ip.calls:
+        assert isinstance(argv, list) and kwargs["timeout"] > 0 and not kwargs.get("shell")
+
+
+def test_a_wider_route_is_accepted_and_the_private_traffic_still_goes_into_the_tunnel(
+    real_server: Callable[[], Running],
+    config_file: Callable[..., Path],
+    ip: FakeIp,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    ip.table.append({"dst": "10.0.0.0/8", "dev": "eth0", "flags": []})
+    server = real_server()
+
+    def during() -> None:
+        wait_for_log(caplog, "connected to")
+
+    assert run_cli(client_argv(config_file(server.port)), during, then=signal.SIGTERM) == 0
+    assert ip.events[: len(ROUTE_COMMANDS)] == ROUTE_COMMANDS
+
+
+LAN_PART: Route = {"dst": "10.10.20.128/25", "gateway": "198.51.100.1", "dev": "eth0", "flags": []}
+TUNNEL_NET: Route = {"dst": "10.10.10.0/24", "dev": "eth1", "scope": "link", "flags": []}
+
+
+@pytest.mark.parametrize(
+    ("route", "sentence"),
+    [
+        (
+            LAN_PART,
+            "cannot route 10.10.20.0/24 into the tunnel: this machine already has a route to "
+            "10.10.20.128/25 on eth0, which could send traffic for 10.10.20.0/24 around the VPN, "
+            "unencrypted",
+        ),
+        (
+            TUNNEL_NET,
+            "cannot route 10.10.10.0/24 into the tunnel: this machine already has a route to "
+            "10.10.10.0/24 on eth1, which could send traffic for 10.10.10.0/24 around the VPN, "
+            "unencrypted",
+        ),
+    ],
+    ids=["a part of the LAN", "the tunnel network"],
+)
+def test_a_route_that_would_win_against_ours_stops_the_start_before_the_device_exists(
+    real_server: Callable[[], Running],
+    config_file: Callable[..., Path],
+    ip: FakeIp,
+    tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+    route: Route,
+    sentence: str,
+) -> None:
+    ip.table.append(route)
+    server = real_server()
+    assert run_cli(client_argv(config_file(server.port))) == 1
+    assert capsys.readouterr().err == f"busvpn: error: {sentence}\n"  # one sentence, no traceback
+    assert ip.events == [f"{IP} -j -4 route show"]  # nothing opened, added or asked
+    assert tuns.opened == [] and messages(caplog, "connected to") == []
+    wait_for_log(caplog, SERVER_WAS_TOLD)  # not a lost connection
+
+
+def test_a_policy_rule_that_overrides_our_route_ends_the_start_and_nothing_is_left(
+    real_server: Callable[[], Running],
+    config_file: Callable[..., Path],
+    ip: FakeIp,
+    tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    ip.policy = {"10.10.20.1": "eth0"}  # `ip rule add to 10.10.20.0/24 lookup 100`, in effect
+    server = real_server()
+    assert run_cli(client_argv(config_file(server.port))) == 1
+    assert capsys.readouterr().err == (
+        "busvpn: error: the kernel would send packets for 10.10.20.1 through eth0, not through "
+        "tun-test: a policy rule or another VPN overrides our route\n"
+    )
+    assert tuns.opened[0].closed
+    assert ip.table == [dict(r) for r in DEFAULT_TABLE]  # no route of ours, default untouched
+    assert "connected" not in ip.events and messages(caplog, "connected to") == []
+    wait_for_log(caplog, SERVER_WAS_TOLD)
+
+
+def test_a_route_that_cannot_be_added_ends_the_start_and_the_device_is_removed(
+    real_server: Callable[[], Running],
+    config_file: Callable[..., Path],
+    ip: FakeIp,
+    tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    command = f"{IP} route add 10.10.20.0/24 dev tun-test"
+    ip.broken = {"route add": done([IP], stderr="RTNETLINK answers: File exists\n", code=2)}
+    server = real_server()
+    assert run_cli(client_argv(config_file(server.port))) == 1
+    assert (
+        capsys.readouterr().err
+        == f"busvpn: error: '{command}' failed: RTNETLINK answers: File exists\n"
+    )
+    assert tuns.opened[0].closed and ip.routes_of("tun-test") == []
+    assert "connected" not in ip.events
+    wait_for_log(caplog, SERVER_WAS_TOLD)
+
+
+@pytest.mark.parametrize(
+    ("trouble", "sentence"),
+    [
+        (FileNotFoundError(2, "No such file or directory"), f"{IP} does not exist. Install"),
+        (subprocess.TimeoutExpired([IP], 5.0), "route show' did not finish within 5 s"),
+        (done([IP], "this is not JSON"), "did not print the JSON that we expect"),
+    ],
+    ids=["missing", "hangs", "not JSON"],
+)
+def test_an_ip_that_does_not_work_stops_the_start_before_the_device_exists(
+    real_server: Callable[[], Running],
+    config_file: Callable[..., Path],
+    ip: FakeIp,
+    tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+    trouble: BaseException | subprocess.CompletedProcess[str],
+    sentence: str,
+) -> None:
+    ip.broken = {"route show": trouble}
+    server = real_server()
+    assert run_cli(client_argv(config_file(server.port))) == 1
+    err = capsys.readouterr().err
+    assert sentence in err and err.count("\n") == 1
+    assert tuns.opened == [] and messages(caplog, "connected to") == []
+    wait_for_log(caplog, SERVER_WAS_TOLD)
+
+
+def test_the_help_names_the_routes_among_the_failures_of_exit_code_1(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    with pytest.raises(SystemExit):
+        cli.main(["client", "--help"])
+    out = " ".join(capsys.readouterr().out.split())
+    assert (
+        "1 another failure, for example the TUN device cannot be opened, "
+        "or a route of this machine would send private traffic around the VPN"
+    ) in out

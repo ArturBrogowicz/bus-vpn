@@ -11,6 +11,7 @@ from pathlib import Path
 from busvpn.client import run_client
 from busvpn.config import ClientConfig, ConfigError, load_client_config, load_server_config
 from busvpn.link import LinkClosed
+from busvpn.routes import RouteError
 from busvpn.server import serve
 from busvpn.tls import PassphraseNeeded, TlsSetupError, client_context
 from busvpn.tun import TunError
@@ -22,7 +23,8 @@ EXIT_FINAL = 4  # the connection ended and the server will answer the same again
 _CLIENT_EXIT_CODES = """\
 exit codes:
   0  stopped by Ctrl+C or SIGTERM
-  1  another failure, for example the TUN device cannot be opened
+  1  another failure, for example the TUN device cannot be opened, or a route of this
+     machine would send private traffic around the VPN
   2  a configuration, certificate or key file is wrong, or the passphrase
   3  the connection ended, and trying again may help: server not reachable, no answer
      in time, connection lost, server shutting down
@@ -35,7 +37,7 @@ exit codes:
 def main(argv: list[str] | None = None) -> int:
     """Run the program and return its exit code.
 
-    0 after a clean stop, 1 for any other failure (TUN device, address in use), 2 for a
+    0 after a clean stop, 1 for any other failure (TUN device, routes, address in use), 2 for a
     configuration or TLS file problem (also a wrong passphrase). A client also returns 3 when the
     connection ended in a way that a new attempt may cure, and 4 when it will not.
     """
@@ -87,7 +89,7 @@ def main(argv: list[str] | None = None) -> int:
     except LinkClosed as end:
         print(f"busvpn: error: {end}", file=sys.stderr)
         return EXIT_FINAL if end.final else EXIT_CAN_RETRY
-    except (TunError, OSError) as exc:
+    except (TunError, RouteError, OSError) as exc:
         print(f"busvpn: error: {exc}", file=sys.stderr)
         return 1
 
