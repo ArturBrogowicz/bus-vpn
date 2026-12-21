@@ -1,10 +1,12 @@
 """A stand-in for the program /usr/sbin/ip, so that routes.py can be tested without root.
 
 It replaces `subprocess` inside busvpn.routes only (not the module itself, which other code
-and other fixtures use) and answers the three commands that routes.py sends, from a routing table
-kept in the same JSON form that `ip -j -4 route show` prints. The shapes of the entries below were
-copied from real output in the namespace lab: a blackhole has no `dev`, a multipath route has its
-devices in `nexthops`, and a host route is printed without /32.
+and other fixtures use) and answers the commands that routes.py sends, from a routing table and a
+list of policy rules kept in the same JSON form that `ip -j -4 route show` and `ip -j -4 rule show`
+print. The shapes of the entries below were copied from real output in the namespace lab and in a
+private user namespace: a blackhole has no `dev`, a multipath route has its devices in `nexthops`,
+a host route is printed without /32, a route of another table than main has a "table" and one of
+the main table has none, and a rule has only the fields that it selects by.
 
 Every call is recorded with its arguments and keyword arguments, so that a test can check the exact
 command line, the time limit and the absence of a shell.
@@ -32,6 +34,7 @@ import pytest
 from busvpn import routes
 
 Route = dict[str, Any]
+Rule = dict[str, Any]
 
 # What the client in the lab has before the VPN starts.
 DEFAULT_TABLE: list[Route] = [
@@ -44,6 +47,14 @@ DEFAULT_TABLE: list[Route] = [
         "prefsrc": "198.51.100.2",
         "flags": [],
     },
+]
+
+
+# The rules that every machine has, as `ip -j -4 rule show` prints them.
+DEFAULT_RULES: list[Rule] = [
+    {"priority": 0, "src": "all", "table": "local"},
+    {"priority": 32766, "src": "all", "table": "main"},
+    {"priority": 32767, "src": "all", "table": "default"},
 ]
 
 
@@ -94,10 +105,15 @@ class FakeNetlink:
 class FakeIp:
     """The routing table of a machine and the `ip` that talks about it.
 
-    table    the routes, as `ip -j -4 route show` prints them
+    table    the routes of all tables, as `ip -j -4 route show table all` prints them. The routes
+             of the main table have no "table"; the kernel looks only in these and in the table
+             local, as the standard rules say, so a route of table 100 changes no answer
+    rules    the policy rules, as `ip -j -4 rule show` prints them. A rule here changes no answer
+             of `route get`, like a real rule that selects by protocol, port, user or mark, or
+             a range without the address that is asked about. To redirect that address, use policy
     policy   address -> device: where a policy rule sends this address, whatever the table says
-    broken   subcommand ("route show", "route add", "route get") -> an exception to raise or a
-             finished process to return instead of the real answer
+    broken   subcommand ("route show", "route add", "route get", "rule show") -> an exception to
+             raise or a finished process to return instead of the real answer
     calls    (argv, keyword arguments) of every call
     events   one line per call, and whatever else the test appends: the order of things
     after    subcommand ("route add") -> what happens in the kernel right after it succeeded
@@ -106,6 +122,7 @@ class FakeIp:
 
     def __init__(self, table: list[Route] | None = None) -> None:
         self.table: list[Route] = [dict(r) for r in (DEFAULT_TABLE if table is None else table)]
+        self.rules: list[Rule] = [dict(r) for r in DEFAULT_RULES]
         self.policy: dict[str, str] = {}
         self.broken: dict[str, BaseException | subprocess.CompletedProcess[str]] = {}
         self.calls: list[tuple[list[str], dict[str, Any]]] = []
@@ -143,20 +160,34 @@ class FakeIp:
         self.table = [r for r in self.table if r.get("dst") != destination]
         self.reported()
 
+    def rule_appears(self, rule: Rule) -> None:
+        """`ip rule add`: the kernel keeps the rules in the order of their priority, and a rule
+        of the same priority goes behind those that are there."""
+        self.rules.append(rule)
+        self.rules.sort(key=lambda r: r["priority"])
+        self.reported()
+
+    def rule_disappears(self, rule: Rule) -> None:
+        self.rules.remove(rule)
+        self.reported()
+
     # -- what the kernel does with a device
 
     def device_up(self, name: str, address: IPv4Interface) -> None:
-        """The kernel's route for the address of a new device, as in `ip route`."""
-        self.table.append(
+        """What the kernel adds for the address of a new device: the route of the network in the
+        main table, and in the table local the address itself and the broadcast address."""
+        kernel = {"dev": name, "protocol": "kernel", "prefsrc": str(address.ip), "flags": []}
+        self.table += [
+            {"dst": str(address.network), "scope": "link", **kernel},
+            {"type": "local", "dst": str(address.ip), "table": "local", "scope": "host", **kernel},
             {
-                "dst": str(address.network),
-                "dev": name,
-                "protocol": "kernel",
+                "type": "broadcast",
+                "dst": str(address.network.broadcast_address),
+                "table": "local",
                 "scope": "link",
-                "prefsrc": str(address.ip),
-                "flags": [],
-            }
-        )
+                **kernel,
+            },
+        ]
         self.reported()
 
     def device_down(self, name: str) -> None:
@@ -165,7 +196,8 @@ class FakeIp:
         self.reported()
 
     def routes_of(self, device: str) -> list[str]:
-        return [r["dst"] for r in self.table if r.get("dev") == device]
+        """The routes of the main table that lead to the device."""
+        return [r["dst"] for r in self.table if r.get("dev") == device and "table" not in r]
 
     # -- the program
 
@@ -180,7 +212,9 @@ class FakeIp:
                 raise outcome
             return outcome
         if command == "route show":
-            return done(argv, json.dumps(self.table))
+            return self._show(argv, words[2:])
+        if command == "rule show":
+            return done(argv, json.dumps(self.rules))
         if command == "route add":
             outcome = self._add(argv, words[2:])
             self.reported()
@@ -193,6 +227,12 @@ class FakeIp:
                 self.after[command]()
             return outcome
         raise AssertionError(f"routes.py sent a command that it must not send: {argv}")
+
+    def _show(self, argv: list[str], rest: list[str]) -> Any:
+        if rest == ["table", "all"]:
+            return done(argv, json.dumps(self.table))
+        assert rest == [], f"routes.py sent a `route show` that this fake does not know: {argv}"
+        return done(argv, json.dumps([r for r in self.table if "table" not in r]))  # main only
 
     def _add(self, argv: list[str], rest: list[str]) -> Any:
         network, keyword, device = rest
@@ -216,9 +256,15 @@ class FakeIp:
         return done(argv, json.dumps([entry]))
 
     def _best(self, address: IPv4Address) -> Route | None:
-        """The route with the longest prefix that contains the address."""
-        found = [r for r in self.table if address in _network(r)]
-        return max(found, key=lambda r: _network(r).prefixlen, default=None)
+        """The route with the longest prefix that contains the address, in the tables that the
+        standard rules reach: local first, and then main."""
+        for table in ("local", "main"):
+            found = [
+                r for r in self.table if r.get("table", "main") == table and address in _network(r)
+            ]
+            if found:
+                return max(found, key=lambda r: _network(r).prefixlen)
+        return None
 
 
 def _network(route: Route) -> IPv4Network:

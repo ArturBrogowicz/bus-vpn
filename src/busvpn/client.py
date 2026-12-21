@@ -22,11 +22,12 @@ The order of the first login is the one of the plan (section 1, "Session"):
    prepared, in this order (routes.py): a check that no route of the machine would win against
    ours, the TUN device, the routes, and the kernel's answer that they work. Only then
    "connected" is said.
-3. From the moment tun0 exists, a RouteWatch (routes.py, D33) checks the routes again whenever
-   the kernel reports a change, in every state below: carrying packets, but also in the pause
-   between attempts and while an attempt waits for connect, handshake or WELCOME. The route
-   that a new network hands out would arrive exactly when the connection broke. Every wait goes
-   through _wait(), which is why the connect is not blocking.
+3. From the moment tun0 exists, a RouteWatch (routes.py, D33) checks the routes and compares the
+   policy rules with those of the start whenever the kernel reports a change, in every state
+   below: carrying packets, but also in the pause between attempts and while an attempt waits for
+   connect, handshake or WELCOME. The route that a new network hands out would arrive exactly
+   when the connection broke. Every wait goes through _wait(), which is why the connect is not
+   blocking.
 4. The loop of the Client class carries packets. When this side has sent nothing for a while it
    sends a KEEPALIVE, and when nothing has arrived for longer the server counts as dead
    (session.Heartbeat).
@@ -151,7 +152,8 @@ def run_client(config: ClientConfig, ctx: ssl.SSLContext) -> None:
     device is removed.
     """
     try:
-        # Open before the first check of the routes, so that nothing can slip in after it.
+        # Open before the first check of the routes, so that nothing can slip in after it. Opening
+        # also reads the policy rules: they are the rules of the start, taken before the login.
         with routes.RouteWatch() as watch:
             first = _log_in(config, ctx, None, watch)
             try:

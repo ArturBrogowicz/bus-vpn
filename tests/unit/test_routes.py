@@ -3,7 +3,8 @@ table and answers the three commands that routes.py sends, and in section 3 by s
 that behave like an `ip` that is missing, fails, hangs or prints nonsense.
 
 Sections: 1 the commands that are sent, 2 conflicts, 3 an `ip` that does not work, 4 adding,
-5 asking the kernel, 6 the table before and after, 7 checking while the VPN runs, and the watch.
+5 asking the kernel, 6 the table before and after, 7 checking while the VPN runs, and the watch,
+8 routes of other tables, 9 policy rules.
 """
 
 from __future__ import annotations
@@ -15,9 +16,10 @@ import time
 from collections.abc import Callable, Iterator
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 from pathlib import Path
+from typing import Any
 
 import pytest
-from fake_ip import DEFAULT_TABLE, FakeIp, Route, done
+from fake_ip import DEFAULT_RULES, DEFAULT_TABLE, FakeIp, Route, Rule, done
 
 from busvpn import routes
 from busvpn.routes import RouteError
@@ -46,7 +48,7 @@ def with_routes(*extra: Route) -> FakeIp:
 
 def test_the_routes_of_the_machine_are_read_as_json_with_the_absolute_path(ip: FakeIp) -> None:
     routes.refuse_conflicts([LAN])
-    assert [argv for argv, _ in ip.calls] == [[IP, "-j", "-4", "route", "show"]]
+    assert [argv for argv, _ in ip.calls] == [[IP, "-j", "-4", "route", "show", "table", "all"]]
 
 
 def test_a_route_is_added_with_the_command_of_the_slide(ip: FakeIp) -> None:
@@ -148,7 +150,9 @@ def test_a_route_to_the_network_or_a_part_of_it_is_refused_with_network_route_an
         f"{destination} {where}, which could send traffic for 10.10.20.0/24 around the VPN, "
         "unencrypted"
     )
-    assert [argv[1:] for argv, _ in fake.calls] == [["-j", "-4", "route", "show"]]  # read only
+    assert [argv[1:] for argv, _ in fake.calls] == [
+        ["-j", "-4", "route", "show", "table", "all"]
+    ]  # read only
 
 
 @pytest.mark.parametrize(
@@ -280,7 +284,7 @@ def test_an_ip_that_hangs_is_ended_after_the_time_limit_and_does_not_stay_runnin
     script(tmp_path, monkeypatch, f"echo $$ > {pid_file}\nexec sleep 30")  # exec: one process
     monkeypatch.setattr(routes, "TIMEOUT", 0.3)
     started = time.monotonic()
-    with pytest.raises(RouteError, match=r"route show' did not finish within 0.3 s"):
+    with pytest.raises(RouteError, match=r"route show table all' did not finish within 0.3 s"):
         routes.refuse_conflicts([LAN])
     assert time.monotonic() - started < 5
     with pytest.raises(ProcessLookupError):  # killed and collected by subprocess.run
@@ -480,12 +484,21 @@ def started(fake: FakeIp, open_watch: Callable[[], routes.RouteWatch]) -> routes
     return watch
 
 
+def check_now(rules: list[Rule] | None = None) -> None:
+    """The check of a running VPN against the rules of its start (the standard ones, if none)."""
+    routes.check_routes("tun0", SERVER, TUNNEL, [LAN], DEFAULT_RULES if rules is None else rules)
+
+
 def check_commands(fake: FakeIp) -> list[str]:
-    """What the checks sent, one word each: show, or the address that was asked about."""
-    return [argv[-1] if "get" in argv else "show" for argv, _ in fake.calls]
+    """What the checks sent, one word each: the rules, the routes, or the address that was asked
+    about."""
+    return [
+        argv[-1] if "get" in argv else "rules" if "rule" in argv else "routes"
+        for argv, _ in fake.calls
+    ]
 
 
-ONE_CHECK = ["show", "10.10.10.1", "10.10.20.1"]
+ONE_CHECK = ["rules", "routes", "10.10.10.1", "10.10.20.1"]
 
 
 @pytest.mark.parametrize(
@@ -524,7 +537,7 @@ def test_a_route_around_the_tunnel_is_found_wherever_it_is_in_the_table(
     fake = tunnel_is_up(monkeypatch)
     fake.table.insert(0 if first else len(fake.table), route)  # `ip route prepend` and `append`
     with pytest.raises(RouteError) as info:
-        routes.check_routes("tun0", SERVER, TUNNEL, [LAN])
+        check_now()
     assert named in str(info.value) and "around the VPN, unencrypted" in str(info.value)
 
 
@@ -556,7 +569,7 @@ def test_a_change_that_leaves_our_networks_in_the_tunnel_is_no_problem(
 ) -> None:
     fake = tunnel_is_up(monkeypatch)
     fake.table.append(route)
-    routes.check_routes("tun0", SERVER, TUNNEL, [LAN])  # does not raise
+    check_now()  # does not raise
     assert check_commands(fake) == ONE_CHECK
 
 
@@ -565,7 +578,13 @@ def test_the_routes_of_the_lan_and_the_tunnel_that_are_ours_are_not_a_conflict(
 ) -> None:
     fake = tunnel_is_up(monkeypatch)
     assert fake.routes_of("tun0") == ["10.10.10.0/24", "10.10.20.0/24"]
-    routes.check_routes("tun0", SERVER, TUNNEL, [LAN])
+    # The kernel made two more for the address of the device, in the table local. They are in
+    # what the check reads (table all), lead to tun0 only, and are ours as well.
+    assert [(r["type"], r["dst"]) for r in fake.table if r.get("table") == "local"] == [
+        ("local", "10.10.10.2"),
+        ("broadcast", "10.10.10.255"),
+    ]
+    check_now()
     with pytest.raises(RouteError, match="already has a route to 10.10.10.0/24 on tun0"):
         routes.refuse_conflicts([TUNNEL, LAN])  # without `ours`, the same table is a conflict
 
@@ -585,7 +604,7 @@ def test_what_the_table_does_not_show_is_found_by_asking_the_kernel(
     fake = tunnel_is_up(monkeypatch)
     change(fake)
     with pytest.raises(RouteError, match=f"packets for {asked} through eth0, not through tun0"):
-        routes.check_routes("tun0", SERVER, TUNNEL, [LAN])
+        check_now()
 
 
 def test_neither_half_of_the_check_is_enough(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -607,6 +626,7 @@ def test_the_watch_reads_away_what_was_reported_before_it_checks(
 ) -> None:
     fake = tunnel_is_up(monkeypatch)
     watch = watches()
+    fake.calls.clear()  # what the opening read is not the check
     fake.reported(3)  # the client's own device and routes, as the kernel reports them
     watch.start("tun0", SERVER, TUNNEL, [LAN])
     assert check_commands(fake) == ONE_CHECK  # the check at the start
@@ -681,7 +701,9 @@ def test_before_the_start_the_messages_are_read_away_and_nothing_is_checked(
     watch = watches()
     fake.reported(5)
     watch.poll()
-    assert fake.calls == []  # there is no device yet, so there is nothing to protect
+    # Only the opening has asked anything (the rules). There is no device yet, so there is
+    # nothing to protect and nothing to check.
+    assert check_commands(fake) == ["rules"]
     assert fake.netlink is not None and not fake.netlink.readable()
 
 
@@ -739,7 +761,7 @@ def test_an_ip_that_fails_at_a_check_ends_the_vpn_too(
     fake.reported()
     with pytest.raises(RouteError) as info:
         watch.poll()
-    assert "route show' did not finish within 5 s" in str(info.value)
+    assert "route show table all' did not finish within 5 s" in str(info.value)
     assert str(info.value).endswith(STOPPED)
 
 
@@ -801,3 +823,537 @@ def test_a_watch_that_cannot_be_opened_is_a_route_error_and_leaves_no_socket(
     assert str(info.value).startswith("cannot ask the kernel to report changes of the routes: ")
     assert reason in str(info.value)
     assert all(made.closed for made in refusing.made)
+
+
+# ---- 8. routes of other tables ---------------------------------------------------------------
+#
+# A route in table 100 leads nowhere until a rule points to the table, but then it is the one that
+# counts, and a rule can select by protocol, port or user, which `ip route get` for one address
+# does not show. So the routes of every table are read, the table local included (T18).
+
+
+def in_table(number: str, route: Route) -> Route:
+    return {**route, "table": number}
+
+
+LOCAL_ENTRY: Route = {
+    "type": "local",
+    "dst": "10.10.20.2",
+    "dev": "eth0",
+    "table": "local",
+    "protocol": "kernel",
+    "scope": "host",
+    "flags": [],
+}
+PROHIBIT_ONE_HOST: Route = {"type": "prohibit", "dst": "10.10.20.3", "flags": []}  # as `ip` prints
+
+ROUTES_OF_OTHER_TABLES = [
+    pytest.param(
+        in_table("100", HOST_ROUTE), "10.10.20.2/32 on eth0 in table 100", id="one host, table 100"
+    ),
+    pytest.param(LOCAL_ENTRY, "10.10.20.2/32 on eth0 in table local", id="one host, table local"),
+    pytest.param(
+        in_table("100", SAME_AS_OURS), "10.10.20.0/24 on eth0 in table 100", id="the LAN, table 100"
+    ),
+    pytest.param(
+        in_table("100", {"dst": "10.10.10.64/26", "dev": "eth0", "flags": []}),
+        "10.10.10.64/26 on eth0 in table 100",
+        id="the tunnel network, table 100",
+    ),
+    pytest.param(PROHIBIT_ONE_HOST, "10.10.20.3/32 (prohibit)", id="prohibit, main table"),
+    pytest.param(
+        in_table("101", PROHIBIT_ONE_HOST),
+        "10.10.20.3/32 (prohibit) in table 101",
+        id="prohibit, table 101",
+    ),
+    pytest.param(
+        in_table("100", {"type": "blackhole", "dst": "10.10.20.4", "flags": []}),
+        "10.10.20.4/32 (blackhole) in table 100",
+        id="blackhole, table 100",
+    ),
+    pytest.param(
+        in_table("101", {"type": "unreachable", "dst": "10.10.20.5", "flags": []}),
+        "10.10.20.5/32 (unreachable) in table 101",
+        id="unreachable, table 101",
+    ),
+    pytest.param(
+        in_table(
+            "102",
+            {
+                "dst": "10.10.20.64/26",
+                "flags": [],
+                "nexthops": [
+                    {"gateway": "198.51.100.1", "dev": "eth0", "weight": 1, "flags": []},
+                    {"dev": "tun0", "weight": 1, "flags": []},
+                ],
+            },
+        ),
+        "10.10.20.64/26 on eth0, tun0 in table 102",
+        id="multipath, table 102",
+    ),
+]
+
+
+@pytest.mark.parametrize("route", [p.values[0] for p in ROUTES_OF_OTHER_TABLES])
+def test_the_kernel_is_not_asked_about_a_route_of_another_table_so_it_does_not_see_it(
+    monkeypatch: pytest.MonkeyPatch, route: Route
+) -> None:
+    # The control for the tests below: this is why the table must be read. For the first host
+    # of the LAN and the server the kernel's answer is tun0, with the route there or without.
+    fake = tunnel_is_up(monkeypatch)
+    fake.appears(route)
+    routes.verify_routes("tun0", SERVER, [LAN])  # does not raise
+
+
+@pytest.mark.parametrize(("route", "named"), ROUTES_OF_OTHER_TABLES)
+def test_a_route_to_part_of_our_networks_in_any_table_is_found_while_the_vpn_runs(
+    monkeypatch: pytest.MonkeyPatch, route: Route, named: str
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    fake.appears(route)
+    with pytest.raises(RouteError) as info:
+        check_now()
+    assert f"this machine already has a route to {named}, which could send traffic for " in str(
+        info.value
+    )
+    assert str(info.value).endswith("around the VPN, unencrypted")
+
+
+@pytest.mark.parametrize(("route", "named"), ROUTES_OF_OTHER_TABLES)
+def test_a_route_to_part_of_our_networks_in_any_table_is_refused_at_the_start(
+    monkeypatch: pytest.MonkeyPatch, route: Route, named: str
+) -> None:
+    with_routes(route).install(monkeypatch)
+    with pytest.raises(RouteError) as info:
+        routes.refuse_conflicts([TUNNEL, LAN])
+    assert f"this machine already has a route to {named}, which could send" in str(info.value)
+
+
+def test_a_route_in_another_table_that_appears_ends_the_vpn_with_the_table_and_the_consequence(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    watch = started(fake, watches)
+    fake.appears(in_table("100", HOST_ROUTE))  # a script that prepares a table, for a rule to come
+    with pytest.raises(RouteError) as info:
+        watch.poll()
+    assert str(info.value) == (
+        "cannot route 10.10.20.0/24 into the tunnel: this machine already has a route to "
+        "10.10.20.2/32 on eth0 in table 100, which could send traffic for 10.10.20.0/24 around "
+        f"the VPN, unencrypted. {STOPPED}"
+    )
+
+
+@pytest.mark.parametrize(
+    "route",
+    [
+        in_table(
+            "100", {"dst": "192.0.2.0/24", "gateway": "198.51.100.1", "dev": "eth0", "flags": []}
+        ),
+        in_table("100", {"dst": "10.0.0.0/8", "dev": "eth0", "flags": []}),  # wider: ours wins
+        in_table(
+            "100", {"dst": "10.10.20.64/26", "dev": "tun0", "flags": []}
+        ),  # leads only to tun0
+        in_table("101", {"type": "blackhole", "dst": "10.10.21.0/24", "flags": []}),  # next network
+        {"type": "local", "dst": "198.51.100.77", "dev": "eth0", "table": "local", "flags": []},
+    ],
+    ids=[
+        "unrelated /24 in table 100",
+        "wider /8",
+        "a part, on tun0",
+        "blackhole elsewhere",
+        "local",
+    ],
+)
+def test_a_route_of_another_table_that_leaves_our_networks_alone_is_no_problem(
+    monkeypatch: pytest.MonkeyPatch, route: Route
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    fake.appears(route)
+    check_now()  # does not raise
+
+
+def test_a_default_route_in_a_table_that_only_a_rule_reaches_is_the_known_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Written down so that the limit of the module docstring cannot change unnoticed: a wide route
+    # in table 100 is no conflict. With a rule of the start that sends traffic there, the traffic
+    # leaves, and the client does not follow rules. This is the WARNING of the start.
+    fake = tunnel_is_up(monkeypatch)
+    fake.appears(in_table("100", {"dst": "default", "gateway": "198.51.100.1", "dev": "eth0"}))
+    check_now()  # does not raise
+
+
+def test_the_kernels_own_entries_for_the_device_are_ours_and_a_second_address_is_not(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    fake.device_up("tun0", IPv4Interface("10.10.20.9/32"))  # tun0 got another address in the LAN
+    check_now()  # its local entry leads to tun0: ours
+    fake.table.append(
+        {"type": "local", "dst": "10.10.20.7", "dev": "dummy0", "table": "local", "flags": []}
+    )
+    with pytest.raises(RouteError, match=r"route to 10.10.20.7/32 on dummy0 in table local"):
+        check_now()
+
+
+# ---- 9. policy rules -------------------------------------------------------------------------
+#
+# The shapes are those of `ip -j -4 rule show`, copied from real output: only the selectors that
+# the rule has are printed, and "from all" is always there.
+
+
+def rule(priority: int, table: str = "100", **selectors: Any) -> Rule:
+    """A rule in the order in which `ip` prints it: the priority, "from all", the selectors, and
+    last what the rule does. The message follows this order."""
+    return {"priority": priority, "src": "all", **selectors, "table": table}
+
+
+TO_TABLE_100 = rule(100)
+ICMP_RULE = rule(100, ipproto="icmp")
+OTHER_RULE: Rule = {"priority": 200, "src": "10.1.1.0", "srclen": 24, "table": "101"}
+PROHIBIT_LAN: Rule = {
+    "priority": 105,
+    "not": None,  # `ip` prints a flag as null
+    "src": "all",
+    "dst": "10.10.20.0",
+    "dstlen": 24,
+    "action": "prohibit",
+}
+
+# (the rule, what the message says about it): the rules that the review used, and what else a
+# rule can select by. None of them can be told from `route get` for the first host of the LAN.
+REDIRECTING_RULES = [
+    pytest.param(ICMP_RULE, "pref 100 ipproto icmp lookup 100", id="protocol"),
+    pytest.param(
+        rule(100, dst="10.10.20.2", dstlen=31),
+        "pref 100 to 10.10.20.2/31 lookup 100",
+        id="range without the first host",
+    ),
+    pytest.param(
+        rule(100, fwmark="0x5", fwmask="0xff"),
+        "pref 100 fwmark 0x5 fwmask 0xff lookup 100",
+        id="mark",
+    ),
+    pytest.param(
+        rule(100, uid_start=1000, uid_end=1010),
+        "pref 100 uid_start 1000 uid_end 1010 lookup 100",
+        id="users",
+    ),
+    pytest.param(
+        rule(100, ipproto="tcp", dport=443),
+        "pref 100 ipproto tcp dport 443 lookup 100",
+        id="port",
+    ),
+    pytest.param(
+        rule(100, tos="0x10", iif="eth1", sport_start=1000, sport_end=2000),
+        "pref 100 tos 0x10 iif eth1 sport_start 1000 sport_end 2000 lookup 100",
+        id="source ports, interface and tos",
+    ),
+    pytest.param(PROHIBIT_LAN, "pref 105 not to 10.10.20.0/24 prohibit", id="not, and an action"),
+    pytest.param(OTHER_RULE, "pref 200 from 10.1.1.0/24 lookup 101", id="source network"),
+    pytest.param(
+        rule(100, somethingnew="x"),
+        "pref 100 somethingnew x lookup 100",
+        id="a field that this program does not know",
+    ),
+]
+
+
+def with_rules(fake: FakeIp, *rules: Rule) -> FakeIp:
+    for rule in rules:
+        fake.rule_appears(rule)
+    return fake
+
+
+@pytest.mark.parametrize(("rule", "named"), REDIRECTING_RULES)
+def test_a_rule_that_is_added_is_found_by_the_rules_and_not_by_the_other_two_halves(
+    monkeypatch: pytest.MonkeyPatch, rule: Rule, named: str
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    fake.rule_appears(rule)
+    # What the review showed: the table is as it was, and the kernel's answer for the first
+    # host of the LAN and for the server is still tun0. Nothing but the rules shows this rule.
+    routes.verify_routes("tun0", SERVER, [LAN])
+    routes.refuse_conflicts([TUNNEL, LAN], ours="tun0")
+    with pytest.raises(RouteError) as info:
+        check_now()
+    assert str(info.value) == (
+        f"a policy rule was added: {named}, which could send traffic around the VPN, unencrypted"
+    )
+
+
+def test_a_rule_that_is_removed_is_found_and_named(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    fake.rule_disappears(DEFAULT_RULES[1])
+    with pytest.raises(RouteError) as info:
+        check_now()
+    assert str(info.value) == (
+        "a policy rule was removed: pref 32766 lookup main, "
+        "which could send traffic around the VPN, unencrypted"
+    )
+
+
+def test_a_rule_that_is_changed_is_found_as_the_old_one_removed_and_the_new_one_added(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = with_rules(tunnel_is_up(monkeypatch), ICMP_RULE)
+    at_start = list(fake.rules)
+    fake.rule_disappears(ICMP_RULE)  # `ip rule del`, and `ip rule add` for the same priority
+    fake.rule_appears({**ICMP_RULE, "table": "101"})
+    with pytest.raises(RouteError) as info:
+        check_now(at_start)
+    assert str(info.value) == (
+        "a policy rule was removed: pref 100 ipproto icmp lookup 100; "
+        "a policy rule was added: pref 100 ipproto icmp lookup 101, "
+        "which could send traffic around the VPN, unencrypted"
+    )
+
+
+def test_rules_of_the_same_priority_in_another_order_are_found(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    # Of two rules of one priority the one that was added first is looked at first. `del` and `add`
+    # of that one makes the same rules in another order.
+    first, second = ICMP_RULE, {**ICMP_RULE, "ipproto": "tcp"}
+    fake = with_rules(tunnel_is_up(monkeypatch), first, second)
+    at_start = list(fake.rules)
+    fake.rule_disappears(first)
+    fake.rule_appears(first)
+    assert fake.rules != at_start  # another order ...
+    assert sorted(map(str, fake.rules)) == sorted(map(str, at_start))  # ... of the same rules
+    with pytest.raises(RouteError) as info:
+        check_now(at_start)
+    assert str(info.value) == (
+        "the order of the policy rules changed, which could send traffic around the VPN, "
+        "unencrypted"
+    )
+
+
+def test_a_flood_of_rules_is_named_with_three_and_counted(monkeypatch: pytest.MonkeyPatch) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    for number in range(10):
+        fake.rule_appears({**TO_TABLE_100, "priority": 100 + number})
+    with pytest.raises(RouteError) as info:
+        check_now()
+    assert str(info.value) == (
+        "a policy rule was added: pref 100 lookup 100; pref 101 lookup 100; "
+        "pref 102 lookup 100 (and 7 more), which could send traffic around the VPN, unencrypted"
+    )
+
+
+def test_the_rules_that_exist_at_the_start_are_trusted_and_the_same_rules_are_no_problem(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = with_rules(tunnel_is_up(monkeypatch), ICMP_RULE, OTHER_RULE)
+    check_now(list(fake.rules))  # a rule that was there at the start is not a difference
+    with pytest.raises(RouteError, match="a policy rule was added"):
+        check_now()  # the control: against the standard rules the same table is a difference
+
+
+def test_the_rules_are_only_read_and_the_check_asks_for_them_first(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = with_rules(tunnel_is_up(monkeypatch), ICMP_RULE)
+    fake.table.append(HOST_ROUTE)  # a route and a rule are both wrong: the rule is named
+    with pytest.raises(RouteError, match="a policy rule was added"):
+        check_now()
+    assert [argv[1:] for argv, _ in fake.calls] == [["-j", "-4", "rule", "show"]]
+
+
+# the watch and the rules
+
+STANDARD_ONLY = "this machine has policy rules besides local, main and default"
+
+
+def warnings_of(caplog: pytest.LogCaptureFixture) -> list[str]:
+    return [r.getMessage() for r in caplog.records if r.levelname == "WARNING"]
+
+
+def test_the_rules_are_read_when_the_watch_is_opened_and_by_no_other_command(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    watches()
+    assert [argv for argv, _ in fake.calls] == [[IP, "-j", "-4", "rule", "show"]]
+    assert fake.netlink is not None and not fake.netlink.readable()
+
+
+def test_a_rule_that_appears_while_the_vpn_runs_ends_it_with_the_rule_and_the_consequence(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    watch = started(fake, watches)
+    fake.rule_appears(ICMP_RULE)  # `ip rule add pref 100 ipproto icmp lookup 100`
+    with pytest.raises(RouteError) as info:
+        watch.poll()
+    assert str(info.value) == (
+        "a policy rule was added: pref 100 ipproto icmp lookup 100, which could send traffic "
+        f"around the VPN, unencrypted. {STOPPED}"
+    )
+
+
+def test_a_rule_that_is_added_after_the_watch_was_opened_is_found_at_the_start_not_trusted(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    # The login takes seconds between the opening and start(). A rule that comes in that time
+    # was not there when the client started, so it is a difference and not part of the start.
+    fake = tunnel_is_up(monkeypatch)
+    watch = watches()
+    fake.rule_appears(ICMP_RULE)
+    with pytest.raises(RouteError) as info:
+        watch.start("tun0", SERVER, TUNNEL, [LAN])
+    assert str(info.value).startswith("a policy rule was added: pref 100 ipproto icmp lookup 100")
+    assert "stopped" not in str(info.value)  # the VPN never ran
+
+
+def test_a_rule_that_is_there_when_the_watch_is_opened_is_trusted_for_the_whole_run(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = with_rules(tunnel_is_up(monkeypatch), ICMP_RULE)
+    watch = started(fake, watches)
+    for _ in range(3):  # any number of changes of other things: routes, links
+        fake.appears(in_table("100", {"dst": "192.0.2.0/24", "dev": "eth0", "flags": []}))
+        watch.poll()
+        fake.disappears("192.0.2.0/24")
+        watch.poll()
+    assert fake.calls and check_commands(fake).count("rules") == 6
+
+
+def test_a_rule_that_changes_after_the_start_ends_the_vpn_also_when_it_was_there_at_the_start(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = with_rules(tunnel_is_up(monkeypatch), ICMP_RULE)
+    watch = started(fake, watches)
+    fake.rule_disappears(ICMP_RULE)
+    with pytest.raises(RouteError, match="a policy rule was removed: pref 100 ipproto icmp"):
+        watch.poll()
+
+
+def test_the_start_names_the_rules_besides_the_standard_ones_in_one_warning(
+    monkeypatch: pytest.MonkeyPatch,
+    watches: Callable[[], routes.RouteWatch],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level("INFO", logger="busvpn")
+    fake = with_rules(tunnel_is_up(monkeypatch), ICMP_RULE, OTHER_RULE)
+    caplog.clear()
+    watch = started(fake, watches)
+    fake.reported()
+    watch.poll()
+    fake.reported()
+    watch.poll()
+    assert warnings_of(caplog) == [
+        f"{STANDARD_ONLY}: pref 100 ipproto icmp lookup 100; pref 200 from 10.1.1.0/24 lookup 101. "
+        "The client ends when the rules change, but it does not check where the traffic that "
+        "they select goes"
+    ]
+
+
+def test_the_warning_at_the_start_names_every_rule_because_those_are_the_ones_not_checked(
+    monkeypatch: pytest.MonkeyPatch,
+    watches: Callable[[], routes.RouteWatch],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level("INFO", logger="busvpn")
+    fake = tunnel_is_up(monkeypatch)
+    for number in range(6):
+        fake.rule_appears(rule(100 + number))
+    caplog.clear()
+    started(fake, watches)
+    named = warnings_of(caplog)[0].split(": ", 1)[1].split(". The client")[0]
+    assert named.split("; ") == [f"pref {100 + number} lookup 100" for number in range(6)]
+
+
+def test_a_refused_start_still_names_the_rules_that_exist(
+    monkeypatch: pytest.MonkeyPatch,
+    watches: Callable[[], routes.RouteWatch],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # The rule of the start that redirects the first host: the check refuses the start, and the
+    # log has said before that this machine has a rule, which is what the user looks for.
+    caplog.set_level("INFO", logger="busvpn")
+    fake = with_rules(tunnel_is_up(monkeypatch), rule(100, dst="10.10.20.0", dstlen=24))
+    fake.policy = {"10.10.20.1": "eth0"}  # what that rule does to `route get`
+    watch = watches()
+    caplog.clear()
+    with pytest.raises(RouteError, match="packets for 10.10.20.1 through eth0"):
+        watch.start("tun0", SERVER, TUNNEL, [LAN])
+    assert [(r.levelname, r.getMessage()) for r in caplog.records] == [
+        (
+            "WARNING",
+            f"{STANDARD_ONLY}: pref 100 to 10.10.20.0/24 lookup 100. The client ends when the "
+            "rules change, but it does not check where the traffic that they select goes",
+        )
+    ]  # and no "watching": the start did not succeed
+
+
+def test_the_start_has_no_warning_when_there_are_only_the_standard_rules(
+    monkeypatch: pytest.MonkeyPatch,
+    watches: Callable[[], routes.RouteWatch],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level("INFO", logger="busvpn")
+    fake = tunnel_is_up(monkeypatch)
+    caplog.clear()
+    started(fake, watches)
+    assert [r.levelname for r in caplog.records] == ["INFO"]  # "watching the routes", and no more
+
+
+def test_the_warning_names_a_standard_rule_that_was_changed_before_the_start(
+    monkeypatch: pytest.MonkeyPatch,
+    watches: Callable[[], routes.RouteWatch],
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    caplog.set_level("INFO", logger="busvpn")
+    fake = tunnel_is_up(monkeypatch)
+    fake.rules[1] = {"priority": 100, "src": "all", "table": "main"}  # `main` is looked at early
+    caplog.clear()
+    started(fake, watches)
+    assert warnings_of(caplog)[0].startswith(f"{STANDARD_ONLY}: pref 100 lookup main. ")
+
+
+def test_ip_that_cannot_list_the_rules_ends_the_opening_and_leaves_no_socket(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    fake.broken = {"rule show": done([IP], stderr="boom\n", code=1)}
+    with pytest.raises(RouteError, match="rule show' failed: boom"):
+        routes.RouteWatch()
+    assert fake.netlink is not None and fake.netlink.closed
+
+
+@pytest.mark.parametrize(
+    ("trouble", "sentence"),
+    [
+        (subprocess.TimeoutExpired([IP], routes.TIMEOUT), "rule show' did not finish within 5 s"),
+        (done([IP], stderr="boom\n", code=1), "rule show' failed: boom"),
+        (done([IP], "{}"), "did not print the JSON that we expect"),
+    ],
+    ids=["hangs", "fails", "not a list"],
+)
+def test_an_ip_that_cannot_list_the_rules_at_a_check_ends_the_vpn_too(
+    monkeypatch: pytest.MonkeyPatch,
+    watches: Callable[[], routes.RouteWatch],
+    trouble: BaseException | subprocess.CompletedProcess[str],
+    sentence: str,
+) -> None:
+    fake = tunnel_is_up(monkeypatch)
+    watch = started(fake, watches)
+    fake.broken = {"rule show": trouble}
+    fake.reported()
+    with pytest.raises(RouteError) as info:
+        watch.poll()
+    assert sentence in str(info.value) and str(info.value).endswith(STOPPED)
+
+
+def test_a_rule_check_is_one_command_and_nothing_else_is_changed(
+    monkeypatch: pytest.MonkeyPatch, watches: Callable[[], routes.RouteWatch]
+) -> None:
+    fake = with_rules(tunnel_is_up(monkeypatch), ICMP_RULE)
+    watch = started(fake, watches)
+    fake.reported()
+    watch.poll()
+    words = {word for argv, _ in fake.calls for word in argv}
+    assert words.isdisjoint({"add", "del", "delete", "replace", "change", "flush", "append"})
+    assert [argv[3:] for argv, _ in fake.calls if "rule" in argv] == [["rule", "show"]]

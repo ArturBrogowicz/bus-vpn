@@ -7,10 +7,15 @@ logic with a fake kernel. What the lab adds: the kernel really reports each of t
 the netlink socket, the real `ip` answers the check, the device and the routes of the client are
 really gone afterwards, and the server really ends the session.
 
-The routes are injected in vl-client with `ip`, as a malicious DHCP server or a careless
-administrator would. The injection that every case here uses to end the client was seen to be
-harmful by the client's own check: it names the route, and so the sentence is the proof that the
-client ended for this reason and not for another.
+The routes and rules are injected in vl-client with `ip`, as a malicious DHCP server, a careless
+administrator, NetworkManager or Docker would. The injection that every case here uses to end the
+client was seen to be harmful by the client's own check: it names the route or the rule, and so the
+sentence is the proof that the client ended for this reason and not for another.
+
+T18 (F11): `ip route get` for one address does not show a policy rule that selects by protocol or
+by a range that leaves out the first host. The client therefore compares the rules with those of
+its start, and reads the routes of every table. Where that leaves a limit (a rule that is there
+at the start is trusted) the last test shows the plaintext on eth0, as the review saw it.
 """
 
 import re
@@ -21,8 +26,11 @@ from dataclasses import dataclass
 import pytest
 
 from .harness import (
+    CLIENT_WAN,
     CUT_WAN,
+    LAN_GATEWAY,
     LAN_HOST,
+    PAGE_MARKER,
     PORT,
     SERVER_WAN,
     SESSION_ENDED,
@@ -31,7 +39,8 @@ from .harness import (
     Program,
     wait_until,
 )
-from .test_access import device_for
+from .test_access import URL, device_for
+from .wire import echo_requests, marker_frames
 
 CLIENT_GATEWAY = "198.51.100.1"
 EXIT_OTHER_FAILURE = 1  # busvpn client: the machine's routing, not the server and not the network
@@ -39,6 +48,8 @@ EXIT_OTHER_FAILURE = 1  # busvpn client: the machine's routing, not the server a
 # command and the exit take about 0.1 s in the lab. A timer of 5 s or the dead peer detection of
 # 15 s must fail this, a slow machine must not.
 AT_ONCE = 3.0
+# What a message about a rule says after the rule (routes.refuse_rule_changes).
+AROUND_THE_VPN = r", which could send traffic around the VPN, unencrypted"
 # What every one of these ends says at the end (routes.RouteWatch.poll).
 STOPPED = (
     r"The VPN has stopped: traffic for 10\.10\.10\.0/24, 10\.10\.20\.0/24 is not protected now$"
@@ -51,12 +62,19 @@ WOULD_LEAVE = r"the kernel would send packets for {address} through eth0, not th
 @dataclass(frozen=True)
 class Redirect:
     """One way to send private traffic elsewhere: what to run in vl-client, what undoes it, and
-    what the sentence of the client says."""
+    what the sentence of the client says. `prepare` is run before the client starts: a rule that
+    is there at the start is trusted, and a change of it is what the case injects."""
 
     inject: tuple[tuple[str, ...], ...]  # `ip` arguments, one command each
     undo: tuple[tuple[str, ...], ...]
     sentence: str
+    prepare: tuple[tuple[str, ...], ...] = ()
 
+
+# A default route through eth0 in table 100: where a rule sends traffic to leave unencrypted.
+VIA_TABLE_100 = (("route", "add", "default", "via", CLIENT_GATEWAY, "table", "100"),)
+UNDO_TABLE_100 = (("route", "del", "default", "table", "100"),)
+UNDO_TABLE_100_RULE = (("rule", "del", "pref", "100"),)
 
 REDIRECTS = {
     "host-route": Redirect(
@@ -81,19 +99,47 @@ REDIRECTS = {
         sentence=r"cannot route 10\.10\.10\.0/24 into the tunnel: this machine already has a route "
         r"to 10\.10\.10\.0/25 on eth0",
     ),
-    # The route in table 100 changes nothing by itself (and must not end the client); the rule
-    # that sends the LAN to that table is what overrides ours.
+    # T18. A default route in table 100 changes nothing by itself and must not end the client (it
+    # is wider than ours); the rule that sends the LAN to that table is what overrides ours.
+    # `route get` for the first host would show this one, the rules below it would not.
     "policy-rule-to-another-table": Redirect(
         inject=(
-            ("route", "add", "10.10.20.0/24", "via", CLIENT_GATEWAY, "table", "100"),
+            *VIA_TABLE_100,
             ("rule", "add", "to", "10.10.20.0/24", "lookup", "100", "priority", "100"),
         ),
-        undo=(
-            ("rule", "del", "to", "10.10.20.0/24", "lookup", "100", "priority", "100"),
-            ("route", "del", "10.10.20.0/24", "table", "100"),
+        undo=(*UNDO_TABLE_100_RULE, *UNDO_TABLE_100),
+        sentence=r"a policy rule was added: pref 100 to 10\.10\.20\.0/24 lookup 100"
+        + AROUND_THE_VPN,
+    ),
+    # The two rules of the review of M4: the answer of `route get` for the first host of the LAN is
+    # still tun0, and traffic leaves on eth0 (see the last test).
+    "rule-for-two-hosts-of-the-lan": Redirect(
+        inject=(
+            *VIA_TABLE_100,
+            ("rule", "add", "pref", "100", "to", "10.10.20.2/31", "lookup", "100"),
         ),
-        sentence=WOULD_LEAVE.format(address=r"10\.10\.20\.1")
-        + r"a policy rule or another VPN overrides our route",
+        undo=(*UNDO_TABLE_100_RULE, *UNDO_TABLE_100),
+        sentence=r"a policy rule was added: pref 100 to 10\.10\.20\.2/31 lookup 100"
+        + AROUND_THE_VPN,
+    ),
+    "rule-for-icmp": Redirect(
+        inject=(*VIA_TABLE_100, ("rule", "add", "pref", "100", "ipproto", "icmp", "lookup", "100")),
+        undo=(*UNDO_TABLE_100_RULE, *UNDO_TABLE_100),
+        sentence=r"a policy rule was added: pref 100 ipproto icmp lookup 100" + AROUND_THE_VPN,
+    ),
+    # A rule that was there at the start is trusted. That it goes away is a difference as well.
+    "rule-removed": Redirect(
+        prepare=(("rule", "add", "pref", "100", "ipproto", "icmp", "lookup", "100"),),
+        inject=(("rule", "del", "pref", "100"),),
+        undo=(),
+        sentence=r"a policy rule was removed: pref 100 ipproto icmp lookup 100" + AROUND_THE_VPN,
+    ),
+    # A route to one host of the LAN is found in any table, not only in the main one.
+    "one-host-in-another-table": Redirect(
+        inject=(("route", "add", f"{LAN_HOST}/32", "via", CLIENT_GATEWAY, "table", "100"),),
+        undo=(("route", "del", f"{LAN_HOST}/32", "table", "100"),),
+        sentence=r"cannot route 10\.10\.20\.0/24 into the tunnel: this machine already has a route "
+        r"to 10\.10\.20\.2/32 on eth0 in table 100",
     ),
     # Nothing to undo in the two cases below: with the client the device and its routes are gone.
     "our-route-deleted": Redirect(
@@ -106,12 +152,13 @@ REDIRECTS = {
         undo=(),
         sentence=WOULD_LEAVE.format(address=r"10\.10\.10\.1") + r".*or our route is gone",
     ),
-    # Fail closed: a check that cannot be made is not "no problem".
-    "rule-that-makes-the-check-fail": Redirect(
+    # Rules are compared before the kernel is asked, so a rule that makes the question fail is
+    # named as the rule that was added. The question that fails (fail closed) is the start case
+    # "prohibit-rule" of test_route_conflicts.py.
+    "prohibit-rule": Redirect(
         inject=(("rule", "add", "to", "10.10.20.0/24", "prohibit", "priority", "100"),),
         undo=(("rule", "del", "to", "10.10.20.0/24", "priority", "100"),),
-        sentence=r"'/usr/sbin/ip -j -4 route get 10\.10\.20\.1' failed: RTNETLINK answers: "
-        r"Permission denied",
+        sentence=r"a policy rule was added: pref 100 to 10\.10\.20\.0/24 prohibit" + AROUND_THE_VPN,
     ),
 }
 
@@ -139,11 +186,16 @@ def test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind(
     server = lab.server()
     lab.gateway()
     before = lab.routing("client")
+    run_ip(lab, redirect.prepare)
     client = lab.client()
     # The guard against false success: it is the injection that ends a client that works.
     assert device_for(lab, LAN_HOST) == "tun0"
     assert lab.ping("client", LAN_HOST, count=2).received == 2
     assert lab.routing("client") != before
+    if redirect.prepare:  # the rule of the start is named, once, as one that is not checked
+        assert (
+            client.log.count("this machine has policy rules besides local, main and default") == 1
+        )
 
     run_ip(lab, redirect.inject)
 
@@ -264,16 +316,27 @@ HARMLESS = {
     # Wider than both networks, so ours is more specific and the kernel prefers it: no leak.
     "a wider route, 0.0.0.0/1": (("route", "add", "0.0.0.0/1", "via", CLIENT_GATEWAY),),
     "a new address on eth0": (("addr", "add", "198.51.100.77/24", "dev", "eth0"),),
+    # T18: a route in another table leads nowhere until a rule points to the table, and it is not
+    # to one of our networks. The same route to one of them is "one-host-in-another-table".
+    "an unrelated route in table 100": (
+        ("route", "add", "192.0.2.0/24", "via", CLIENT_GATEWAY, "table", "100"),
+    ),
+    # The programs are IPv4 only (D29): the watch listens to the rules of IPv4, and a rule of IPv6
+    # decides nothing about the packets that the tunnel carries.
+    "an IPv6 rule": (("-6", "rule", "add", "pref", "100", "ipproto", "icmp", "lookup", "100"),),
 }
 
 
+@pytest.mark.parametrize("control", ["host-route", "rule-for-icmp"])
 def test_changes_that_leave_the_private_networks_in_the_tunnel_do_not_end_the_client(
-    lab: Lab,
+    lab: Lab, control: str
 ) -> None:
-    """R7, D33. An unrelated network, a wider route and a new address on eth0 end nothing: the
-    client runs on and the pings through the tunnel still work, after each of them. The control
-    at the end proves that the client was watching all along (a client that has stopped looking
-    passes everything above): a route to the LAN host through eth0 then ends it."""
+    """R7, D33. An unrelated network, a wider route, a new address on eth0, an unrelated route in
+    table 100 and a rule of IPv6 end nothing: the client runs on and the pings through the tunnel
+    still work, after each of them. The control at the end proves that the client was watching all
+    along (a client that has stopped looking passes everything above), for the routes and for the
+    rules: a route to the LAN host through eth0, and an IPv4 rule that sends ICMP to a table, end
+    it, each in a run of its own."""
     server = lab.server()
     lab.gateway()
     client = lab.client()
@@ -291,7 +354,71 @@ def test_changes_that_leave_the_private_networks_in_the_tunnel_do_not_end_the_cl
     assert server.alive and not re.search(SESSION_ENDED, server.log)
 
     # The control: the same client, the same watch, now a change that matters.
-    redirect = REDIRECTS["host-route"]
+    redirect = REDIRECTS[control]
     run_ip(lab, redirect.inject)
     assert client.wait_exit(timeout=AT_ONCE) == EXIT_OTHER_FAILURE, client.failure_text("exit code")
     assert re.search(redirect.sentence, sentence_of(client)), sentence_of(client)
+
+
+# ---- the limit: a rule that is there at the start is trusted -----------------------------------
+
+
+def leaves_unencrypted(lab: Lab, name: str) -> None:
+    """The traffic that the rule `name` selects, and the traffic that it does not select. Both go
+    to the LAN; the first one must leave on eth0, the second one must come through the tunnel."""
+    if name == "rule-for-two-hosts-of-the-lan":
+        # 10.10.20.2/31 is .2 and .3. The server's own address in the LAN, .1, is not in it.
+        assert lab.ping("client", LAN_HOST, count=3, wait=0.5).received == 0
+        assert lab.ping("client", LAN_GATEWAY, count=3).received == 3
+    else:
+        # Every ICMP packet leaves, so the page (TCP) is the traffic that the rule does not select.
+        assert lab.ping("client", LAN_HOST, count=3, wait=0.5).received == 0
+        assert PAGE_MARKER in lab.fetch("client", URL).stdout
+
+
+@pytest.mark.parametrize("name", ["rule-for-two-hosts-of-the-lan", "rule-for-icmp"])
+def test_a_rule_that_is_there_at_the_start_is_trusted_and_its_traffic_leaves_the_known_limit(
+    lab: Lab, name: str
+) -> None:
+    """R7, D33, F11. The two rules of the review, here at the start of the client instead of added
+    while it runs: the question to the kernel for the first host of the LAN still says tun0, the
+    client starts and names the rules in a WARNING, and the packets that the rule selects leave on
+    eth0 in plaintext (3 echo requests to the LAN host, seen on the line of the client), while the
+    ones that it does not select are inside the tunnel (the control: no echo request to the
+    server's LAN address, no page on the line). The same rules, added later, end the client in the
+    test above. The watch is still alive: one more rule ends the client."""
+    redirect = REDIRECTS[name]
+    server = lab.server()
+    lab.gateway()
+    lab.web_server()
+    before = lab.routing("client")
+    run_ip(lab, redirect.inject)  # before the client: this is the rule of its start
+    line = lab.capture("client", "eth0")
+    client = lab.client()
+    assert device_for(lab, LAN_GATEWAY) == "tun0"  # what the check at the start asks about
+    assert "pref 100" in client.log and "this machine has policy rules besides" in client.log
+    # What `ip route get` says for the LAN host: it shows the first rule (the address is in it) and
+    # not the second one (it does not ask for a protocol), which is why the rules are compared.
+    assert device_for(lab, LAN_HOST) == (
+        "eth0" if name == "rule-for-two-hosts-of-the-lan" else "tun0"
+    )
+
+    leaves_unencrypted(lab, name)
+    pcap = line.stop()
+    assert echo_requests(pcap, CLIENT_WAN, LAN_HOST) == 3, "the rule does not send them out"
+    assert echo_requests(pcap, CLIENT_WAN, LAN_GATEWAY) == 0
+    assert marker_frames(pcap, PAGE_MARKER) == 0
+    assert client.alive
+
+    # Not blind: a rule that is new ends it.
+    run_ip(lab, (("rule", "add", "pref", "200", "ipproto", "udp", "lookup", "100"),))
+    assert client.wait_exit(timeout=AT_ONCE) == EXIT_OTHER_FAILURE, client.failure_text("exit code")
+    message = sentence_of(client)
+    assert re.search(r"a policy rule was added: pref 200 ipproto udp lookup 100", message), message
+    assert server.alive
+
+    run_ip(lab, (("rule", "del", "pref", "200"), *redirect.undo))
+    after = lab.wait_for_routing("client", before)
+    assert after == before, (
+        f"left behind (+) or removed (-):\n{lab.describe_changes(before, after)}"
+    )

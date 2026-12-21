@@ -8,7 +8,9 @@
 #   server-net.sh status  on or off, ip_forward, the rules with their counters
 #
 # up and down can be repeated, also down without up; they end with exit code 0. Exceptions: `up`
-# refuses with 69 on a machine that has no lan0, 77 is "not root", 64 is wrong usage.
+# refuses with 69 on a machine that has no lan0, and with 78 on a machine where another nftables
+# table uses connection tracking or NAT (see "Connection tracking"); both before anything is
+# changed. 77 is "not root", 64 is wrong usage.
 # Nothing is saved over a reboot: after one the machine is as it was before `up`.
 #
 # - The only thing created is the nftables table `ip busvpn`; nothing else is touched or flushed.
@@ -19,7 +21,18 @@
 #   that forwarded before `up` stops doing that while `up` is active; `down` writes its old value
 #   back, so it forwards again, without our rules, exactly as it did.
 # - Traffic to the server itself: from tun0 only ping and replies to its own connections. The
-#   tunnel address answers nowhere else. All other input is not touched, SSH included.
+#   tunnel address answers nowhere else. All other input is not filtered, SSH included.
+# - Connection tracking (conntrack, T18 F14): the rules need it for the tunnel only, but a single
+#   `ct state` rule makes the kernel track all IPv4 traffic of the machine. A flood against the VPN
+#   port, or any other port, then fills its table (65536 places, each held up to 120 s), and a full
+#   table drops new connections to the machine, SSH included. So the chains notrack_in and
+#   notrack_out take everything but the tunnel (tun0, and the replies from lan0 to the client) out
+#   of tracking, before conntrack sees it.
+# - The price: another firewall that says `ct state established` does not recognise untracked
+#   packets and would cut them, SSH included. `up` therefore refuses with 78, before it changes
+#   anything, while any other table has `ct`, NAT or a flowtable in it. Load such a firewall only
+#   after `down`; `status` warns when one appears while we are up. Rules of iptables-legacy are
+#   invisible to nft and not checked.
 # - Order: rules first, then forwarding on; forwarding off, then rules removed. Whenever the
 #   script stops, forwarding is not on without the rules (unless it was on before the first `up`).
 # - The old value of ip_forward is kept in the comment of the table: the sysctl and the table
@@ -38,7 +51,19 @@ TUN_ADDR=10.10.10.1
 LAN_NET=10.10.20.0/24
 FWD=/proc/sys/net/ipv4/ip_forward   # the view of the current network namespace
 
+# What in another table depends on connection tracking: ct expressions, NAT, flow offload.
+CT_USERS='(^|[[:space:]])(ct [a-z]|masquerade|snat|dnat|redirect|tproxy|flowtable|flow add)|type nat'
+
 has_table() { nft list table ip "$TABLE" >/dev/null 2>&1; }
+foreign_conntrack() {  # "family name" of the first other table that depends on tracking, or nothing
+  local tables family name rules
+  tables=$(nft list tables)
+  while read -r _ family name; do
+    [[ $family == ip && $name == "$TABLE" ]] && continue
+    rules=$(nft list table "$family" "$name" 2>/dev/null || true)
+    if grep -Eq "$CT_USERS" <<<"$rules"; then echo "$family $name"; return; fi
+  done <<<"$tables"
+}
 saved() {  # the old ip_forward from the table comment, empty if there is none
   nft list table ip "$TABLE" 2>/dev/null \
     | sed -n 's/.*comment "ip_forward was \([01]\) before up".*/\1/p' || true
@@ -48,6 +73,11 @@ up() {
   # A machine without the LAN is not the VPN server. Refusing here means that a run by mistake,
   # on the wrong machine or before the LAN exists, changes nothing, forwarding included.
   ip link show dev "$LAN" >/dev/null 2>&1 || { echo "no interface $LAN here, nothing changed" >&2; exit 69; }
+  local other; other=$(foreign_conntrack)
+  if [[ -n $other ]]; then
+    echo "table $other uses connection tracking; the notrack chains of $TABLE would cut its traffic, nothing changed" >&2
+    exit 78
+  fi
   local was; was=$(saved)
   [[ -n $was ]] || was=$(<"$FWD")   # a second `up` keeps the value of the first one
   # One transaction: either the whole table is in place or the old state stays. Add then delete
@@ -57,6 +87,18 @@ add table ip $TABLE
 delete table ip $TABLE
 table ip $TABLE {
 	comment "ip_forward was $was before up"
+	# Before conntrack (priority -200): only tunnel traffic is tracked, see the header.
+	chain notrack_in {
+		type filter hook prerouting priority raw; policy accept;
+		iifname "$TUN" accept comment "tracked: from the tunnel"
+		iifname "$LAN" ip daddr $TUN_NET accept comment "tracked: replies of the LAN to the client"
+		notrack comment "not tracked: everything else"
+	}
+	chain notrack_out {
+		type filter hook output priority raw; policy accept;
+		oifname "$TUN" accept comment "tracked: the server's own connections through the tunnel"
+		notrack comment "not tracked: everything else"
+	}
 	chain forward {
 		type filter hook forward priority filter; policy accept;
 		iifname "$TUN" oifname "$LAN" ip saddr $TUN_NET ip daddr $LAN_NET counter accept comment "client to LAN"
@@ -91,7 +133,11 @@ status() {
     if [[ $fwd == 1 ]]; then echo "note: ip_forward is 1 and no rules of ours filter it"; fi
   fi
   echo "ip_forward = $fwd"
-  if has_table; then nft list table ip "$TABLE"; fi
+  if has_table; then
+    local other; other=$(foreign_conntrack)
+    if [[ -n $other ]]; then echo "WARNING: table $other uses connection tracking, which $TABLE takes away from its traffic; run down"; fi
+    nft list table ip "$TABLE"
+  fi
 }
 
 [[ $EUID -eq 0 ]] || { echo "run as root" >&2; exit 77; }

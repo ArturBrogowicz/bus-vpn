@@ -273,3 +273,24 @@ Raw material for Presentation II. One entry per problem that took real effort: s
 - **Cause:** Each failing example waited the full 5 s limit for an end that the broken program never produced, and hypothesis tried about 40 examples while shrinking the failure.
 - **Solution:** Every hostile stream ends with one known good packet. If it reaches the device, the program went past the point where it had to stop, and the example fails at once. Red runs now take 4 to 17 s.
 - **Lesson:** Detect "went too far" by something the program does, not by waiting for a timeout.
+
+## 2026-12-21: An error message that nobody had ever seen (T18a)
+
+- **Symptom:** While fixing F12, we found that the existing handler for a key or certificate that vanishes during loading would have printed "cannot read None".
+- **Cause:** OpenSSL's loaders raise `OSError` without a file name. No test had ever reached that path, because the earlier tests removed the file before the check, not between the check and the load.
+- **Solution:** The message names both files. A test helper wraps the real loader and breaks the file (delete, `chmod 0`, replace with a directory) just before OpenSSL opens it, so the path is now exercised for the CA, the CRL, the certificate and the key.
+- **Lesson:** An error path that no test reaches has never run. Inject the fault at the exact moment it matters.
+
+## 2026-12-21: One stateful rule tracks the whole machine (T18b, F14)
+
+- **Symptom:** The security review found that after `server-net.sh up` every connection to the server, also to ports that have nothing to do with the VPN, appeared in the kernel's connection tracking table. Before `up` there were none.
+- **Cause:** Our firewall uses `ct state established,related` for the replies inside the tunnel. A single rule of that kind makes the kernel track all IPv4 traffic of the network namespace. A flood of short connections leaves entries for about 120 s each, and a full table (65536) drops new connections to the machine, SSH included.
+- **Solution:** Two chains at priority `raw` (-300, before conntrack at -200) mark everything except tunnel traffic as `notrack`. At priority `filter` the same rule does nothing, because the packet is already tracked; a breakage proved it. Untracked packets do not match another firewall's `ct state established`, so `up` refuses (exit 78) while such a firewall exists.
+- **Lesson:** A rule can have side effects far outside the traffic it names. Measure the whole machine before and after, not only the flow the rule is about.
+
+## 2026-12-21: Asking the kernel about one address does not show a policy rule (T18c, F11)
+
+- **Symptom:** The security review added `ip rule add pref 100 ipproto icmp lookup 100` (table 100 leads to the normal gateway) while the client ran. Pings to the LAN left in plaintext, and the client went on. The route watch had asked the kernel `ip route get 10.10.20.1`, and the answer was still tun0.
+- **Cause:** `ip route get` answers for one address, with no protocol, port, user or mark. A rule that selects by any of these, or by a range that leaves out the address asked about, is invisible to that question.
+- **Solution:** The rules are compared, not interpreted. The client reads them when it starts and ends on any difference. Routes are checked in every table, not only the main one. Rules that already exist at the start are trusted, and the start names them in a warning; the lab test shows this remaining limit with a real plaintext capture.
+- **Lesson:** To check a security property, compare the full state with a known good one. A probe answers only the question it asks.

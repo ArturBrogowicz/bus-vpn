@@ -15,10 +15,11 @@ import ssl
 import subprocess
 import sys
 import threading
-from collections.abc import Iterator
+import time
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TYPE_CHECKING, cast
+from typing import TYPE_CHECKING, Any, cast
 
 import pytest
 
@@ -180,6 +181,14 @@ def copy_with_mode(source: Path, target: Path, mode: int) -> Path:
     return target
 
 
+def write_file(path: Path, content: bytes | str, mode: int = 0o644) -> Path:
+    """A file with an explicit mode. The umask of the process (0002 or 0022) must not decide
+    whether a trust file passes the mode check, so tests never rely on it."""
+    path.write_bytes(content.encode() if isinstance(content, str) else content)
+    path.chmod(mode)
+    return path
+
+
 def issue_leaf(
     pki: Pki, tmp_path: Path, name: str, extensions: str, subject: str
 ) -> tuple[Path, Path]:
@@ -205,7 +214,7 @@ def issue_leaf(
         capture_output=True,
     )
     chain = tmp_path / f"{name}.chain.crt"
-    chain.write_bytes(crt.read_bytes() + (intermediate / "ca.crt").read_bytes())
+    write_file(chain, crt.read_bytes() + (intermediate / "ca.crt").read_bytes())
     return chain, key
 
 
@@ -622,8 +631,7 @@ def test_missing_crl_is_a_setup_error(pki: Pki, tmp_path: Path) -> None:
 
 
 def test_empty_crl_is_a_setup_error(pki: Pki, tmp_path: Path) -> None:
-    empty = tmp_path / "crls.pem"
-    empty.write_bytes(b"")
+    empty = write_file(tmp_path / "crls.pem", b"")
     with pytest.raises(TlsSetupError) as info:
         server_context(pki.ca, *pki.server, empty)
     assert str(empty) in str(info.value)
@@ -645,8 +653,7 @@ def test_crl_that_is_a_directory_is_a_setup_error(pki: Pki, tmp_path: Path) -> N
 
 
 def test_crl_file_without_a_crl_is_a_setup_error(pki: Pki, tmp_path: Path) -> None:
-    garbage = tmp_path / "crls.pem"
-    garbage.write_text("this is not a CRL\n")
+    garbage = write_file(tmp_path / "crls.pem", "this is not a CRL\n")
     with pytest.raises(TlsSetupError, match="holds no PEM CRL"):
         server_context(pki.ca, *pki.server, garbage)
 
@@ -654,8 +661,9 @@ def test_crl_file_without_a_crl_is_a_setup_error(pki: Pki, tmp_path: Path) -> No
 def test_crl_file_cannot_add_a_trust_anchor(pki: Pki, tmp_path: Path) -> None:
     """The CRL file is read with the call that also loads certificates. A certificate in it must
     not become trusted: whoever can write that file could otherwise let in clients of another CA."""
-    rogue = tmp_path / "crls.pem"
-    rogue.write_bytes(pki.crl.read_bytes() + pki.bad("rogue-ca")[0].read_bytes())
+    rogue = write_file(
+        tmp_path / "crls.pem", pki.crl.read_bytes() + pki.bad("rogue-ca")[0].read_bytes()
+    )
     with pytest.raises(TlsSetupError) as info:
         server_context(pki.ca, *pki.server, rogue)
     assert str(rogue) in str(info.value)
@@ -827,9 +835,7 @@ def test_certificate_and_key_that_do_not_belong_together(pki: Pki, tmp_path: Pat
 
 def test_files_that_are_not_pem_are_setup_errors(pki: Pki, tmp_path: Path) -> None:
     cert, key = identity(pki, "client", tmp_path)
-    junk = tmp_path / "junk"
-    junk.write_text("not a pem file\n")
-    junk.chmod(0o600)
+    junk = write_file(tmp_path / "junk", "not a pem file\n", 0o600)
     with pytest.raises(TlsSetupError, match="Both must be PEM files"):
         client_context(pki.ca, junk, key)
     with pytest.raises(TlsSetupError, match="Both must be PEM files"):
@@ -848,8 +854,7 @@ def test_missing_ca_is_a_setup_error(pki: Pki, tmp_path: Path) -> None:
 
 
 def test_ca_file_that_is_not_pem_is_a_setup_error(pki: Pki, tmp_path: Path) -> None:
-    junk = tmp_path / "ca.crt"
-    junk.write_text("not a certificate\n")
+    junk = write_file(tmp_path / "ca.crt", "not a certificate\n")
     with pytest.raises(TlsSetupError, match="holds no PEM certificate"):
         client_context(junk, *pki.client("client1"))
 
@@ -1048,6 +1053,272 @@ def test_failed_setup_leaves_no_keylog_file_behind(pki: Pki, tmp_path: Path) -> 
     with pytest.raises(TlsSetupError):
         client_context(pki.ca, tmp_path / "missing.crt", tmp_path / "missing.key", keylog=path)
     assert not path.exists()
+
+
+# ---- 7. trust files: nobody else may write them, and they may change while we read ---------
+
+# (side, file) of the files that decide who is trusted: the CA, the CRL, the certificate chain.
+# The client has no CRL. The private key has its own, stricter rule (section 6).
+TRUST_FILES = [
+    pytest.param("server", "ca", id="server-ca"),
+    pytest.param("server", "crl", id="server-crl"),
+    pytest.param("server", "cert", id="server-chain"),
+    pytest.param("client", "ca", id="client-ca"),
+    pytest.param("client", "cert", id="client-chain"),
+]
+# Everything that a context reads from disk.
+LOADED_FILES = [
+    *TRUST_FILES,
+    pytest.param("server", "key", id="server-key"),
+    pytest.param("client", "key", id="client-key"),
+]
+# Which loader of the ssl module reads which file.
+LOADER = {
+    "ca": "load_verify_locations",
+    "crl": "load_verify_locations",
+    "cert": "load_cert_chain",
+    "key": "load_cert_chain",
+}
+
+
+@dataclass
+class Files:
+    """Private copies of the files of one side, so that a test may break them."""
+
+    side: str
+    ca: Path
+    crl: Path
+    cert: Path
+    key: Path
+
+    def path(self, name: str) -> Path:
+        return cast(Path, getattr(self, name))
+
+    def context(self) -> ssl.SSLContext:
+        if self.side == "server":
+            return server_context(self.ca, self.cert, self.key, self.crl)
+        return client_context(self.ca, self.cert, self.key)
+
+
+def copies(pki: Pki, side: str, tmp_path: Path) -> Files:
+    cert, key = pki.server if side == "server" else pki.client("client1")
+    return Files(
+        side,
+        ca=copy_with_mode(pki.ca, tmp_path / "ca.crt", 0o644),
+        crl=copy_with_mode(pki.crl, tmp_path / "crls.pem", 0o644),
+        cert=copy_with_mode(cert, tmp_path / "cert.crt", 0o644),
+        key=copy_with_mode(key, tmp_path / "private.key", 0o600),
+    )
+
+
+@pytest.mark.parametrize(("side", "name"), TRUST_FILES)
+@pytest.mark.parametrize("mode", [0o664, 0o646, 0o666, 0o620, 0o602])
+def test_trust_file_that_group_or_others_can_write_is_refused(
+    pki: Pki, tmp_path: Path, side: str, name: str, mode: int
+) -> None:
+    """Whoever can write the CA, the CRL or the chain decides who may connect: a root of his own,
+    an older CRL that lets a revoked client in again, or a truncated one."""
+    files = copies(pki, side, tmp_path)
+    path = files.path(name)
+    path.chmod(mode)
+    with pytest.raises(TlsSetupError) as info:
+        files.context()
+    message = str(info.value)
+    assert str(path) in message  # the file
+    assert f"(mode {mode:04o})" in message  # what is wrong with it
+    assert "can be written by group or others" in message
+    assert f"chmod go-w {path}" in message  # the remedy
+
+    # Control: the same file with the usual mode is fine, so the refusal came from the mode alone.
+    path.chmod(0o644)
+    assert isinstance(files.context(), ssl.SSLContext)
+
+
+@pytest.mark.parametrize(("side", "name"), TRUST_FILES)
+@pytest.mark.parametrize("mode", [0o644, 0o444, 0o640, 0o600])
+def test_trust_file_that_only_its_owner_can_write_is_accepted(
+    pki: Pki, tmp_path: Path, side: str, name: str, mode: int
+) -> None:
+    """Read access of others is no harm (the files are public), and 0444 is what the PKI of the
+    tests is made of. The owner is not checked: that is a matter of the deployment."""
+    files = copies(pki, side, tmp_path)
+    files.path(name).chmod(mode)
+    assert isinstance(files.context(), ssl.SSLContext)
+
+
+def test_symbolic_link_to_a_trust_file_is_judged_by_the_file_behind_it(
+    pki: Pki, tmp_path: Path
+) -> None:
+    files = copies(pki, "server", tmp_path)
+    link = tmp_path / "link.crt"
+    link.symlink_to(files.ca)  # a link itself always shows mode 0777
+    target, files.ca = files.ca, link
+    assert isinstance(files.context(), ssl.SSLContext)
+
+    target.chmod(0o666)
+    with pytest.raises(TlsSetupError) as info:
+        files.context()
+    assert str(link) in str(info.value) and "(mode 0666)" in str(info.value)
+
+
+def vanish(path: Path) -> None:
+    path.unlink()
+
+
+def lock(path: Path) -> None:
+    path.chmod(0o000)
+
+
+def turn_into_directory(path: Path) -> None:
+    path.unlink()
+    path.mkdir()
+
+
+# What happens to a file between our checks and the moment OpenSSL opens it. The error is what
+# OpenSSL really raises: an OSError of the matching kind, without a file name.
+FAULTS = [
+    pytest.param(vanish, FileNotFoundError, "No such file or directory", id="missing"),
+    pytest.param(
+        lock,
+        PermissionError,
+        "Permission denied",
+        id="unreadable",
+        marks=cannot_be_unreadable_for_root,
+    ),
+    pytest.param(turn_into_directory, IsADirectoryError, "Is a directory", id="directory"),
+]
+
+
+def watch_loader(
+    monkeypatch: pytest.MonkeyPatch,
+    loader: str,
+    target: Path | None = None,
+    fault: Callable[[Path], None] | None = None,
+) -> list[OSError]:
+    """Wrap ssl.SSLContext.<loader> and return the list of the OSErrors that the real loader
+    raised (an SSLError is also an OSError, but it is not what is counted here).
+
+    With a target and a fault, fault(target) runs right before the real loader opens the target.
+    That is the moment after the checks of busvpn.tls, which the race in the field falls into.
+    """
+    original = getattr(ssl.SSLContext, loader)
+    raised: list[OSError] = []
+
+    def watched(self: ssl.SSLContext, *args: Any, **kwargs: Any) -> Any:
+        named = {str(argument) for argument in (*args, *kwargs.values())}
+        if fault is not None and target is not None and str(target) in named:
+            fault(target)
+        try:
+            return original(self, *args, **kwargs)
+        except OSError as exc:
+            if not isinstance(exc, ssl.SSLError):
+                raised.append(exc)
+            raise
+
+    monkeypatch.setattr(ssl.SSLContext, loader, watched)
+    return raised
+
+
+@pytest.mark.parametrize(("side", "name"), LOADED_FILES)
+@pytest.mark.parametrize(("fault", "error", "text"), FAULTS)
+def test_a_file_that_goes_wrong_while_it_is_loaded_is_a_setup_error(
+    pki: Pki,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    side: str,
+    name: str,
+    fault: Callable[[Path], None],
+    error: type[OSError],
+    text: str,
+) -> None:
+    """Without this the server would stop (F12): it catches TlsSetupError for one connection."""
+    files = copies(pki, side, tmp_path)
+    path = files.path(name)
+    raised = watch_loader(monkeypatch, LOADER[name], path, fault)
+
+    with pytest.raises(TlsSetupError) as info:
+        files.context()  # an OSError would end the test here, with its own type
+
+    # The window was met: OpenSSL's own loader raised exactly this error, and not one of the
+    # checks that come before it. So the test cannot pass without the handling.
+    assert len(raised) == 1 and type(raised[0]) is error
+    assert info.value.__cause__ is raised[0]
+    message = str(info.value)
+    assert str(path) in message  # OpenSSL does not name the file, so we do
+    assert text in message
+    assert "removed or changed while it was being loaded" in message
+
+
+def test_a_crl_that_is_replaced_again_and_again_gives_only_setup_errors(
+    pki: Pki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """F12 as the review saw it: `rm crls.pem; cp new crls.pem` in a loop while contexts are
+    built. Every call must end in a context or in a TlsSetupError. The calls that fell into the
+    window between our check and OpenSSL's open are counted, and the test runs until there is at
+    least one, so that it cannot pass without having met the race."""
+    files = copies(pki, "server", tmp_path)
+    good = files.crl.read_bytes()
+    raised = watch_loader(monkeypatch, "load_verify_locations")
+    stop = threading.Event()
+    writer_failed: list[BaseException] = []
+
+    def replace_the_file() -> None:
+        try:
+            while not stop.is_set():
+                files.crl.unlink(missing_ok=True)
+                fd = os.open(files.crl, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+                with os.fdopen(fd, "wb") as handle:
+                    handle.write(good)
+        except BaseException as exc:
+            writer_failed.append(exc)
+
+    writer = threading.Thread(target=replace_the_file, daemon=True)
+    writer.start()
+    built = refused = 0
+    wrong: list[Exception] = []
+    started = time.monotonic()
+    try:
+        # About 2 s, and more if the window has not been hit yet, but not for ever.
+        while (elapsed := time.monotonic() - started) < 2 or (not raised and elapsed < 30):
+            try:
+                files.context()
+                built += 1
+            except TlsSetupError:
+                refused += 1
+            except Exception as exc:  # what must not happen: it would end the server
+                wrong.append(exc)
+    finally:
+        stop.set()
+        writer.join(10)
+    calls = built + refused + len(wrong)
+    print(f"{calls} calls: {built} built, {refused} refused, window hit {len(raised)} times")
+
+    assert not writer_failed, f"the thread that replaces the file failed: {writer_failed}"
+    assert not wrong, f"{len(wrong)} calls raised something else than TlsSetupError: {wrong[:3]}"
+    assert raised, "the race was never met, so this test says nothing. Run it again"
+    assert refused >= len(raised)  # every OSError that OpenSSL raised ended as a refusal
+
+
+@cannot_be_unreadable_for_root
+def test_a_key_log_that_openssl_cannot_open_is_a_setup_error(
+    pki: Pki, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The key log is checked and then opened by OpenSSL by name: it can change in between."""
+    path = tmp_path / "keys.log"
+    original = ssl.SSLContext.keylog_filename  # the descriptor of the C class
+
+    def locked_in_between(self: ssl.SSLContext, value: str) -> None:
+        path.chmod(0o000)
+        original.__set__(self, value)
+
+    monkeypatch.setattr(
+        ssl.SSLContext,
+        "keylog_filename",
+        property(lambda self: original.__get__(self), locked_in_between),
+    )
+    with pytest.raises(TlsSetupError) as info:
+        client_context(pki.ca, *pki.client("client1"), keylog=path)
+    assert str(path) in str(info.value) and "Permission denied" in str(info.value)
 
 
 # ---- the settings themselves ----------------------------------------------------------------

@@ -45,7 +45,7 @@ from typing import TYPE_CHECKING, Any
 
 import hostile_stream
 import pytest
-from fake_ip import DEFAULT_TABLE, FakeIp, Route, done
+from fake_ip import DEFAULT_TABLE, FakeIp, Route, Rule, done
 from freeze import Freezer
 from hypothesis import HealthCheck, given, settings
 
@@ -1523,10 +1523,12 @@ def test_a_wrong_key_for_the_certificate_stops_the_start_before_the_network_is_u
 
 IP = "/usr/sbin/ip"
 ROUTE_COMMANDS = [
-    f"{IP} -j -4 route show",
+    f"{IP} -j -4 rule show",  # when the watch is opened: the rules of the start (T18)
+    f"{IP} -j -4 route show table all",
     "open tun-test",
     f"{IP} route add 10.10.20.0/24 dev tun-test",
-    f"{IP} -j -4 route show",  # the check that the watch starts with: the table ...
+    f"{IP} -j -4 rule show",  # the check that the watch starts with: the rules ...
+    f"{IP} -j -4 route show table all",  # ... the table ...
     f"{IP} -j -4 route get 10.10.10.1",  # ... and the kernel's answer
     f"{IP} -j -4 route get 10.10.20.1",
     "connected",
@@ -1563,7 +1565,8 @@ def test_every_command_of_the_client_has_a_time_limit_and_no_shell(
         client_argv(config_file(server.port)), lambda: time.sleep(0.5), then=signal.SIGTERM
     )
     assert code == 0
-    assert len(ip.calls) == 5  # show, add, show, get for the server, get for the LAN
+    # rules, show, add, then the check: rules, show, get for the server, get for the LAN
+    assert len(ip.calls) == 7
     for argv, kwargs in ip.calls:
         assert isinstance(argv, list) and kwargs["timeout"] > 0 and not kwargs.get("shell")
 
@@ -1620,7 +1623,8 @@ def test_a_route_that_would_win_against_ours_stops_the_start_before_the_device_e
     server = real_server()
     assert run_cli(client_argv(config_file(server.port))) == 1
     assert capsys.readouterr().err == f"busvpn: error: {sentence}\n"  # one sentence, no traceback
-    assert ip.events == [f"{IP} -j -4 route show"]  # nothing opened, added or asked
+    # Nothing opened, added or asked: the rules of the start, and the table.
+    assert ip.events == [f"{IP} -j -4 rule show", f"{IP} -j -4 route show table all"]
     assert tuns.opened == [] and messages(caplog, "connected to") == []
     wait_for_log(caplog, SERVER_WAS_TOLD)  # not a lost connection
 
@@ -1671,7 +1675,7 @@ def test_a_route_that_cannot_be_added_ends_the_start_and_the_device_is_removed(
     ("trouble", "sentence"),
     [
         (FileNotFoundError(2, "No such file or directory"), f"{IP} does not exist. Install"),
-        (subprocess.TimeoutExpired([IP], 5.0), "route show' did not finish within 5 s"),
+        (subprocess.TimeoutExpired([IP], 5.0), "route show table all' did not finish within 5 s"),
         (done([IP], "this is not JSON"), "did not print the JSON that we expect"),
     ],
     ids=["missing", "hangs", "not JSON"],
@@ -1693,6 +1697,24 @@ def test_an_ip_that_does_not_work_stops_the_start_before_the_device_exists(
     assert sentence in err and err.count("\n") == 1
     assert tuns.opened == [] and messages(caplog, "connected to") == []
     wait_for_log(caplog, SERVER_WAS_TOLD)
+
+
+def test_an_ip_that_cannot_list_the_rules_stops_the_client_before_it_logs_in(
+    real_server: Callable[..., Running],
+    config_file: Callable[..., Path],
+    ip: FakeIp,
+    tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # Fail closed: without the rules of the start there is nothing to compare with later.
+    ip.broken = {"rule show": done([IP], stderr="boom\n", code=1)}
+    server = real_server()
+    assert run_cli(client_argv(config_file(server.port))) == 1
+    assert capsys.readouterr().err == f"busvpn: error: '{IP} -j -4 rule show' failed: boom\n"
+    assert ip.events == [f"{IP} -j -4 rule show"]  # nothing else was asked, opened or added
+    assert tuns.opened == [] and messages(caplog, "connected to") == []
+    assert ip.netlink is not None and ip.netlink.closed  # and the socket of the watch is closed
 
 
 def test_the_help_names_the_routes_among_the_failures_of_exit_code_1(
@@ -2781,6 +2803,10 @@ def a_policy_rule(ip: FakeIp) -> None:
     ip.reported()
 
 
+ICMP_RULE: Rule = {"priority": 100, "src": "all", "ipproto": "icmp", "table": "100"}
+ADDED_ICMP = "a policy rule was added: pref 100 ipproto icmp lookup 100"
+
+
 AROUND_THE_TUNNEL = [
     pytest.param(
         lambda ip: ip.appears(HOST_ROUTE), "a route to 10.10.20.2/32 on eth0", id="one host"
@@ -2829,6 +2855,35 @@ AROUND_THE_TUNNEL = [
         lambda ip: ip.device_down("tun-test"),
         "packets for 10.10.10.1 through eth0, not through tun-test",
         id="the device down",
+    ),
+    # T18: what `route get` for one address does not show. The routes of every table are read,
+    # and the policy rules of the start are compared with the rules of now.
+    pytest.param(
+        lambda ip: ip.appears({**HOST_ROUTE, "table": "100"}),
+        "a route to 10.10.20.2/32 on eth0 in table 100",
+        id="one host in table 100",
+    ),
+    pytest.param(
+        lambda ip: ip.appears({"type": "prohibit", "dst": "10.10.20.3", "flags": []}),
+        "a route to 10.10.20.3/32 (prohibit)",
+        id="prohibit for one host",
+    ),
+    pytest.param(
+        lambda ip: ip.rule_appears(ICMP_RULE),
+        "a policy rule was added: pref 100 ipproto icmp lookup 100",
+        id="a rule for the protocol",
+    ),
+    pytest.param(
+        lambda ip: ip.rule_appears(
+            {"priority": 100, "src": "all", "dst": "10.10.20.2", "dstlen": 31, "table": "100"}
+        ),
+        "a policy rule was added: pref 100 to 10.10.20.2/31 lookup 100",
+        id="a rule for a range without the first host",
+    ),
+    pytest.param(
+        lambda ip: ip.rule_disappears(ip.rules[1]),
+        "a policy rule was removed: pref 32766 lookup main",
+        id="a rule removed",
     ),
 ]
 
@@ -3011,7 +3066,8 @@ def test_before_the_device_exists_the_messages_are_read_away_and_nothing_is_chec
         ip.reported(20)
         time.sleep(0.2)
         assert not ip.netlink.readable()  # it was read, or the wait would spin
-        assert ip.calls == []  # and there was nothing to protect yet
+        # Nothing to protect yet: the opening has read the rules, and nothing else was asked.
+        assert [argv[3:] for argv, _ in ip.calls] == [["rule", "show"]]
 
     assert run_cli(client_argv(config_file(server.port)), during) == RETRY
     assert tuns.opened == []
@@ -3029,6 +3085,12 @@ HARMLESS = [
         lambda ip: ip.appears({"dst": "10.10.0.0/16", "dev": "eth0", "flags": []}), id="10.10/16"
     ),
     pytest.param(lambda ip: None, id="a renewal that changes nothing"),
+    pytest.param(
+        lambda ip: ip.appears(
+            {"dst": "192.0.2.0/24", "gateway": "198.51.100.1", "dev": "eth0", "table": "100"}
+        ),
+        id="an unrelated route in table 100",
+    ),
 ]
 
 
@@ -3061,6 +3123,7 @@ def test_a_change_that_leaves_the_networks_in_the_tunnel_ends_nothing(
 
     assert run_cli(client_argv(config_file(server.port)), during, then=signal.SIGTERM) == 0
     assert len(messages(caplog, "routes checked")) >= 1
+    assert not messages(caplog, "this machine has policy rules")  # no warning without a rule
     noisy = [r for r in caplog.records if r.name == "busvpn.routes" and r.levelno > logging.DEBUG]
     assert [r.getMessage() for r in noisy][-1].startswith("watching the routes")  # the start only
     assert len(noisy) == 2  # "route added", "watching": a flapping interface does not fill the log
@@ -3080,7 +3143,7 @@ def test_each_batch_of_changes_is_one_check_and_the_loop_does_not_spin(
         ip.reported()
         wait_until(lambda: len(ip.calls) > before, "the check")
         time.sleep(0.3)  # a loop that does not read the message would check again and again
-        assert len(ip.calls) == before + 3  # show, and the two addresses: one check
+        assert len(ip.calls) == before + 4  # rules, table, and the two addresses: one check
 
     assert run_cli(client_argv(config_file(server.port)), during, then=signal.SIGTERM) == 0
 
@@ -3144,7 +3207,90 @@ def test_an_ip_that_fails_while_the_client_runs_ends_it_too(
         ends_at_once(ip.reported, tuns)()
 
     assert run_cli(client_argv(config_file(server.port)), during, then=signal.SIGTERM) == 1
-    assert says_why_the_vpn_stopped(capsys.readouterr().err, "route show' did not finish within")
+    assert says_why_the_vpn_stopped(
+        capsys.readouterr().err, "route show table all' did not finish within"
+    )
+
+
+def test_a_rule_that_appears_in_the_pause_ends_the_client_at_once_not_after_the_pause(
+    monkeypatch: pytest.MonkeyPatch,
+    scripted: Callable[..., Scripted],
+    config_file: Callable[..., Path],
+    ip: FakeIp,
+    tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    monkeypatch.setattr(client_module, "RETRY_FIRST", 30.0)
+    server = scripted(logs_in_and_breaks())
+
+    def during() -> None:
+        wait_for_log(caplog, "next attempt in 30 s")
+        ends_at_once(lambda: ip.rule_appears(ICMP_RULE), tuns)()
+
+    code = run_cli(client_argv(config_file(server.port)), during, then=signal.SIGTERM)
+    assert code == 1
+    assert says_why_the_vpn_stopped(capsys.readouterr().err, ADDED_ICMP)
+
+
+def test_a_rule_added_between_the_opening_of_the_watch_and_the_start_is_found_at_the_start(
+    real_server: Callable[..., Running],
+    config_file: Callable[..., Path],
+    ip: FakeIp,
+    tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # The rules of the start are read when the watch is opened, before the login. A rule that
+    # comes after that is not "there at the start", whenever it comes.
+    ip.after["route add"] = lambda: ip.rule_appears(ICMP_RULE)
+    server = real_server()
+    assert run_cli(client_argv(config_file(server.port))) == 1
+    assert capsys.readouterr().err == (
+        f"busvpn: error: {ADDED_ICMP}, which could send traffic around the VPN, unencrypted\n"
+    )  # not "stopped": the VPN never ran
+    assert tuns.opened[0].closed and messages(caplog, "connected to") == []
+    wait_for_log(caplog, SERVER_WAS_TOLD)
+
+
+def test_a_rule_that_exists_when_the_client_starts_is_trusted_and_named_in_one_warning(
+    quick_retries: None,
+    real_server: Callable[..., Running],
+    config_file: Callable[..., Path],
+    ip: FakeIp,
+    tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    ip.rule_appears(ICMP_RULE)  # as Docker or NetworkManager leave it, before the client starts
+    server = real_server()
+    to_lan = ipv4_packet(CLIENT_IP, LAN_IP, ident=5)
+    restarted: list[Running] = []
+
+    def during() -> None:
+        wait_for_log(caplog, "connected to")
+        before = len(ip.calls)
+        ip.reported()
+        wait_until(lambda: len(ip.calls) > before, "the check")
+        time.sleep(0.3)
+        assert not tuns.tun.closed  # the check found the same rules and the client goes on
+        server.stop()  # and after a reconnect: the snapshot is of the run, not of a login
+        wait_for_log(caplog, "attempt 1 failed: cannot reach the server")
+        restarted.append(real_server(server.port))
+        wait_for_log(caplog, "connected again after")
+        ip.reported()
+        time.sleep(0.3)
+        tuns.tun.inject(to_lan)
+        wait_until(lambda: restarted[0].tun.written == [to_lan], "the packet at the new server")
+
+    assert run_cli(client_argv(config_file(server.port)), during, then=signal.SIGTERM) == 0
+    assert messages(caplog, "this machine has policy rules besides local, main and default") == [
+        "this machine has policy rules besides local, main and default: "
+        "pref 100 ipproto icmp lookup 100. The client ends when the rules change, but it does "
+        "not check where the traffic that they select goes"
+    ]
+    assert [r.levelname for r in caplog.records if "policy rules" in r.getMessage()] == ["WARNING"]
+    reads = [argv for argv, _ in ip.calls if argv[3:5] == ["rule", "show"]]
+    assert len(reads) >= 3  # the opening, the check of the start, and the checks after changes
 
 
 # ---- 12. arbitrary input from the server after the login (T17b) -------------------------------

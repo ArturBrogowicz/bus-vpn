@@ -5,9 +5,14 @@ peer_name(). Access control rests on this module, because D12 has no list of all
 a client may connect exactly when its certificate chains to our root, is valid now, has the
 purpose clientAuth and is not on the CRL.
 
-Everything fails closed. A missing file, a key that other accounts can read, a CRL that is empty
-or holds something else: no context is built, and the message names the file and the remedy.
-There is no fallback to a weaker mode. Messages never contain key material or a passphrase.
+Everything fails closed. A missing file, a key that other accounts can read, a CA, CRL or
+certificate that other accounts can write, a CRL that is empty or holds something else: no
+context is built, and the message names the file and the remedy. There is no fallback to a
+weaker mode. Messages never contain key material or a passphrase.
+
+A problem with a file is always a TlsSetupError, also when the file is replaced while it is being
+read. The server then refuses that one connection and goes on, which is why no OSError may leave
+server_context() or client_context().
 """
 
 import errno
@@ -24,6 +29,11 @@ log = logging.getLogger(__name__)
 
 # Group and others. A private key must have none of these bits.
 _GROUP_OTHERS = 0o077
+
+# Write bits of group and others. The CA, the CRL and the certificate chain are public and may be
+# read by anybody, but whoever can write them decides who is trusted: a root of his own, an older
+# CRL that lets a revoked client in again, or a truncated one.
+_GROUP_OTHERS_WRITE = 0o022
 
 # What the name of a peer may look like. It ends up in log lines, in the question "is this the
 # same client again?" and in the address assignment, so only plain characters are allowed. The
@@ -52,6 +62,8 @@ def server_context(ca: Path, cert: Path, key: Path, crl: Path) -> ssl.SSLContext
     Call it again for every connection (D14): the CRL is read from the file at this moment, and
     a client that was revoked a second ago is refused at its next connection. A context that is
     kept longer keeps the CRL it was built with.
+
+    Raises TlsSetupError for any problem with a file, also for a CRL that is replaced just now.
     """
     ctx = _base_context(ssl.PROTOCOL_TLS_SERVER, ca)
     # CHECK_CHAIN: look every certificate of the chain up in the CRL of its issuer, not only the
@@ -147,13 +159,43 @@ def _stat_readable(path: Path, what: str, remedy: str) -> os.stat_result:
     return info
 
 
+def _stat_trusted(path: Path, what: str, remedy: str) -> os.stat_result:
+    """Like _stat_readable, and group and others must not be able to write the file.
+
+    Read-only files (0444) and the usual 0644 pass. The owner is not checked: in the lab the
+    server runs as root on files of the user, and who owns the files is part of the deployment.
+    """
+    info = _stat_readable(path, what, remedy)
+    mode = info.st_mode & 0o777
+    if mode & _GROUP_OTHERS_WRITE:
+        raise TlsSetupError(
+            f"{what} {path} can be written by group or others (mode {mode:04o}), so they "
+            f"could change whom the program trusts. Run: chmod go-w {shlex.quote(str(path))}"
+        )
+    return info
+
+
+def _read_failed(what: str, path: Path, exc: OSError, remedy: str) -> TlsSetupError:
+    """The file passed the checks a moment ago and then could not be opened or read.
+
+    So it was removed, replaced or changed in between, for example while a CRL was published.
+    OpenSSL's loaders raise OSError without the file name, hence the name is added here.
+    """
+    return TlsSetupError(
+        f"cannot read {what} {path}: {exc.strerror or exc}. The file was removed or changed "
+        f"while it was being loaded. {remedy}"
+    )
+
+
 def _load_root(ctx: ssl.SSLContext, ca: Path) -> None:
     remedy = "Use root/ca.crt from the PKI directory"
-    _stat_readable(ca, "CA certificate", remedy)
+    _stat_trusted(ca, "CA certificate", remedy)
     try:
         ctx.load_verify_locations(cafile=str(ca))
     except ssl.SSLError as exc:
         raise TlsSetupError(f"CA certificate {ca} holds no PEM certificate. {remedy}") from exc
+    except OSError as exc:  # after SSLError, which is an OSError, too
+        raise _read_failed("CA certificate", ca, exc, remedy) from exc
     roots = ctx.get_ca_certs()
     # Exactly one certificate, a CA, self-signed: the root. Anything else would silently change
     # who is trusted (D11), or make every handshake fail with a message that does not say why.
@@ -170,7 +212,7 @@ def _load_root(ctx: ssl.SSLContext, ca: Path) -> None:
 
 def _load_crl(ctx: ssl.SSLContext, crl: Path) -> None:
     remedy = "Publish it with scripts/pki/refresh-crl.sh <pki-dir>"
-    info = _stat_readable(crl, "CRL file", remedy)
+    info = _stat_trusted(crl, "CRL file", remedy)
     if info.st_size == 0:
         raise TlsSetupError(
             f"CRL file {crl} is empty. Without a CRL no revoked client could be recognised, "
@@ -181,6 +223,8 @@ def _load_crl(ctx: ssl.SSLContext, crl: Path) -> None:
         ctx.load_verify_locations(cafile=str(crl))
     except ssl.SSLError as exc:
         raise TlsSetupError(f"CRL file {crl} holds no PEM CRL. {remedy}") from exc
+    except OSError as exc:  # for example a CRL that is being published right now (D14)
+        raise _read_failed("CRL file", crl, exc, remedy) from exc
     after = ctx.cert_store_stats()
     # The same call loads certificates, too, and every self-signed certificate in the file would
     # become a trust anchor. Whoever can write the CRL file must not be able to add trust.
@@ -194,7 +238,7 @@ def _load_crl(ctx: ssl.SSLContext, crl: Path) -> None:
 
 
 def _load_identity(ctx: ssl.SSLContext, cert: Path, key: Path, passphrase: str | None) -> None:
-    _stat_readable(cert, "certificate chain", "Use the .chain.crt file from the PKI directory")
+    _stat_trusted(cert, "certificate chain", "Use the .chain.crt file from the PKI directory")
     _require_private(key, "private key", "Use the .key file that belongs to the certificate")
 
     asked = False
@@ -224,8 +268,13 @@ def _load_identity(ctx: ssl.SSLContext, cert: Path, key: Path, passphrase: str |
             ) from exc
         raise TlsSetupError(f"cannot load {cert} and {key}: {exc}. Both must be PEM files") from exc
     except OSError as exc:
-        # The file vanished or changed between the check above and now.
-        raise TlsSetupError(f"cannot read {exc.filename}: {exc.strerror}") from exc
+        # The file vanished or changed between the checks above and now. The error does not say
+        # which of the two files it was (its filename is None), so both are named.
+        raise TlsSetupError(
+            f"cannot read certificate chain {cert} or private key {key}: {exc.strerror or exc}. "
+            "One of them was removed or changed while it was being loaded. Both must stay in "
+            "place and readable"
+        ) from exc
 
 
 def _require_private(path: Path, what: str, remedy: str) -> None:
@@ -264,7 +313,12 @@ def _enable_keylog(ctx: ssl.SSLContext, path: Path) -> None:
             f"TLS key log {path} already exists and is accessible to group or others "
             f"(mode {mode:04o}). Delete it, or run: chmod 600 {shlex.quote(str(path))}"
         )
-    ctx.keylog_filename = str(path)
+    try:
+        ctx.keylog_filename = str(path)  # OpenSSL opens the file by name once more
+    except OSError as exc:
+        raise TlsSetupError(
+            f"cannot use {path} as TLS key log: {exc.strerror or exc}. Choose another path"
+        ) from exc
     log.warning(
         "TLS session keys are written to %s. Whoever reads that file can decrypt the traffic "
         "of these connections. Use it for lab debugging only and delete it afterwards.",
