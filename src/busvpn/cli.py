@@ -22,22 +22,29 @@ EXIT_FINAL = 4  # the real server said no: see LinkClosed.final
 _CLIENT_EXIT_CODES = """\
 what the client does when the connection breaks: once it has been connected, it keeps its
 device and routes and connects again by itself (after 1, 2, 4, 8, 16, then every 30 s). Only
-Ctrl+C, SIGTERM, or an answer of the server that will not change ends it.
+Ctrl+C, SIGTERM, a change of the routes or rules, or an answer of the server that will not
+change ends it.
 
 exit codes:
   0  stopped by Ctrl+C or SIGTERM
-  1  another failure, for example the TUN device cannot be opened, or a route of this
-     machine would send private traffic around the VPN (also one that appears while the
-     client runs: it ends at once, and the traffic is not protected after that)
+  1  another failure, for example the TUN device cannot be opened, or a route or a policy
+     rule of this machine would send private traffic around the VPN (also one that appears
+     while the client runs: it ends at once, and the traffic is not protected after that)
   2  a configuration, certificate or key file is wrong, or the passphrase
   3  the first attempt to connect failed, and the server did not say no: not reachable, no
      answer in time, connection lost, TLS error or alert in the handshake (anybody on the
      network can forge those, so the message says what arrived, not who sent it), the
      certificate of the server was refused by this side, server shutting down
   4  the server itself said no, after the TLS handshake: it refused our certificate, it is
-     busy, it replaced this connection by a newer one of the same certificate, it reported a
-     protocol error, or it offers another tunnel than the configured one (also after a
-     reconnect, then the client must be started again)
+     busy (at the first attempt only: once the client has been connected, "busy" means that
+     another client took its place, and the client tries again), it replaced this connection
+     by a newer one of the same certificate, it reported a protocol error, or it offers
+     another tunnel than the configured one (also after a reconnect, then the client must
+     be started again)
+
+after the client has been connected, every end (also exit code 0) says that the tunnel is
+gone: the traffic for the private networks is then not protected, it leaves unencrypted by
+the default route
 """
 
 

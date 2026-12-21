@@ -294,3 +294,24 @@ Raw material for Presentation II. One entry per problem that took real effort: s
 - **Cause:** `ip route get` answers for one address, with no protocol, port, user or mark. A rule that selects by any of these, or by a range that leaves out the address asked about, is invisible to that question.
 - **Solution:** The rules are compared, not interpreted. The client reads them when it starts and ends on any difference. Routes are checked in every table, not only the main one. Rules that already exist at the start are trusted, and the start names them in a warning; the lab test shows this remaining limit with a real plaintext capture.
 - **Lesson:** To check a security property, compare the full state with a known good one. A probe answers only the question it asks.
+
+## 2026-12-21: The client's certificate is not where the plan said (T19)
+
+- **Symptom:** The plan expected handshake message type 11 (Certificate) in both directions once the capture is decrypted. The server's certificate was there, the client's was not.
+- **Cause:** The server's CertificateRequest offers certificate compression (RFC 8879, zlib and zstd), and OpenSSL 3.5 on the client uses it. The client sends type 25 (CompressedCertificate). Wireshark 4.4 shows only the compressed bytes, without a subject.
+- **Solution:** The evidence script unpacks the message with zlib, reads the certificates and compares the leaf's fingerprint with the client's file. The plan now says 11 from the server and 25 from the client.
+- **Lesson:** Check what is really on the wire before writing a slide about it. The defaults of a current library may be newer than the textbook.
+
+## 2026-12-21: A refusal that cannot be seen (T19)
+
+- **Symptom:** A revoked client is refused, but its capture shows no TLS alert.
+- **Cause:** In TLS 1.3 the client's certificate is checked after the keys exist, so the server's alert is encrypted. On the wire it is a 24-byte application data record.
+- **Solution:** With the debug key log the same record reads as a fatal alert 44, certificate_revoked. Both programs also log the reason.
+- **Lesson:** In TLS 1.3 an eavesdropper cannot even tell that a client was refused; to show it, you need the keys or the logs.
+
+## 2026-12-21: "Final" was defined by who says no, not by whether it lasts (T18d, F10)
+
+- **Symptom:** The security review cut client1 off for 20 s. Meanwhile client2 took the free place. When the line came back, client1 got BUSY, treated it as final, removed tun0, and its LAN traffic went out in plaintext. Nobody attacked anything.
+- **Cause:** D32 made every "no" of the real server final, because a forged answer is impossible after the handshake. But BUSY is a state that passes: the place is free again when the other client leaves.
+- **Solution:** D35: BUSY is final only at the first attempt, when the user is watching. After a session it is retried like a network failure, and the tunnel stays. REPLACED stays final, so two clients with one certificate cannot push each other out in a loop. Every end after a session now says that the traffic is unprotected.
+- **Lesson:** For each refusal, ask two questions: can it be forged, and will it still be true in a minute? Only a refusal that cannot be forged and lasts should end the program.

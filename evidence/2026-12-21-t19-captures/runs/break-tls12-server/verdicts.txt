@@ -1,0 +1,27 @@
+T19 captures. Namespace lab on one VM (not the two-machine evidence of T23)
+date    2026-12-21T10:23:15+01:00
+commit  3692621, UNCOMMITTED changes in src/busvpn/cli.py, src/busvpn/client.py, src/busvpn/link.py, tests/integration/tools.py
+tools   TShark (Wireshark) 4.4.19; tcpdump version 4.99.5; OpenSSL 3.5.10 1 Dec 2026; Python 3.13.5; kernel 6.12.122+deb13-amd64
+DAMAGED ON PURPOSE (--break tls12-server): the server is `openssl s_server -tls1_2`: its handshake is readable (V1)
+
+PASS  L1    cold start; netns-lab.sh check says 'lab ok: WAN works, LAN is private'
+
+FAIL  V1.1  handshake messages readable on the WAN: ClientHello(1) from the client, ServerHello(2) from the server, Certificate(11) from the server, ServerKeyExchange(12) from the server, CertificateRequest(13) from the server, ServerHelloDone(14) from the server, Certificate(11) from the client, ClientKeyExchange(16) from the client, CertificateVerify(15) from the client, NewSessionTicket(4) from the server (expected exactly these two)
+            tshark -Y tls.handshake -e ip.src -e tls.handshake.type   [tls12-wan.pcap -> raw/v1-handshake.txt]
+FAIL  V1.2  TLS version (supported_versions): the ClientHello offers none and the ServerHello chose none; expected 0x0304 (TLS 1.3) and nothing else
+            tshark -Y 'tls.handshake.type==1 || tls.handshake.type==2' -e ip.src -e tls.handshake.extensions.supported_version   [tls12-wan.pcap -> raw/v1-versions.txt]
+FAIL  V1.3  key exchange group of the ServerHello:  = ? (tshark's name), expected 4588 = X25519MLKEM768; the ClientHello offered key shares for 
+            tshark -Y 'tls.handshake.type==1 || tls.handshake.type==2' -e ip.src -e tls.handshake.extensions_key_share_group   [tls12-wan.pcap -> raw/v1-group.txt]
+            tshark -Y tls.handshake.type==2 -V   [tls12-wan.pcap -> raw/v1-serverhello-verbose.txt]
+FAIL  V1.4  cipher suite of the ServerHello: 0xc02c = TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384; the log of the client says nothing
+            tshark -Y tls.handshake.type==2 -e tls.handshake.ciphersuite   [tls12-wan.pcap -> raw/v1-suite.txt]
+            tshark -Y tls.handshake.type==2 -V   [tls12-wan.pcap -> raw/v1-serverhello-verbose.txt]
+PASS  V1.5  LIMITATION: the server name 'vpn.bus.lab' is in the ClientHello in plaintext (SNI): anybody on the WAN sees which name the client connects to
+            tshark -Y tls.handshake.type==1 -e tls.handshake.extensions_server_name   [tls12-wan.pcap -> raw/v1-sni.txt]
+
+PASS  C1    key logs and PKI deleted (0 key logs were made)
+PASS  C2    no namespace left (ip netns list is empty)
+PASS  C3    the real system is unchanged (ip -br link, ip route, ip_forward)
+
+RESULT: FAIL, 4 of 9 checks failed: V1.1, V1.2, V1.3, V1.4 (4 s)
+kept in /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t19-captures/runs/break-tls12-server

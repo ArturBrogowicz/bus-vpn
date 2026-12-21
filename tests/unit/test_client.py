@@ -12,7 +12,7 @@ thread, which then sends the signal that ends the run, or does not if the run en
 Sections: 1 login and the order of things, 2 packets, 3 how a connection ends (first attempt),
 4 signals in each phase, 5 passphrase and key log, 6 certificate and key from the command line,
 7 routes, 8 keepalive and dead peer detection, 9 the connection breaks and the client connects
-again (D32), 10 signals during an interruption and in the set-up, 11 the routes are watched
+again (D32, D35), 10 signals during an interruption and in the set-up, 11 the routes are watched
 while the client runs (D33), 12 arbitrary input from the server after the login.
 
 `ip` is a fake (fake_ip.FakeIp) that keeps a routing table, and the fake TUN device tells it what
@@ -28,6 +28,7 @@ import logging
 import os
 import re
 import select
+import selectors
 import signal
 import socket
 import ssl
@@ -67,6 +68,9 @@ CLIENT_IP, SERVER_IP, LAN_IP = "10.10.10.2", "10.10.10.1", "10.10.20.2"
 MTU = 1400
 TIMEOUT = 5  # seconds; every wait in this file ends with a failure after this long
 SHORT = 0.5  # the time limits of the client, where a test wants to see one expire
+# What the user reads when the tunnel is gone, from RouteWatch.poll() and from every other end
+# after the client has been connected (D35, F1). One sentence, as the routes module says it.
+STOPPED = "The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now"
 
 
 # ---- helpers: packets, frames, a fake TUN device, waiting ------------------------------------
@@ -167,6 +171,9 @@ class Tuns:
 
     ip: FakeIp
     opened: list[FakeTun] = field(default_factory=list)
+    # One entry for each time that the client said "The VPN has stopped ...": were all the devices
+    # closed by then? A sentence that comes while the tunnel still carries traffic would be a lie.
+    closed_when_gone: list[bool] = field(default_factory=list)
 
     def __call__(self, name: str, address: IPv4Interface, mtu: int) -> FakeTun:
         self.opened.append(FakeTun(name, address, mtu, self.ip))
@@ -188,6 +195,14 @@ def wait_until(condition: Callable[[], object], what: str, seconds: float = TIME
 
 def messages(caplog: pytest.LogCaptureFixture, start: str) -> list[str]:
     return [r.getMessage() for r in caplog.records if r.getMessage().startswith(start)]
+
+
+def assert_the_tunnel_is_gone(caplog: pytest.LogCaptureFixture, tuns: Tuns, level: int) -> None:
+    """The log has the sentence of D35 once, at `level`, and it came after the device was closed."""
+    found = [r for r in caplog.records if r.getMessage().startswith("The VPN has stopped")]
+    assert [r.getMessage() for r in found] == [STOPPED]
+    assert found[0].levelno == level, found[0].levelname
+    assert tuns.closed_when_gone == [True], "the sentence came while a device was still open"
 
 
 def wait_for_log(caplog: pytest.LogCaptureFixture, text: str) -> str:
@@ -240,12 +255,29 @@ def ip(monkeypatch: pytest.MonkeyPatch) -> Iterator[FakeIp]:
     logging.getLogger("busvpn.client").removeHandler(handler)
 
 
+class SaysGone(logging.Handler):
+    """Looks at the devices at the moment when the client says that the tunnel is gone."""
+
+    def __init__(self, tuns: Tuns) -> None:
+        super().__init__()
+        self.tuns = tuns
+
+    def emit(self, record: logging.LogRecord) -> None:
+        if record.getMessage().startswith("The VPN has stopped"):
+            self.tuns.closed_when_gone.append(all(tun.closed for tun in self.tuns.opened))
+
+
 @pytest.fixture(autouse=True)
-def tuns(monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, ip: FakeIp) -> Tuns:
+def tuns(
+    monkeypatch: pytest.MonkeyPatch, caplog: pytest.LogCaptureFixture, ip: FakeIp
+) -> Iterator[Tuns]:
     caplog.set_level(logging.DEBUG, logger="busvpn")
     fake = Tuns(ip)
     monkeypatch.setattr(client_module, "TunDevice", fake)
-    return fake
+    handler = SaysGone(fake)
+    logging.getLogger("busvpn.client").addHandler(handler)
+    yield fake
+    logging.getLogger("busvpn.client").removeHandler(handler)
 
 
 @pytest.fixture
@@ -639,6 +671,7 @@ def test_a_device_that_cannot_be_opened_is_not_reported_as_connected(
     assert run_cli(client_argv(config_file(server.port))) == 1
     assert "permission denied" in capsys.readouterr().err
     assert messages(caplog, "connected to") == []
+    assert messages(caplog, "The VPN has stopped") == []  # nothing was protected yet
     # It leaves the server a clear goodbye and not a lost connection.
     wait_for_log(caplog, "session of 'client1' ended: the client ended it: SHUTDOWN")
 
@@ -867,21 +900,24 @@ def test_a_server_certificate_of_a_foreign_ca_is_refused_and_is_not_final(
     assert tuns.opened == []
 
 
-def test_busy_is_final_and_the_device_is_never_opened(
+def test_busy_at_the_first_attempt_is_final_and_the_device_is_never_opened(
     real_server: Callable[..., Running],
     held_sessions: Callable[[int, str], ssl.SSLSocket],
     config_file: Callable[..., Path],
     tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     server = real_server()
     held_sessions(server.port, "client2")  # somebody else is connected
-    assert run_cli(client_argv(config_file(server.port))) == FINAL
+    assert run_cli(client_argv(config_file(server.port))) == FINAL  # D35 keeps this
     assert (
         capsys.readouterr().err
         == "busvpn: error: the server is busy, another client is connected\n"
     )
     assert tuns.opened == []
+    assert messages(caplog, "next attempt in") == []  # not retried
+    assert messages(caplog, "The VPN has stopped") == []  # no tunnel existed that could be gone
 
 
 def test_replaced_is_final_and_the_device_is_removed(
@@ -901,6 +937,7 @@ def test_replaced_is_final_and_the_device_is_removed(
     assert run_cli(client_argv(config_file(server.port)), during) == FINAL
     assert "replaced this connection by a newer one" in capsys.readouterr().err
     assert tuns.opened[0].closed
+    assert_the_tunnel_is_gone(caplog, tuns, logging.ERROR)
 
 
 def test_nobody_listening_is_worth_a_retry(
@@ -1070,6 +1107,7 @@ def test_a_server_that_breaks_the_protocol_after_login_is_told_and_the_end_is_fi
     scripted: Callable[..., Scripted],
     config_file: Callable[..., Path],
     tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
     what: str,
     chunks: list[bytes],
@@ -1081,16 +1119,16 @@ def test_a_server_that_breaks_the_protocol_after_login_is_told_and_the_end_is_fi
     assert tuns.opened[0].closed
     wait_until(lambda: server.received, "the goodbye")
     assert server.received == [(FrameType.CLOSE, bytes([CloseReason.PROTOCOL_ERROR]))]
+    assert_the_tunnel_is_gone(caplog, tuns, logging.ERROR)
 
 
-# SHUTDOWN after WELCOME is not in the table on purpose: the client does not end then, it connects
-# again (section 9).
+# SHUTDOWN and BUSY after WELCOME are not in the table on purpose: the client does not end then, it
+# connects again (section 9, D35).
 @pytest.mark.parametrize(
     ("reason", "code", "sentence", "after_welcome"),
     [
         (CloseReason.SHUTDOWN, RETRY, "the server is shutting down", False),
         (CloseReason.BUSY, FINAL, "the server is busy", False),
-        (CloseReason.BUSY, FINAL, "the server is busy", True),
         (CloseReason.REPLACED, FINAL, "replaced this connection", False),
         (CloseReason.REPLACED, FINAL, "replaced this connection", True),
         (CloseReason.PROTOCOL_ERROR, FINAL, "the server reports a protocol error", False),
@@ -1171,6 +1209,7 @@ def test_the_value_that_a_reconnect_loop_reads_is_final_not_the_text(
 def test_a_signal_ends_a_connect_that_is_waiting(
     config_file: Callable[..., Path],
     tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
     number: signal.Signals,
 ) -> None:
@@ -1180,6 +1219,8 @@ def test_a_signal_ends_a_connect_that_is_waiting(
     assert time.monotonic() - started < 2
     assert "Traceback" not in capsys.readouterr().err
     assert tuns.opened == []
+    assert messages(caplog, "stopped on request")
+    assert messages(caplog, "The VPN has stopped") == []  # there was no tunnel to lose
 
 
 @pytest.mark.parametrize("number", [signal.SIGINT, signal.SIGTERM])
@@ -1717,18 +1758,43 @@ def test_an_ip_that_cannot_list_the_rules_stops_the_client_before_it_logs_in(
     assert ip.netlink is not None and ip.netlink.closed  # and the socket of the watch is closed
 
 
+def client_help(capsys: pytest.CaptureFixture[str]) -> str:
+    """`busvpn client --help` on one line, so that the wrapping of the text does not matter."""
+    with pytest.raises(SystemExit):
+        cli.main(["client", "--help"])
+    return " ".join(capsys.readouterr().out.split())
+
+
 def test_the_help_names_the_routes_among_the_failures_of_exit_code_1(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
-    with pytest.raises(SystemExit):
-        cli.main(["client", "--help"])
-    out = " ".join(capsys.readouterr().out.split())
     assert (
         "1 another failure, for example the TUN device cannot be opened, "
-        "or a route of this machine would send private traffic around the VPN "
+        "or a route or a policy rule of this machine would send private traffic around the VPN "
         "(also one that appears while the client runs: it ends at once, and the traffic is "
         "not protected after that)"
+    ) in client_help(capsys)
+
+
+def test_the_help_says_that_busy_ends_the_client_only_at_the_first_attempt(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # D35. Whoever reads exit code 4 must not expect it from a client that has been connected.
+    out = client_help(capsys)
+    assert (
+        'busy (at the first attempt only: once the client has been connected, "busy" means '
+        "that another client took its place, and the client tries again)"
     ) in out
+
+
+def test_the_help_says_that_every_end_after_a_connection_tells_the_traffic_is_not_protected(
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    assert (
+        "after the client has been connected, every end (also exit code 0) says that the tunnel "
+        "is gone: the traffic for the private networks is then not protected, it leaves "
+        "unencrypted by the default route"
+    ) in client_help(capsys)
 
 
 # ---- 8. keepalive and dead peer detection -----------------------------------------------------
@@ -2136,7 +2202,8 @@ def test_the_old_connection_is_closed_and_told_before_the_next_attempt(
 
 
 # What the real server can say at a reconnect, and what the client then says. Every one of them
-# ends the program with code 4 (D32): the server said it, after a completed handshake.
+# ends the program with code 4 (D32): the server said it, after a completed handshake. BUSY is not
+# among them (D35): it is a place that another client holds for now, and it has its own tests.
 CHANGED_TUNNEL = "after the reconnect the server offers another tunnel"
 ANOTHER_MTU = encode(
     FrameType.WELCOME,
@@ -2147,7 +2214,6 @@ ANOTHER_MTU = encode(
 @pytest.mark.parametrize(
     ("answer", "sentence"),
     [
-        (says(close_frame(CloseReason.BUSY)), "the server is busy"),
         (says(close_frame(CloseReason.REPLACED)), "replaced this connection"),
         (says(close_frame(CloseReason.PROTOCOL_ERROR)), "the server reports a protocol error"),
         (
@@ -2164,7 +2230,6 @@ ANOTHER_MTU = encode(
         (says(welcome_frame("10.10.30.2/24", "10.10.30.1")), "(address 10.10.30.2/24 instead of"),
     ],
     ids=[
-        "busy",
         "replaced",
         "protocol error",
         "data before welcome",
@@ -2193,6 +2258,7 @@ def test_the_real_server_saying_no_at_a_reconnect_ends_the_program_with_code_4(
         assert "must be started again" in err
     assert len(tuns.opened) == 1 and tuns.opened[0].closed  # the device is removed at the end
     assert pauses(caplog) == [0.05]  # one pause and no second attempt after the answer
+    assert_the_tunnel_is_gone(caplog, tuns, logging.ERROR)
 
 
 def test_a_certificate_that_was_revoked_during_the_interruption_ends_the_program_with_code_4(
@@ -2218,13 +2284,119 @@ def test_a_certificate_that_was_revoked_during_the_interruption_ends_the_program
         == "busvpn: error: The peer refused our certificate: it has been revoked.\n"
     )
     assert len(tuns.opened) == 1 and tuns.opened[0].closed
+    assert_the_tunnel_is_gone(caplog, tuns, logging.ERROR)
 
 
-def test_client2_that_took_the_place_during_the_interruption_ends_the_program_with_code_4(
+def is_busy(script: Scripted, sock: socket.socket) -> None:
+    """What the real server says to a client that comes while the place is taken: BUSY, at once."""
+    tls = script.handshake(sock)
+    tls.sendall(close_frame(CloseReason.BUSY))
+    script.listen_until_the_end(tls)
+
+
+def test_busy_at_a_reconnect_is_a_passing_state_and_the_device_and_the_routes_stay(
+    quick_retries: None,
+    scripted: Callable[..., Scripted],
+    config_file: Callable[..., Path],
+    tuns: Tuns,
+    ip: FakeIp,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    # D35: another client took the place while this one was cut off. The place is free again
+    # when that one goes, and until then the traffic must be held back, not sent in the clear.
+    server = scripted(logs_in_and_breaks(), is_busy, is_busy, logs_in_and_stays())
+    seen: dict[str, list[str]] = {}
+
+    def during() -> None:
+        wait_for_log(caplog, "connected to")
+        seen["connected"] = list(ip.events)
+        wait_for_log(caplog, "attempt 2 failed")
+        assert not tuns.tun.closed
+        seen["busy"] = list(ip.events)
+        wait_for_log(caplog, "connected again after")
+        seen["again"] = list(ip.events)
+
+    assert run_cli(client_argv(config_file(server.port)), during, then=signal.SIGTERM) == 0
+    # Not one command and not one device in between: the routes of the first login carry the
+    # traffic again after the third.
+    assert seen["connected"] == seen["busy"] == seen["again"]
+    assert len(tuns.opened) == 1 and tuns.opened[0].closed
+    busy = "the server is busy, another client is connected"
+    assert messages(caplog, "attempt ") == [
+        f"attempt 1 failed: {busy}",
+        f"attempt 2 failed: {busy}",
+    ]
+    assert pauses(caplog) == [0.05, 0.1, 0.2]  # a pause before every attempt, the row doubles
+    assert "Traceback" not in capsys.readouterr().err
+    # The tunnel was not gone at any time before the signal, so the sentence comes once, at the
+    # end, as the user's own wish (INFO).
+    assert_the_tunnel_is_gone(caplog, tuns, logging.INFO)
+
+
+def test_a_place_that_stays_taken_is_asked_for_by_the_row_of_pauses_and_the_longest_is_kept(
+    monkeypatch: pytest.MonkeyPatch,
+    scripted: Callable[..., Scripted],
+    config_file: Callable[..., Path],
+    tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # The real constants with a clock that does not run: the pause between two attempts is
+    # written down and takes no time. The connect, the handshake and WELCOME wait as they do.
+    waited: list[float] = []
+    real_wait = client_module._wait
+
+    def wait(
+        watch: routes.RouteWatch,
+        seconds: float,
+        source: socket.socket | link_module.Link | None = None,
+        events: int = selectors.EVENT_READ,
+    ) -> bool:
+        if source is not None:
+            return real_wait(watch, seconds, source, events)
+        waited.append(seconds)
+        return False
+
+    monkeypatch.setattr(client_module, "_wait", wait)
+    # Seven times BUSY, then a login that breaks at once (the row starts anew), then a login.
+    server = scripted(
+        logs_in_and_breaks(), *[is_busy] * 7, logs_in_and_breaks(), logs_in_and_stays()
+    )
+
+    def during() -> None:
+        wait_until(lambda: len(messages(caplog, "connected again")) == 2, "two new logins")
+
+    assert run_cli(client_argv(config_file(server.port)), during, then=signal.SIGTERM) == 0
+    assert waited == [1, 2, 4, 8, 16, 30, 30, 30, 1]
+    assert len(messages(caplog, "attempt ")) == 7
+    assert len(tuns.opened) == 1
+
+
+def test_busy_after_welcome_at_the_first_login_is_a_passing_state_as_well(
+    quick_retries: None,
+    scripted: Callable[..., Scripted],
+    config_file: Callable[..., Path],
+    tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    # The real server says BUSY only instead of WELCOME. This is the rule of D35 that is not
+    # about the place: after a session has existed, BUSY is never what ends the program.
+    server = scripted(says(welcome_frame(), close_frame(CloseReason.BUSY)), logs_in_and_stays())
+
+    def during() -> None:
+        wait_for_log(caplog, "connected again after")
+
+    assert run_cli(client_argv(config_file(server.port)), during, then=signal.SIGTERM) == 0
+    assert messages(caplog, "the connection ended: the server is busy")
+    assert len(tuns.opened) == 1
+
+
+def test_client2_that_took_the_place_during_the_interruption_is_waited_for_and_client1_returns(
     real_server: Callable[..., Running],
     held_sessions: Callable[[int, str], ssl.SSLSocket],
     config_file: Callable[..., Path],
     tuns: Tuns,
+    ip: FakeIp,
     caplog: pytest.LogCaptureFixture,
     capsys: pytest.CaptureFixture[str],
     monkeypatch: pytest.MonkeyPatch,
@@ -2233,19 +2405,57 @@ def test_client2_that_took_the_place_during_the_interruption_ends_the_program_wi
     monkeypatch.setattr(client_module, "RETRY_FIRST", 1.0)
     monkeypatch.setattr(client_module, "RETRY_LONGEST", 1.0)
     server = real_server()
+    to_lan = ipv4_packet(CLIENT_IP, LAN_IP, ident=1)
+    seen: dict[str, list[str]] = {}
+    restarted: list[Running] = []
 
     def during() -> None:
         wait_for_log(caplog, "connected to")
+        seen["connected"] = list(ip.events)
         server.stop()
         wait_for_log(caplog, "attempt 1 failed")
-        held_sessions(real_server(server.port).port, "client2")
+        restarted.append(real_server(server.port))
+        client2 = held_sessions(server.port, "client2")
+        wait_for_log(caplog, "the server is busy")  # said by the real server, to client1
+        assert not tuns.tun.closed
+        seen["busy"] = list(ip.events)
+        client2.close()  # client2 goes, and the real server frees the place
+        wait_for_log(caplog, "connected again after")
+        tuns.tun.inject(to_lan)
+        wait_until(lambda: restarted[0].tun.written == [to_lan], "the packet at the server")
 
-    assert run_cli(client_argv(config_file(server.port)), during) == FINAL
-    assert (
-        capsys.readouterr().err
-        == "busvpn: error: the server is busy, another client is connected\n"
-    )
-    assert len(tuns.opened) == 1 and tuns.opened[0].closed
+    assert run_cli(client_argv(config_file(server.port)), during, then=signal.SIGTERM) == 0
+    assert seen["connected"] == seen["busy"]  # the device and its routes were there all the time
+    assert len(tuns.opened) == 1
+    assert "Traceback" not in capsys.readouterr().err
+    assert_the_tunnel_is_gone(caplog, tuns, logging.INFO)
+
+
+def test_a_tun_device_that_fails_after_the_login_ends_the_program_and_says_the_tunnel_is_gone(
+    scripted: Callable[..., Scripted],
+    config_file: Callable[..., Path],
+    tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
+    capsys: pytest.CaptureFixture[str],
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from busvpn.tun import TunError
+
+    server = scripted(logs_in_and_stays())
+
+    def broken() -> bytes:
+        raise TunError("cannot read from TUN device tun-test: Input/output error")
+
+    def during() -> None:
+        wait_for_log(caplog, "connected to")
+        monkeypatch.setattr(tuns.tun, "read", broken)
+        tuns.tun.inject(ipv4_packet(CLIENT_IP, LAN_IP))
+
+    assert run_cli(client_argv(config_file(server.port)), during) == 1
+    err = capsys.readouterr().err
+    assert err == "busvpn: error: cannot read from TUN device tun-test: Input/output error\n"
+    assert tuns.opened[0].closed
+    assert_the_tunnel_is_gone(caplog, tuns, logging.ERROR)
 
 
 def forged_alert(script: Scripted, sock: socket.socket) -> None:
@@ -2587,6 +2797,8 @@ def test_a_signal_ends_the_pause_between_attempts_at_once(
     assert "Traceback" not in capsys.readouterr().err
     assert tuns.opened[0].closed
     assert messages(caplog, "stopped on request")
+    # The user's own wish, but the device is gone and the traffic is not protected: INFO (D35).
+    assert_the_tunnel_is_gone(caplog, tuns, logging.INFO)
 
 
 @pytest.mark.parametrize("number", [signal.SIGINT, signal.SIGTERM])
@@ -2782,7 +2994,6 @@ def test_a_signal_during_the_clean_up_after_the_server_said_no_is_no_traceback(
 # fake netlink socket, and the client has to end at once, in whatever state it is in: carrying
 # packets, in the pause between attempts, in connect(), waiting for the handshake or for WELCOME.
 
-STOPPED = "The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now"
 FAST = 1.0  # seconds from the change to the closed device: far less than any pause or time limit
 HOST_ROUTE: Route = {"dst": "10.10.20.2", "gateway": "198.51.100.1", "dev": "eth0", "flags": []}
 SAME_AS_OURS: Route = {
@@ -2933,6 +3144,8 @@ def test_a_route_around_the_tunnel_ends_the_client_that_is_carrying_packets(
     assert says_why_the_vpn_stopped(capsys.readouterr().err, sentence)
     assert tuns.opened[0].closed and len(tuns.opened) == 1
     wait_for_log(caplog, SERVER_WAS_TOLD)  # the link was up, so the server heard it
+    # The message of the error says that the tunnel is gone, and the log does not say it again.
+    assert messages(caplog, "The VPN has stopped") == []
 
 
 def test_a_route_that_appears_in_the_pause_ends_the_client_at_once_not_after_the_pause(
@@ -3305,6 +3518,13 @@ def test_a_rule_that_exists_when_the_client_starts_is_trusted_and_named_in_one_w
 
 TO_CLIENT = hostile_stream.TO_CLIENT
 SENTINEL = ipv4_packet(SERVER_IP, CLIENT_IP, ident=0xBEEF)  # always passes: the last packet sent
+EVERY_KIND = hostile_stream.every_kind(SERVER_IP, CLIENT_IP)  # fixed examples, see hostile_stream
+# What the client says when a CLOSE does not end it. REPLACED and PROTOCOL_ERROR end it for good;
+# BUSY does not, after a session has existed (D35), and SHUTDOWN never does.
+GOES_ON_AFTER = {
+    CloseReason.SHUTDOWN: "the server is shutting down",
+    CloseReason.BUSY: "the server is busy",
+}
 HOSTILE_EXAMPLES = settings(
     max_examples=100, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
 )
@@ -3383,9 +3603,7 @@ def hear_hostile_server(
 
     stream += hostile_stream.data_frame(SENTINEL)
     want = hostile_stream.reference(stream, TO_CLIENT)
-    final = want.kind == "violation" or (
-        want.kind == "close" and want.reason is not CloseReason.SHUTDOWN
-    )
+    final = want.kind == "violation" or (want.kind == "close" and want.reason not in GOES_ON_AFTER)
     mark = len(caplog.records)
     tuns.opened.clear()
 
@@ -3426,7 +3644,12 @@ def hear_hostile_server(
                 "the frames behind the end"
             )
         assert device.closed, "the client left its device open"
-        assert [r for r in caplog.records[mark:] if r.levelno >= logging.ERROR] == []
+        # Every end after the login says that the tunnel is gone (D35): as an error when the
+        # server ended it, as information when the signal of the test did. Nothing else is an error.
+        gone = [r for r in caplog.records[mark:] if r.getMessage() == STOPPED]
+        assert [r.levelno for r in gone] == [logging.ERROR if final else logging.INFO]
+        errors = [r for r in caplog.records[mark:] if r.levelno >= logging.ERROR]
+        assert errors == (gone if final else [])
         written = list(device.written)
         hostile_stream.assert_sound(TO_CLIENT, written)
         if want.violation == "framing":  # the decoder discards the frames of that read
@@ -3444,7 +3667,8 @@ def hear_hostile_server(
         else:
             assert end is None, f"the client ended with {end}"
             if want.kind == "close":
-                assert logged("the server is shutting down")
+                assert want.reason is not None
+                assert logged(GOES_ON_AFTER[want.reason])
             elif want.complete:
                 assert not logged("the connection ended"), "nothing in the stream may end it"
                 wait_until(lambda: script.received, "the goodbye")
@@ -3472,19 +3696,19 @@ def test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_end_it_w
     seen = hostile_stream.Seen()
 
     @HOSTILE_EXAMPLES
+    @hostile_stream.examples_of(EVERY_KIND)
     @given(stream=hostile_stream.frame_streams(SOURCES, DESTINATIONS))
     def examples(stream: bytes) -> None:
         hear_hostile_server(config_file, pki_copy, tuns, caplog, seen, stream)
 
     examples()
-    # The guard against a test that proves nothing: the client was ended by a protocol violation
-    # of either kind (final; a second WELCOME is found in about one example in five), by a CLOSE
-    # that is final and by one that is not (SHUTDOWN), and was left connected, and packets did
-    # reach the device.
-    assert seen.count("violation-framing") and seen.count("violation-welcome"), seen
-    assert seen.count("close-SHUTDOWN"), seen
-    assert seen.count("close-BUSY") + seen.count("close-REPLACED") + seen.count("close-PROTO"), seen
-    assert seen.count("open-complete") and seen.packets_written >= 10, seen
+    # The guard against a test that proves nothing, and it is stricter than it was: the client was
+    # ended by a protocol violation of either kind, by each of the four CLOSE frames (the two that
+    # end it for good, and the two that do not), by a stream that is cut off in the middle of a
+    # frame, and was left connected, and packets did reach the device. A fixed example gives each
+    # kind in every run, the random ones only add to it.
+    hostile_stream.assert_every_kind_was_seen(seen, EVERY_KIND)
+    assert seen.packets_written >= 10, seen
 
 
 def test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason(
@@ -3494,11 +3718,13 @@ def test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_end_it_with
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     seen = hostile_stream.Seen()
+    fixed = {kind: EVERY_KIND[kind] for kind in ("violation-framing", "open-cut")}
 
     @HOSTILE_EXAMPLES
+    @hostile_stream.examples_of(fixed)
     @given(stream=hostile_stream.raw_streams(SOURCES, DESTINATIONS))
     def examples(stream: bytes) -> None:
         hear_hostile_server(config_file, pki_copy, tuns, caplog, seen, stream)
 
     examples()
-    assert seen.count("violation") and seen.count("open-cut"), seen  # a frame that is cut off
+    hostile_stream.assert_every_kind_was_seen(seen, fixed)  # a violation, a frame that is cut off

@@ -56,9 +56,14 @@ class LinkClosed(Exception):
     network failed, the peer went away (reset, silence, time-out, a CLOSE frame with reason
     SHUTDOWN), a TLS error or alert in the handshake (before the keys exist anybody on the
     network can send one), a certificate that this side refused. True is only an answer that
-    cannot be forged and will be the same next time: our certificate refused by an alert after
-    the handshake, BUSY, REPLACED, a protocol violation, a tunnel that does not fit. A refusal
-    is not final by itself: it is the text, `final` is the decision.
+    cannot be forged and that does not pass by itself: our certificate refused by an alert after
+    the handshake, REPLACED (otherwise two clients with one certificate would push each other out
+    in a loop), a protocol violation, a tunnel that does not fit, and BUSY at the first attempt.
+    BUSY is the one answer that does pass: after a session has existed, the client treats it as
+    a failure like the others and tries again (D35), because the place that another client took
+    while this one was cut off is free again after the server's silence limit. A refusal is not
+    final by itself: it is the text, `final` is the decision, and the client makes it
+    (client._ended_by).
     """
 
     def __init__(self, message: str, refusal: str | None = None, final: bool = False) -> None:

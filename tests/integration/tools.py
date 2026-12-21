@@ -94,6 +94,31 @@ def logged_at(program: Program, pattern: str) -> float:
     return datetime.strptime(match[1], "%Y-%m-%d %H:%M:%S").timestamp() + int(match[2]) / 1000
 
 
+# ---- what a client says when the tunnel is gone (D35) -------------------------------------------
+
+# Word for word what the user reads at the end of a client that has been connected, whatever
+# ended it (the same sentence as in routes.RouteWatch.poll).
+TUNNEL_GONE = (
+    r"The VPN has stopped: traffic for 10\.10\.10\.0/24, 10\.10\.20\.0/24 is not protected now"
+)
+
+
+def assert_the_tunnel_is_gone(client: Program, level: str) -> None:
+    """The log of a client that has ended after a session has the sentence once, at `level`: INFO
+    when the user's signal ended it (the sentence is then the last line), ERROR for any end that
+    nobody asked for (then the line after it is the reason, which `busvpn: error:` prints)."""
+    lines = client.log.strip().splitlines()
+    found = [
+        n for n, line in enumerate(lines) if re.search(_STAMP + rf"{level} {TUNNEL_GONE}$", line)
+    ]
+    said = client.log.count("The VPN has stopped")
+    last = len(lines) - 1 if level == "INFO" else len(lines) - 2
+    assert said == 1 and found == [last], client.failure_text(
+        f"the sentence of D35 is not once at {level} in the place before the end "
+        f"(said {said} times, at lines {found})"
+    )
+
+
 # ---- ping ---------------------------------------------------------------------------------------
 
 
@@ -244,8 +269,10 @@ class Capture:
             node, f"tcpdump {self.name}", command, ready=r"listening on ", stdout=self._path
         )
 
-    def stop(self) -> Pcap:
-        """End the capture. One that is empty, or has lost packets, fails the test."""
+    def stop(self, allow_empty: bool = False) -> Pcap:
+        """End the capture. One that is empty, or has lost packets, fails the test. allow_empty:
+        for a claim that nothing crosses this interface (T19 on tun0 when the tunnel is bypassed),
+        where an empty capture is the answer and not a broken run."""
         self._program.stop(signal.SIGINT)
         log = self._program.log
         counts = {}
@@ -253,7 +280,7 @@ class Capture:
             match = re.search(rf"(\d+) packets {what}", log)
             assert match, f"tcpdump printed no statistics: {log}"
             counts[what] = int(match[1])
-        if counts["captured"] == 0:
+        if counts["captured"] == 0 and not allow_empty:
             pytest.fail(f"the capture on {self.name} is empty, it proves nothing", pytrace=False)
         # "received by filter" is what reached tcpdump, "captured" what it has written.
         if counts["dropped by kernel"] or counts["captured"] != counts["received by filter"]:

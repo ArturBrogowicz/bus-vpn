@@ -1,0 +1,11 @@
+listen = "0.0.0.0"
+port = 8443
+tun = "tun0"
+server_address = "10.10.10.1/24"
+client_address = "10.10.10.2"
+mtu = 1400
+lan = ["10.10.20.0/24"]
+ca = "/tmp/t19-7o3sly5y/pki/root/ca.crt"
+cert = "/tmp/t19-7o3sly5y/pki/server/server.chain.crt"
+key = "/tmp/t19-7o3sly5y/pki/server/server.key"
+crl = "/tmp/t19-7o3sly5y/pki/crls.pem"

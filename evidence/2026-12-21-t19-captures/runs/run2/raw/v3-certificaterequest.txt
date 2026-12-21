@@ -1,0 +1,2 @@
+$ tshark -r captures/mtls-wan.pcap -n -d tcp.port==8443,tls -o tls.keylog_file:keys.log -Y tls.handshake.type==13 -T fields -E separator=/t -E occurrence=a -e ip.src -e tls.compress_certificate.algorithm
+203.0.113.2	1,3

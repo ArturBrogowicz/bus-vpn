@@ -1,0 +1,9 @@
+server = "203.0.113.2"
+port = 8443
+server_name = "vpn.bus.lab"
+tun = "tun0"
+tunnel = "10.10.10.0/24"
+lan = ["10.10.20.0/24"]
+ca = "/tmp/t19-117mbjq4/pki/root/ca.crt"
+cert = "/tmp/t19-117mbjq4/pki/clients/client2.chain.crt"
+key = "/tmp/t19-117mbjq4/pki/clients/client2.key"

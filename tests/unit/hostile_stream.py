@@ -27,16 +27,22 @@ One stream is sent in one TLS record (at most 16 KiB), so that the receiver sees
 a violation anywhere in it discards the frames that came before it in the same read
 (FrameDecoder.feed), while a WELCOME after login is found only when the frames in front of it were
 handled.
+
+Every test that draws streams at random also has one fixed stream for each kind of end that its
+guard demands (every_kind(), examples_of()). The guard says that a passing test has met each kind;
+that was left to chance until a run of 69 examples did not draw a single SHUTDOWN, and it failed one
+time in about fifteen without any fault in the program.
 """
 
 from __future__ import annotations
 
 import struct
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from ipaddress import IPv4Address, IPv4Network
 
+from hypothesis import example
 from hypothesis import strategies as st
 from test_framing import reference_decode
 from test_packets import explain_acceptance
@@ -132,6 +138,25 @@ def ip_packets(draw: st.DrawFn, sources: Sequence[str], destinations: Sequence[s
 
 def _any_data() -> st.SearchStrategy[bytes]:
     return st.binary(min_size=20, max_size=200)  # not meant to be a packet at all
+
+
+def plain_packet(source: str, destination: str, size: int = 40) -> bytes:
+    """A sound IPv4 packet (version 4, no options, the length that it says, ICMP). Whether a rule
+    passes it depends on the two addresses only."""
+    head = struct.pack(
+        "!BBHHHBBHII",
+        0x45,
+        0,
+        size,
+        0,
+        0,
+        64,
+        1,
+        0,
+        int(IPv4Address(source)),
+        int(IPv4Address(destination)),
+    )
+    return head + bytes(size - 20)
 
 
 # ---- frames and streams --------------------------------------------------------------------
@@ -237,6 +262,46 @@ def raw_streams(draw: st.DrawFn, sources: Sequence[str], destinations: Sequence[
     for _ in range(draw(st.integers(1, 3)) if damaged else 0):
         damaged[draw(st.integers(0, len(damaged) - 1))] = draw(st.integers(0, 255))
     return bytes(damaged)
+
+
+def every_kind(source: str, destination: str) -> dict[str, bytes]:
+    """One fixed stream for each kind of end that a guard demands, under the name that Seen gives
+    to the kind. `source` and `destination` are addresses that the direction under test allows.
+
+    The streams are the plainest form of each kind, with a good packet in front, and where the
+    rules say that frames behind the end are not handled, with one behind it as well: whoever
+    handles that one writes a packet too many, and the example finds it every time.
+    """
+    good = data_frame(plain_packet(source, destination))
+    kinds = {
+        # The decoder refuses the whole read, also the good packet in front of the unknown type.
+        "violation-framing": good + raw_frame(0x63, b"") + good,
+        "violation-welcome": good + raw_frame(FrameType.WELCOME, _WELCOME_PAYLOAD) + good,
+        "open-complete": good * 12 + raw_frame(FrameType.KEEPALIVE, b""),
+        # A DATA frame that promises 1000 bytes and has 10, with whatever the test sends behind it.
+        "open-cut": good * 2 + struct.pack("!BH", FrameType.DATA, 1000) + bytes(10),
+    }
+    for reason in CloseReason:
+        kinds[f"close-{reason.name}"] = good + raw_frame(FrameType.CLOSE, bytes([reason])) + good
+    return kinds
+
+
+def examples_of[F: Callable[..., object]](kinds: Mapping[str, bytes]) -> Callable[[F], F]:
+    """The decorator that adds each of the streams to a test as an explicit example, so that it
+    runs in every run, before the random ones."""
+
+    def decorate(test: F) -> F:
+        for stream in kinds.values():
+            test = example(stream=stream)(test)
+        return test
+
+    return decorate
+
+
+def assert_every_kind_was_seen(seen: Seen, kinds: Mapping[str, bytes]) -> None:
+    """The guard against a test that proves nothing, for the kinds that have a fixed example."""
+    missing = [kind for kind in kinds if not seen.count(kind)]
+    assert not missing, f"the examples did not reach {missing}: {seen}"
 
 
 # ---- the oracle ----------------------------------------------------------------------------

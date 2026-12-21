@@ -1,0 +1,2 @@
+$ tshark -r captures/revoked-wan.pcap -n -d tcp.port==8443,tls -Y tls.alert_message -T fields -E separator=/t -E occurrence=a -e frame.number
+(no output)

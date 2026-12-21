@@ -1,0 +1,50 @@
+=== --break tun-on-eth0, 2026-12-21T10:22:05+01:00
+ip netns list before the run: []
+exit code of captures.py: 1
+ip netns list after the run:  []
+FAIL  V2.1  marker on tun0: 0 frames (expected 20: 10 requests and 10 replies); 10/10 pings answered; tun0 counted 10 packets sent and 10 received; the route to 10.10.20.2 leads through tun0
+RESULT: FAIL, 1 of 21 checks failed: V2.1 (14 s)
+
+=== --break ping-around-tunnel, 2026-12-21T10:22:18+01:00
+ip netns list before the run: []
+exit code of captures.py: 1
+ip netns list after the run:  []
+FAIL  V2.1  marker on tun0: 0 frames (expected 20: 10 requests and 10 replies); 0/10 pings answered; tun0 counted 0 packets sent and 0 received; the route to 10.10.20.2 leads through tun0
+FAIL  V2.2  marker on the WAN (client eth0) while the tunnel is up: 10 frames; frames with a 10.10.x.x address: 10; IP frames that are not TCP port 8443: 10; from the start of the ping the WAN carried
+RESULT: FAIL, 2 of 21 checks failed: V2.1, V2.2 (15 s)
+
+=== --break control-in-tunnel, 2026-12-21T10:22:33+01:00
+ip netns list before the run: []
+exit code of captures.py: 1
+ip netns list after the run:  []
+FAIL  V2.3  positive control, the same ping without the tunnel: the route to 10.10.20.2 leads through tun0 (expected eth0, the client has ended); marker on the WAN 0 frames (expected 10, the requests)
+RESULT: FAIL, 1 of 21 checks failed: V2.3 (13 s)
+
+=== --break no-key-log, 2026-12-21T10:22:47+01:00
+ip netns list before the run: []
+exit code of captures.py: 1
+ip netns list after the run:  []
+FAIL  V3.1  CertificateRequest (13) from the server: 0 message(s) (the key log has 0 lines, was --keylog given?)
+FAIL  V3.2  certificate of the server: no Certificate (11) and no CompressedCertificate (25) from the server (the key log has 0 lines, was --keylog given?)
+FAIL  V3.3  certificate of the client: no Certificate (11) and no CompressedCertificate (25) from the client (the key log has 0 lines, was --keylog given?)
+FAIL  V3.4  CertificateVerify (15) from: nobody; each side proves that it holds the key of its certificate (the key log has 0 lines, was --keylog given?)
+FAIL  V4.2  revoked client, read with the key log: no alert 44 (the key log has 0 lines)
+RESULT: FAIL, 5 of 21 checks failed: V3.1, V3.2, V3.3, V3.4, V4.2 (14 s)
+
+=== --break expect-x25519, 2026-12-21T10:23:00+01:00
+ip netns list before the run: []
+exit code of captures.py: 1
+ip netns list after the run:  []
+FAIL  V1.3  key exchange group of the ServerHello: 4588 = X25519MLKEM768 (tshark's name), expected 29 = x25519; the ClientHello offered key shares for 4588,29
+RESULT: FAIL, 1 of 21 checks failed: V1.3 (14 s)
+
+=== --break tls12-server, 2026-12-21T10:23:14+01:00
+ip netns list before the run: []
+exit code of captures.py: 1
+ip netns list after the run:  []
+FAIL  V1.1  handshake messages readable on the WAN: ClientHello(1) from the client, ServerHello(2) from the server, Certificate(11) from the server, ServerKeyExchange(12) from the server, CertificateR
+FAIL  V1.2  TLS version (supported_versions): the ClientHello offers none and the ServerHello chose none; expected 0x0304 (TLS 1.3) and nothing else
+FAIL  V1.3  key exchange group of the ServerHello:  = ? (tshark's name), expected 4588 = X25519MLKEM768; the ClientHello offered key shares for 
+FAIL  V1.4  cipher suite of the ServerHello: 0xc02c = TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384; the log of the client says nothing
+RESULT: FAIL, 4 of 9 checks failed: V1.1, V1.2, V1.3, V1.4 (4 s)
+

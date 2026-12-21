@@ -1,0 +1,2 @@
+$ tshark -r captures/plain-wan.pcap -n -d tcp.port==8443,tls -Y tls.handshake.type==2 -T fields -E separator=/t -E occurrence=a -e tls.handshake.ciphersuite
+0x1302

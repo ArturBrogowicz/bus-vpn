@@ -1,6 +1,7 @@
-"""D03, D05: one client at a time. Another name is told "busy" and the first session goes on; the
-same name replaces its old session (after a network cut the old one may be dead and the server has
-not noticed yet).
+"""D03, D05: one client at a time. Another name is told "busy" and the first session goes on (at its
+first attempt that ends it with exit code 4, and D35 keeps that; the case after a cut is in
+test_reconnect.py); the same name replaces its old session (after a network cut the old one may be
+dead and the server has not noticed yet).
 
 The second connection comes from the WAN router, because tun0 and the routes belong to a node, and
 a second client in the first one's node would clash with them instead of testing the server.
@@ -9,6 +10,7 @@ a second client in the first one's node would clash with them instead of testing
 import signal
 
 from .harness import SESSION_ENDED, TUNNEL_SERVER, Lab
+from .tools import assert_the_tunnel_is_gone
 
 
 def test_another_name_is_told_busy_and_the_first_session_goes_on(lab: Lab) -> None:
@@ -61,6 +63,7 @@ def test_the_same_name_replaces_the_old_session(lab: Lab) -> None:
     assert old.log.strip().endswith(
         "busvpn: error: the server replaced this connection by a newer one"
     )
+    assert_the_tunnel_is_gone(old, "ERROR")  # a final end after a session (D35): the line before it
     assert lab.ping("wan", TUNNEL_SERVER, count=3).received == 3
     assert "tun0" not in lab.run("client", "ip", "-br", "link").stdout
     assert server.alive

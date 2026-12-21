@@ -1686,6 +1686,7 @@ def test_a_session_that_starts_and_ends_in_the_middle_of_a_flood_is_written_in_f
 
 TO_SERVER = hostile_stream.TO_SERVER
 SENTINEL = ipv4_packet(CLIENT_IP, SERVER_IP, ident=0xBEEF)  # always passes: the last packet sent
+EVERY_KIND = hostile_stream.every_kind(CLIENT_IP, SERVER_IP)  # fixed examples, see hostile_stream
 HOSTILE_EXAMPLES = settings(
     max_examples=100, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
 )
@@ -1826,16 +1827,17 @@ def test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_do_not_s
     sources, destinations = [CLIENT_IP, CLIENT_IP, "10.10.10.3"], [SERVER_IP, LAN_IP, "10.10.20.9"]
 
     @HOSTILE_EXAMPLES
+    @hostile_stream.examples_of(EVERY_KIND)
     @given(stream=hostile_stream.frame_streams(sources, destinations))
     def examples(stream: bytes) -> None:
         serve_hostile_input(config, pki_copy, caplog, seen, stream)
 
     examples()
-    # The guard against a test that proves nothing: every way of ending was seen, among them both
-    # kinds of violation, and packets did reach the device. Each of them is far more frequent than
-    # one example in 100 (a second WELCOME: about one in five).
-    assert seen.count("violation-framing") and seen.count("violation-welcome"), seen
-    assert seen.count("close") and seen.count("open-complete"), seen
+    # The guard against a test that proves nothing, and it is stricter than it was: every way of
+    # ending was seen, among them both kinds of violation and each of the four CLOSE frames, and
+    # packets did reach the device. A fixed example gives each kind in every run, the random ones
+    # only add to it.
+    hostile_stream.assert_every_kind_was_seen(seen, EVERY_KIND)
     assert seen.packets_written >= 10, seen
 
 
@@ -1846,10 +1848,13 @@ def test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_do_not_stop
     seen = hostile_stream.Seen()
     sources, destinations = [CLIENT_IP, CLIENT_IP, "10.10.10.3"], [SERVER_IP, LAN_IP, "10.10.20.9"]
 
+    fixed = {kind: EVERY_KIND[kind] for kind in ("violation-framing", "open-cut")}
+
     @HOSTILE_EXAMPLES
+    @hostile_stream.examples_of(fixed)
     @given(stream=hostile_stream.raw_streams(sources, destinations))
     def examples(stream: bytes) -> None:
         serve_hostile_input(config, pki_copy, caplog, seen, stream)
 
     examples()
-    assert seen.count("violation") and seen.count("open-cut"), seen  # a frame that is cut off
+    hostile_stream.assert_every_kind_was_seen(seen, fixed)  # a violation, a frame that is cut off

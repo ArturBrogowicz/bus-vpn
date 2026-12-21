@@ -11,7 +11,7 @@ The states and the way from one to the next. _stay_connected() is the loop that 
                      then an attempt: TCP, TLS handshake, WELCOME.
                        WELCOME that fits the first one: connected again, the row starts anew
                        final: the program ends
-                       any other failure: back to the pause
+                       any other failure, also BUSY (D35): back to the pause
 
 The order of the first login is the one of the plan (section 1, "Session"):
 
@@ -38,6 +38,17 @@ provably comes from the real server ends the program (LinkClosed.final): it is p
 keys of a completed handshake. Everything else is the network's business, and the client waits
 for it to heal. After login the server is trusted no further than the packet rules allow, and
 everything from it is checked first.
+
+BUSY is the exception among the answers of the server (D35). At the first attempt it is final, as
+the user is looking at the screen. After a session has existed it is only the place that another
+client took while this one was cut off, and the server frees it again, so it is retried like any
+other failure: ending for good would remove tun0, and the private traffic would follow the default
+route unencrypted (F1) without anybody attacking. REPLACED stays final, so that two clients with
+one certificate cannot push each other out in a loop.
+
+When the client ends after it has been connected, it says that the tunnel is gone and that the
+private traffic is not protected now (run_client), in the words of RouteWatch.poll(): "The VPN has
+stopped: traffic for ... is not protected now".
 """
 
 import errno
@@ -82,7 +93,9 @@ RETRY_FIRST = 1.0
 RETRY_LONGEST = 30.0
 
 # What a CLOSE frame of the server means for the user, and whether it is final (D32). SHUTDOWN
-# is the server's own business: it will be back. The others are the server saying no.
+# is the server's own business: it will be back. The others are the server saying no. BUSY is
+# final only as long as nothing has been connected yet: _ended_by() makes it a passing state after
+# that (D35).
 _SERVER_CLOSED = {
     CloseReason.SHUTDOWN: ("the server is shutting down", False),
     CloseReason.BUSY: ("the server is busy, another client is connected", True),
@@ -150,7 +163,14 @@ def run_client(config: ClientConfig, ctx: ssl.SSLContext) -> None:
     RouteError when the routes of the machine do not allow the VPN, at the start or later, while
     the client runs (RouteWatch). On every way out the server is told if it can be, and the
     device is removed.
+
+    From "connected" on, every way out says that the tunnel is gone (D35, F1): the device is
+    removed, and the traffic for the private networks follows the default route, unencrypted.
+    Nothing is said before that, because nothing was protected yet. A RouteError already says it
+    in its message (RouteWatch.poll()). A signal is the user's own wish, so it is an INFO line;
+    every other end is an ERROR, because the protection is lost without being asked.
     """
+    connected = False  # a session has existed: from then on the end says that the tunnel is gone
     try:
         # Open before the first check of the routes, so that nothing can slip in after it. Opening
         # also reads the policy rules: they are the rules of the start, taken before the login.
@@ -164,12 +184,28 @@ def run_client(config: ClientConfig, ctx: ssl.SSLContext) -> None:
                     server = first.welcome.server
                     watch.start(tun.name, server, config.tunnel, config.lan)
                     _say_connected(config, first)
+                    connected = True
                     _stay_connected(config, ctx, tun, first, watch)
             finally:
                 # Each session closes its own link. This one is for a failed set-up above.
                 first.link.close(CloseReason.SHUTDOWN)
     except KeyboardInterrupt:
         log.info("stopped on request")
+        if connected:
+            log.info(_gone(config))
+    except routes.RouteError:
+        raise  # says it already (RouteWatch.poll()), with the reason of the end in front of it
+    except Exception:
+        if connected:  # the device is closed by now, so the sentence is true
+            log.error(_gone(config))
+        raise
+
+
+def _gone(config: ClientConfig) -> str:
+    """The sentence for every end after a session has existed. It is the one of
+    RouteWatch.poll(), word for word, so that the user learns one sentence."""
+    networks = ", ".join(str(network) for network in (config.tunnel, *config.lan))
+    return f"The VPN has stopped: traffic for {networks} is not protected now"
 
 
 def _stay_connected(
@@ -222,8 +258,8 @@ def _reconnect(
     config: ClientConfig, ctx: ssl.SSLContext, first: Welcome, watch: routes.RouteWatch
 ) -> Login:
     """Pause, attempt, pause, attempt ... until the server logs us in. Raises LinkClosed only for
-    a final end. A signal ends the pause or the attempt at once, with KeyboardInterrupt, and so
-    does a route that leads around the tunnel (RouteError)."""
+    a final end: BUSY is not one here (D35). A signal ends the pause or the attempt at once, with
+    KeyboardInterrupt, and so does a route that leads around the tunnel (RouteError)."""
     backoff = Backoff()
     attempt = 0
     while True:
@@ -269,7 +305,7 @@ def _log_in(
         _wait_for(
             watch, link, link.handshake, HANDSHAKE_TIMEOUT, "the TLS handshake did not finish"
         )
-        welcome, early = _read_welcome(watch, link)
+        welcome, early = _read_welcome(watch, link, session_existed=first is not None)
         if problem := _welcome_problem(welcome, config.tunnel, first):
             raise _refuse(link, problem)
         return Login(link, welcome, early, time.monotonic(), _tls_text(tls))
@@ -369,13 +405,16 @@ def _wait(
     return False
 
 
-def _read_welcome(watch: routes.RouteWatch, link: Link) -> tuple[Welcome, list[Frame]]:
-    """Wait for WELCOME. Returns it with the frames that arrived behind it."""
+def _read_welcome(
+    watch: routes.RouteWatch, link: Link, session_existed: bool
+) -> tuple[Welcome, list[Frame]]:
+    """Wait for WELCOME. Returns it with the frames that arrived behind it. `session_existed` is
+    False for the first login only."""
     try:
         frames = _wait_for(watch, link, link.receive, WELCOME_TIMEOUT, "the server sent no WELCOME")
         (kind, payload), *later = frames
         if kind is FrameType.CLOSE:  # the server says why it will not go on, for example BUSY
-            raise _ended_by(CloseReason(payload[0]))
+            raise _ended_by(CloseReason(payload[0]), session_existed)
         if kind is not FrameType.WELCOME:
             raise FramingError(f"{kind.name} frame before WELCOME")
         return Welcome.unpack(payload), later
@@ -426,8 +465,12 @@ def _session(config: ClientConfig, welcome: Welcome, logged_in: float) -> Sessio
     return Session(config.server_name, outbound, inbound, logged_in)
 
 
-def _ended_by(reason: CloseReason) -> LinkClosed:
+def _ended_by(reason: CloseReason, session_existed: bool) -> LinkClosed:
+    """The end that a CLOSE frame of the server means. `session_existed`: this client has been
+    connected before, which is when BUSY is not final (D35)."""
     sentence, final = _SERVER_CLOSED[reason]
+    if reason is CloseReason.BUSY and session_existed:
+        final = False  # another client took our place while we were cut off, and it will leave
     return LinkClosed(sentence, final=final)
 
 
@@ -503,4 +546,4 @@ class Client:
     def _deliver(self, frames: list[Frame]) -> None:
         reason = frames_to_tun(frames, self._session, self._tun)
         if reason is not None:
-            raise _ended_by(reason)
+            raise _ended_by(reason, session_existed=True)
