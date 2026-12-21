@@ -1,0 +1,22 @@
+[Unit]
+Description=BUS VPN demo LAN: namespace busvpn-lan, lan0 10.10.20.1/24, web page on 10.10.20.2
+
+[Service]
+Type=exec
+# Root builds the network and nobody else does. The web server below is the main process: when
+# it ends, the unit ends and ExecStopPost removes the network again, also after a crash.
+ExecStartPre=/opt/busvpn/busvpn-lan.sh up
+# `ip netns exec` joins the namespace, setpriv then drops root: the web server runs as nobody and
+# keeps one capability, CAP_NET_BIND_SERVICE, which is what binding port 80 needs.
+ExecStart=/usr/sbin/ip netns exec busvpn-lan /usr/bin/setpriv --reuid=nobody --regid=nogroup --clear-groups --inh-caps=+net_bind_service --ambient-caps=+net_bind_service /usr/bin/python3 -u -B -m http.server 80 --bind 10.10.20.2 --directory /opt/busvpn/www
+ExecStopPost=/opt/busvpn/busvpn-lan.sh down
+
+# No ProtectSystem or other option that gives the unit a mount namespace of its own: `ip netns add`
+# writes to /run/netns, and its bind mount would then exist only inside the unit. That was not
+# tried and is not worth it for a unit that only runs `ip` and a one-line web server; the limit on
+# capabilities below is what is worth having.
+NoNewPrivileges=yes
+# Exactly what the commands above need, found by taking the capabilities away one by one: ip needs
+# CAP_NET_ADMIN (veth, addresses) and CAP_SYS_ADMIN (the namespace and its mounts), setpriv needs
+# CAP_SETUID and CAP_SETGID to become nobody, and CAP_NET_BIND_SERVICE to hand on.
+CapabilityBoundingSet=CAP_NET_ADMIN CAP_SYS_ADMIN CAP_SETUID CAP_SETGID CAP_NET_BIND_SERVICE

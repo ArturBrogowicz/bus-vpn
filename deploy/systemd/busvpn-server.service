@@ -1,0 +1,47 @@
+[Unit]
+Description=BUS VPN server (mutual TLS 1.3 tunnel)
+# The LAN behind the server has to exist first: server-net.sh up refuses without lan0 (exit 69).
+# Requires also stops this unit when the LAN unit is stopped.
+Requires=busvpn-lan.service
+After=busvpn-lan.service
+
+[Service]
+Type=exec
+User=busvpn
+Group=busvpn
+
+# "+" runs these two as root, without the restrictions below. Any non-zero exit of `up` (69: no
+# lan0, 78: another firewall uses connection tracking, 77: not root) means "do not start": the
+# server never runs without its firewall table (F2). `down` also runs after a failed start and
+# after a crash, and does nothing when the table is not there.
+ExecStartPre=+/opt/busvpn/server-net.sh up
+ExecStart=/opt/busvpn/venv/bin/busvpn server --config /etc/busvpn/server.toml
+ExecStopPost=+/opt/busvpn/server-net.sh down
+TimeoutStopSec=10
+
+# Rights. The server creates tun0 and gives it an address (CAP_NET_ADMIN) and needs nothing else.
+CapabilityBoundingSet=CAP_NET_ADMIN
+AmbientCapabilities=CAP_NET_ADMIN
+NoNewPrivileges=yes
+# DevicePolicy=closed forbids all devices but the standard ones, DeviceAllow adds /dev/net/tun.
+DevicePolicy=closed
+DeviceAllow=/dev/net/tun rw
+# The whole file system is read-only for the server, /etc/busvpn and its own code included. It
+# writes nothing: the log goes to the journal. /home is not visible, /tmp is its own.
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+# Only TCP to the clients; the ioctl calls that configure tun0 also go through an AF_INET socket.
+# (A socketpair, which the event loop uses to wake itself up, is not covered by this option.)
+RestrictAddressFamilies=AF_INET
+# Further limits, tested together with a client that connects and pings.
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+# No new namespaces: with CAP_NET_ADMIN a process could otherwise build a network of its own.
+RestrictNamespaces=yes
+# No memory that is writable and executable at the same time (nothing for injected code to run in).
+MemoryDenyWriteExecute=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+# ProtectKernelTunables is left out on purpose: it makes /proc/sys read-only, and the server has to
+# write /proc/sys/net/ipv6/conf/tun0/disable_ipv6 (D34).

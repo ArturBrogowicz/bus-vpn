@@ -1,0 +1,28 @@
+# Template of /etc/busvpn/client.toml on the client VM. client-bundle.sh puts it into the bundle,
+# install-client.sh installs it. Keys are explained in config/client.example.toml. Every path is
+# absolute, so that the client starts from any directory.
+#
+# client-bundle.sh loads this file with the project's own loader and compares it with
+# deploy/server.toml, so a server that moved or a different tunnel network is found before a
+# bundle is made, not at the first connection.
+
+# The host-only address of the server VM, not the home LAN: the server listens only there
+# (deploy/server.toml). The client VM is also in 192.168.1.0/24; that address would not answer.
+server = "192.168.56.10"
+port = 8443
+# The name in the server certificate, checked on every connection (D28). It is not a DNS name
+# that has to resolve: the client connects to the address above.
+server_name = "vpn.bus.lab"
+tun = "tun0"
+
+# What the server must announce (a different tunnel ends the connection) and the network behind
+# it that this client talks to: the demo LAN of busvpn-lan.service.
+tunnel = "10.10.10.0/24"
+lan = ["10.10.20.0/24"]
+
+# Installed by install-client.sh: the files belong to root, the key is 0600. The client refuses
+# a certificate that group or others can write and a key that they can read or write, so do not
+# copy the files by hand with scp or cp: the umask of this Debian is 0002.
+ca = "/etc/busvpn/ca.crt"
+cert = "/etc/busvpn/client.chain.crt"
+key = "/etc/busvpn/client.key"

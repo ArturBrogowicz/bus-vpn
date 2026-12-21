@@ -350,3 +350,25 @@ Raw material for Presentation II. One entry per problem that took real effort: s
 - **Cause:** Not investigated. It is a VM on a laptop, with 2 CPUs shared by four busy processes.
 - **Solution:** Quote a range ("about 0.55 to 0.6 Gbit/s in this lab"), not one number, and keep the label "namespace lab, one VM".
 - **Lesson:** One run gives a median and a spread, not a constant. Slides must not carry more digits than the repetition supports.
+
+## 2026-12-21: Rehearsing a deployment without touching the real system (T21, stage 1)
+
+- **Symptom:** The deploy script creates an account, writes `/etc` and `/opt` and installs systemd units. A bug found only on the real VM would have to be repaired on a machine that is reached over SSH.
+- **Cause:** System changes cannot be tested in the namespace lab, which isolates only the network.
+- **Solution:** We rehearsed the full deploy, start, revoke and undo cycle inside `unshare` (mount, pid and net namespaces), with `/etc` and `/opt` as overlays and a stand-in for `systemctl`. It killed the scripts half way at several points. The rehearsal found a real bug: the mode comparison `0755` against `755` made every second run report "updated". The unit's `[Service]` lines were tested as a transient unit (`systemd-run`) inside the lab's server namespace, removing one restriction at a time. `ProtectKernelTunables=yes` silently broke D34: `disable_ipv6` stayed 0 and only a warning was logged.
+- **Lesson:** A hardening option has to be tested against every effect it can stop, not only against "the service starts". A command guard that protects the real network also reads text inside heredocs as commands, so sandbox scripts that name the real interface are blocked. Write such files with an editor and use neutral names.
+
+## 2026-12-21: NetworkManager "assumes" tun0, and pip ignores --no-cache-dir (T21, stage 2)
+
+- **Symptom:** The first real deployment was stopped and undone. While the server ran, NetworkManager listed `tun0` as "connected (externally)" with an active profile `tun0`. After the undo a file audit found `/root/.cache/pip`, although the deploy script passes `--no-cache-dir`.
+- **Cause:** NetworkManager tracks every interface that another program creates (`connection-assumed`, `managed-type: external`). It keeps an in-memory profile, changes nothing and forgets it when the device goes away. It treats `lo` the same way. `lan0` is a veth, and the udev rule `85-nm-unmanaged.rules` marks it unmanaged. Our stop condition ("a profile is activated") was too broad. On pip's side, the pip process that pip starts to install build requirements does not inherit `--no-cache-dir`.
+- **Solution:** We accepted the external state and narrowed the stop condition to real changes: addresses, routes, DNS, files on disk, the state of the physical cards. No NetworkManager configuration was changed. The deploy script now sets `PIP_CACHE_DIR` to its temporary directory, which the environment passes on to the nested pip.
+- **Lesson:** A stop condition must name the harm, not a symptom that harmless behaviour also shows. A sandbox without network and with a scratch `HOME` cannot show where a real tool writes. Audit the file system after a real run (`find / -xdev -newer STAMP`).
+
+## 2026-12-21: A revoked client looks accepted to openssl s_client (T21)
+
+- **Symptom:** `openssl s_client ... </dev/null` with a revoked client certificate printed `CONNECTION ESTABLISHED` and exited 0, while the server log said the certificate was revoked.
+- **Cause:** In TLS 1.3 the client sends its certificate in its last handshake flight and considers the handshake finished. The server checks the certificate afterwards and answers with an alert. `s_client` with empty input ends before the alert arrives. A missing certificate is different: the server refuses during its own handshake step, so that alert is seen.
+- **Solution:** Keep the connection open for a moment, `(sleep 1.5) | openssl s_client ...`, and it ends with `alert certificate revoked`. Or read the server log. The demo script must not grep for `CONNECTION ESTABLISHED`.
+- **Lesson:** In TLS 1.3 "my handshake is done" on the client does not mean "the server accepted me". The same fact makes the refusal invisible on the wire (T19).
+

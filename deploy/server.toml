@@ -1,0 +1,23 @@
+# Template of /etc/busvpn/server.toml on the server VM, installed by deploy/deploy-server.sh.
+# Keys are explained in config/server.example.toml. Every path is absolute, because the service
+# runs from /opt/busvpn and not from the repository. A second run of deploy-server.sh replaces
+# the installed file with this one.
+
+# Only the host-only network (enp0s8) reaches the VPN port. The home LAN on enp0s3, which
+# carries SSH, does not.
+listen = "192.168.56.10"
+port = 8443
+tun = "tun0"
+
+server_address = "10.10.10.1/24"
+client_address = "10.10.10.2"
+mtu = 1400
+# The demo LAN: namespace busvpn-lan, see deploy/busvpn-lan.sh.
+lan = ["10.10.20.0/24"]
+
+# Owned by root, so that the service account cannot change whom it trusts (F13). The CA keys are
+# not here and never will be (D13).
+ca = "/etc/busvpn/ca.crt"
+cert = "/etc/busvpn/server.chain.crt"
+key = "/etc/busvpn/server.key"       # owned by busvpn, mode 0600
+crl = "/etc/busvpn/crls.pem"         # replaced by deploy/publish-crl.sh with an atomic rename
