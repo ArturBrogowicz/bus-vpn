@@ -1,0 +1,9 @@
+harness-pid 1466822
+2026-12-21 14:08:46,079 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-21 14:08:46,080 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-21 14:08:46,085 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-21 14:08:46,085 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-21 14:09:18,938 INFO session ended: to server: 506421 packets, 647933977 bytes, dropped: none; from server: 337200 packets, 271381714 bytes, dropped: none; lasted 33 s
+2026-12-21 14:09:18,948 INFO closed TUN device tun0
+2026-12-21 14:09:18,949 INFO stopped on request
+2026-12-21 14:09:18,949 INFO The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now

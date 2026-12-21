@@ -1,0 +1,11 @@
+$ tshark -r captures/plain-wan.pcap -n -d tcp.port==8443,tls -Y 'ip.src==198.51.100.2 && tcp.len>0 && frame.time_epoch>=1797859391.470374' -T fields -E separator=/t -E occurrence=a -e tcp.len
+109
+109
+109
+109
+109
+109
+109
+109
+109
+109

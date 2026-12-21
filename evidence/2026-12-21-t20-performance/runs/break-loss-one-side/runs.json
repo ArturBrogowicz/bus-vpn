@@ -1,0 +1,1011 @@
+{
+ "meta": {
+  "date": "2026-12-21T14:08:33+01:00",
+  "commit": "4b2c572",
+  "tree": "tree clean; performance.py is committed",
+  "mode": "DAMAGED ON PURPOSE (--break loss-one-side): netem drops packets towards the client only, none towards the server (R3). NOT EVIDENCE.",
+  "tools": "kernel 6.12.122+deb13-amd64; Python 3.13.5; OpenSSL 3.5.10 1 Dec 2026; iperf 3.18 (cJSON 1.7.15); ping from iputils 20240905; TShark (Wireshark) 4.4.19; tcpdump version 4.99.5",
+  "host": "2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory, load average 0.69 at the start, tcp_congestion_control cubic",
+  "plan": "1 runs per point, iperf3 3 s, 10 pings, 10 pings under load, 2 client starts per kind, loss runs of 3 s",
+  "seconds": "3",
+  "loss_seconds": "3",
+  "pings": "10",
+  "ticks_per_second": "100"
+ },
+ "iperf": [
+  {
+   "series": "throughput",
+   "path": "baseline",
+   "direction": "fwd",
+   "loss": 0.0,
+   "index": 1,
+   "command": "iperf3 -c 203.0.113.2 -t 3 -J",
+   "raw": "iperf3-throughput-baseline-fwd-01.json",
+   "error": "",
+   "mbit": 40328.09939590044,
+   "payload": 15130558464,
+   "retransmits": 1659,
+   "rtt_mean_ms": 0.033,
+   "rtt_max_ms": 0.051,
+   "zero_seconds": 0,
+   "intervals": 3,
+   "receiver_end": 3.001492,
+   "wall": 3.020183691987768,
+   "ticks_client": 0,
+   "ticks_server": 0,
+   "vm_ticks": 358,
+   "quiet": 0.0,
+   "tun": {
+    "rx_bytes": 0,
+    "tx_bytes": 0,
+    "rx_packets": 0,
+    "tx_packets": 0
+   },
+   "eth": {
+    "rx_bytes": 20707552,
+    "tx_bytes": 15155796107,
+    "rx_packets": 313739,
+    "tx_packets": 346010
+   },
+   "outer": {
+    "acked": 0,
+    "received": 0,
+    "retrans": 0
+   },
+   "netem": {},
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R2": "",
+    "R5": ""
+   }
+  },
+  {
+   "series": "throughput",
+   "path": "tunnel",
+   "direction": "fwd",
+   "loss": 0.0,
+   "index": 1,
+   "command": "iperf3 -c 10.10.20.2 -t 3 -J",
+   "raw": "iperf3-throughput-tunnel-fwd-01.json",
+   "error": "",
+   "mbit": 532.8549493274718,
+   "payload": 200540160,
+   "retransmits": 28,
+   "rtt_mean_ms": 8.825,
+   "rtt_max_ms": 9.656,
+   "zero_seconds": 0,
+   "intervals": 3,
+   "receiver_end": 3.010803,
+   "wall": 3.038834520004457,
+   "ticks_client": 182,
+   "ticks_server": 241,
+   "vm_ticks": 438,
+   "quiet": 0.0,
+   "tun": {
+    "rx_bytes": 2685318,
+    "tx_bytes": 208927616,
+    "rx_packets": 51708,
+    "tx_packets": 149250
+   },
+   "eth": {
+    "rx_bytes": 3192146,
+    "tx_bytes": 210675318,
+    "rx_packets": 4958,
+    "tx_packets": 14947
+   },
+   "outer": {
+    "acked": 209688085,
+    "received": 2864906,
+    "retrans": 1
+   },
+   "netem": {},
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R1": "",
+    "R5": ""
+   }
+  },
+  {
+   "series": "throughput",
+   "path": "baseline",
+   "direction": "rev",
+   "loss": 0.0,
+   "index": 1,
+   "command": "iperf3 -c 203.0.113.2 -t 3 -J -R",
+   "raw": "iperf3-throughput-baseline-rev-01.json",
+   "error": "",
+   "mbit": 42457.001636305664,
+   "payload": 15928131584,
+   "retransmits": 270,
+   "rtt_mean_ms": -1.0,
+   "rtt_max_ms": -1.0,
+   "zero_seconds": 0,
+   "intervals": 3,
+   "receiver_end": 3.001273,
+   "wall": 3.0221290010085795,
+   "ticks_client": 0,
+   "ticks_server": 0,
+   "vm_ticks": 326,
+   "quiet": 0.0,
+   "tun": {
+    "rx_bytes": 0,
+    "tx_bytes": 0,
+    "rx_packets": 0,
+    "tx_packets": 0
+   },
+   "eth": {
+    "rx_bytes": 15953772599,
+    "tx_bytes": 20772890,
+    "rx_packets": 364229,
+    "tx_packets": 314731
+   },
+   "outer": {
+    "acked": 0,
+    "received": 0,
+    "retrans": 0
+   },
+   "netem": {},
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R2": "",
+    "R5": ""
+   }
+  },
+  {
+   "series": "throughput",
+   "path": "tunnel",
+   "direction": "rev",
+   "loss": 0.0,
+   "index": 1,
+   "command": "iperf3 -c 10.10.20.2 -t 3 -J -R",
+   "raw": "iperf3-throughput-tunnel-rev-01.json",
+   "error": "",
+   "mbit": 674.6613052735397,
+   "payload": 253100032,
+   "retransmits": 53,
+   "rtt_mean_ms": -1.0,
+   "rtt_max_ms": -1.0,
+   "zero_seconds": 0,
+   "intervals": 3,
+   "receiver_end": 3.00121,
+   "wall": 3.028386441001203,
+   "ticks_client": 239,
+   "ticks_server": 218,
+   "vm_ticks": 484,
+   "quiet": 0.0,
+   "tun": {
+    "rx_bytes": 263647715,
+    "tx_bytes": 2354070,
+    "rx_packets": 188334,
+    "tx_packets": 45241
+   },
+   "eth": {
+    "rx_bytes": 265817045,
+    "tx_bytes": 3114065,
+    "rx_packets": 18386,
+    "tx_packets": 8978
+   },
+   "outer": {
+    "acked": 2521440,
+    "received": 264603569,
+    "retrans": 0
+   },
+   "netem": {},
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R1": "",
+    "R5": ""
+   }
+  },
+  {
+   "series": "loaded",
+   "path": "baseline",
+   "direction": "fwd",
+   "loss": 0.0,
+   "index": 1,
+   "command": "iperf3 -c 203.0.113.2 -t 6 -J",
+   "raw": "iperf3-loaded-baseline-fwd-01.json",
+   "error": "",
+   "mbit": 40615.56516425847,
+   "payload": 30468603904,
+   "retransmits": 0,
+   "rtt_mean_ms": 0.026,
+   "rtt_max_ms": 0.047,
+   "zero_seconds": 0,
+   "intervals": 6,
+   "receiver_end": 6.001365,
+   "wall": 6.0207818129856605,
+   "ticks_client": 0,
+   "ticks_server": 0,
+   "vm_ticks": 670,
+   "quiet": 0.0,
+   "tun": {
+    "rx_bytes": 0,
+    "tx_bytes": 0,
+    "rx_packets": 0,
+    "tx_packets": 0
+   },
+   "eth": {
+    "rx_bytes": 41894203,
+    "tx_bytes": 30514946410,
+    "rx_packets": 634750,
+    "tx_packets": 696188
+   },
+   "outer": {
+    "acked": 25,
+    "received": 25,
+    "retrans": 0
+   },
+   "netem": {},
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R2": ""
+   }
+  },
+  {
+   "series": "loaded",
+   "path": "tunnel",
+   "direction": "fwd",
+   "loss": 0.0,
+   "index": 1,
+   "command": "iperf3 -c 10.10.20.2 -t 6 -J",
+   "raw": "iperf3-loaded-tunnel-fwd-01.json",
+   "error": "",
+   "mbit": 558.4723692982445,
+   "payload": 419692544,
+   "retransmits": 56,
+   "rtt_mean_ms": 7.985,
+   "rtt_max_ms": 11.198,
+   "zero_seconds": 0,
+   "intervals": 6,
+   "receiver_end": 6.012008,
+   "wall": 6.044443064020015,
+   "ticks_client": 373,
+   "ticks_server": 492,
+   "vm_ticks": 885,
+   "quiet": 0.0,
+   "tun": {
+    "rx_bytes": 5047841,
+    "tx_bytes": 436651451,
+    "rx_packets": 97148,
+    "tx_packets": 311920
+   },
+   "eth": {
+    "rx_bytes": 6150591,
+    "tx_bytes": 440277761,
+    "rx_packets": 11546,
+    "tx_packets": 30888
+   },
+   "outer": {
+    "acked": 438238422,
+    "received": 5388543,
+    "retrans": 1
+   },
+   "netem": {},
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R1": ""
+   }
+  },
+  {
+   "series": "loss",
+   "path": "tunnel",
+   "direction": "fwd",
+   "loss": 0.0,
+   "index": 1,
+   "command": "iperf3 -c 10.10.20.2 -t 3 -J",
+   "raw": "iperf3-loss-tunnel-fwd-loss0-01.json",
+   "error": "",
+   "mbit": 268.52687694416704,
+   "payload": 101711872,
+   "retransmits": 203,
+   "rtt_mean_ms": 22.956,
+   "rtt_max_ms": 24.678,
+   "zero_seconds": 0,
+   "intervals": 3,
+   "receiver_end": 3.030218,
+   "wall": 3.2235426269762684,
+   "ticks_client": 139,
+   "ticks_server": 143,
+   "vm_ticks": 284,
+   "quiet": 0.0,
+   "tun": {
+    "rx_bytes": 1411211,
+    "tx_bytes": 107292046,
+    "rx_packets": 27255,
+    "tx_packets": 76655
+   },
+   "eth": {
+    "rx_bytes": 1970666,
+    "tx_bytes": 112924899,
+    "rx_packets": 6850,
+    "tx_packets": 79382
+   },
+   "outer": {
+    "acked": 107684239,
+    "received": 1515878,
+    "retrans": 1
+   },
+   "netem": {
+    "bytes": 114895972,
+    "packets": 86235,
+    "drops": 0,
+    "c0_packets": 6852,
+    "c0_drops": 0,
+    "s0_packets": 79383,
+    "s0_drops": 0
+   },
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R1": "",
+    "R3": ""
+   }
+  },
+  {
+   "series": "loss",
+   "path": "baseline",
+   "direction": "fwd",
+   "loss": 0.0,
+   "index": 1,
+   "command": "iperf3 -c 203.0.113.2 -t 3 -J",
+   "raw": "iperf3-loss-baseline-fwd-loss0-01.json",
+   "error": "",
+   "mbit": 665.8385034006856,
+   "payload": 251658240,
+   "retransmits": 2,
+   "rtt_mean_ms": 21.387,
+   "rtt_max_ms": 22.786,
+   "zero_seconds": 0,
+   "intervals": 3,
+   "receiver_end": 3.023655,
+   "wall": 3.2009975900000427,
+   "ticks_client": 0,
+   "ticks_server": 0,
+   "vm_ticks": 76,
+   "quiet": 0.0,
+   "tun": {
+    "rx_bytes": 0,
+    "tx_bytes": 0,
+    "rx_packets": 0,
+    "tx_packets": 0
+   },
+   "eth": {
+    "rx_bytes": 964570,
+    "tx_bytes": 263200568,
+    "rx_packets": 14184,
+    "tx_packets": 173891
+   },
+   "outer": {
+    "acked": 0,
+    "received": 0,
+    "retrans": 0
+   },
+   "netem": {
+    "bytes": 264165468,
+    "packets": 188080,
+    "drops": 0,
+    "c0_packets": 14187,
+    "c0_drops": 0,
+    "s0_packets": 173893,
+    "s0_drops": 0
+   },
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R2": "",
+    "R3": ""
+   }
+  },
+  {
+   "series": "loss",
+   "path": "tunnel",
+   "direction": "fwd",
+   "loss": 0.5,
+   "index": 1,
+   "command": "iperf3 -c 10.10.20.2 -t 3 -J",
+   "raw": "iperf3-loss-tunnel-fwd-loss0.5-01.json",
+   "error": "",
+   "mbit": 89.51524255872219,
+   "payload": 33816576,
+   "retransmits": 189,
+   "rtt_mean_ms": 26.022,
+   "rtt_max_ms": 27.502,
+   "zero_seconds": 0,
+   "intervals": 3,
+   "receiver_end": 3.022196,
+   "wall": 3.285761929990258,
+   "ticks_client": 48,
+   "ticks_server": 55,
+   "vm_ticks": 98,
+   "quiet": 0.0,
+   "tun": {
+    "rx_bytes": 537011,
+    "tx_bytes": 35777122,
+    "rx_packets": 10355,
+    "tx_packets": 25573
+   },
+   "eth": {
+    "rx_bytes": 726000,
+    "tx_bytes": 37663202,
+    "rx_packets": 2242,
+    "tx_packets": 26540
+   },
+   "outer": {
+    "acked": 35908555,
+    "received": 576799,
+    "retrans": 3
+   },
+   "netem": {
+    "bytes": 38389620,
+    "packets": 28786,
+    "drops": 11,
+    "c0_packets": 2244,
+    "c0_drops": 11,
+    "s0_packets": 26542,
+    "s0_drops": 0
+   },
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R1": "",
+    "R3": "s0 dropped nothing of 26542 packets at a setting of 0.5 %"
+   }
+  },
+  {
+   "series": "loss",
+   "path": "baseline",
+   "direction": "fwd",
+   "loss": 0.5,
+   "index": 1,
+   "command": "iperf3 -c 203.0.113.2 -t 3 -J",
+   "raw": "iperf3-loss-baseline-fwd-loss0.5-01.json",
+   "error": "",
+   "mbit": 690.12282151717,
+   "payload": 261881856,
+   "retransmits": 2,
+   "rtt_mean_ms": 21.414,
+   "rtt_max_ms": 24.006,
+   "zero_seconds": 0,
+   "intervals": 3,
+   "receiver_end": 3.035771,
+   "wall": 3.178876099002082,
+   "ticks_client": 0,
+   "ticks_server": 0,
+   "vm_ticks": 90,
+   "quiet": 0.009900990099009901,
+   "tun": {
+    "rx_bytes": 0,
+    "tx_bytes": 0,
+    "rx_packets": 0,
+    "tx_packets": 0
+   },
+   "eth": {
+    "rx_bytes": 929671,
+    "tx_bytes": 273926011,
+    "rx_packets": 14065,
+    "tx_packets": 180973
+   },
+   "outer": {
+    "acked": 0,
+    "received": 0,
+    "retrans": 0
+   },
+   "netem": {
+    "bytes": 274855946,
+    "packets": 195042,
+    "drops": 72,
+    "c0_packets": 14067,
+    "c0_drops": 72,
+    "s0_packets": 180975,
+    "s0_drops": 0
+   },
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R2": "",
+    "R3": "s0 dropped nothing of 180975 packets at a setting of 0.5 %"
+   }
+  },
+  {
+   "series": "loss",
+   "path": "tunnel",
+   "direction": "fwd",
+   "loss": 1.0,
+   "index": 1,
+   "command": "iperf3 -c 10.10.20.2 -t 3 -J",
+   "raw": "iperf3-loss-tunnel-fwd-loss1-01.json",
+   "error": "",
+   "mbit": 102.66796289539745,
+   "payload": 38797312,
+   "retransmits": 23,
+   "rtt_mean_ms": 25.129,
+   "rtt_max_ms": 26.988,
+   "zero_seconds": 0,
+   "intervals": 3,
+   "receiver_end": 3.023129,
+   "wall": 3.1936169039981905,
+   "ticks_client": 54,
+   "ticks_server": 62,
+   "vm_ticks": 101,
+   "quiet": 0.009900990099009901,
+   "tun": {
+    "rx_bytes": 659177,
+    "tx_bytes": 40908138,
+    "rx_packets": 12744,
+    "tx_packets": 29238
+   },
+   "eth": {
+    "rx_bytes": 864460,
+    "tx_bytes": 43067423,
+    "rx_packets": 2400,
+    "tx_packets": 30399
+   },
+   "outer": {
+    "acked": 41057914,
+    "received": 705648,
+    "retrans": 1
+   },
+   "netem": {
+    "bytes": 43932169,
+    "packets": 32801,
+    "drops": 24,
+    "c0_packets": 2401,
+    "c0_drops": 24,
+    "s0_packets": 30400,
+    "s0_drops": 0
+   },
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R1": "",
+    "R3": "s0 dropped nothing of 30400 packets at a setting of 1 %"
+   }
+  },
+  {
+   "series": "loss",
+   "path": "baseline",
+   "direction": "fwd",
+   "loss": 1.0,
+   "index": 1,
+   "command": "iperf3 -c 203.0.113.2 -t 3 -J",
+   "raw": "iperf3-loss-baseline-fwd-loss1-01.json",
+   "error": "",
+   "mbit": 721.5378471553637,
+   "payload": 273547264,
+   "retransmits": 0,
+   "rtt_mean_ms": 20.511,
+   "rtt_max_ms": 20.64,
+   "zero_seconds": 0,
+   "intervals": 3,
+   "receiver_end": 3.032936,
+   "wall": 3.3754202679847367,
+   "ticks_client": 0,
+   "ticks_server": 0,
+   "vm_ticks": 103,
+   "quiet": 0.0,
+   "tun": {
+    "rx_bytes": 0,
+    "tx_bytes": 0,
+    "rx_packets": 0,
+    "tx_packets": 0
+   },
+   "eth": {
+    "rx_bytes": 1117858,
+    "tx_bytes": 286055739,
+    "rx_packets": 16640,
+    "tx_packets": 188992
+   },
+   "outer": {
+    "acked": 0,
+    "received": 0,
+    "retrans": 0
+   },
+   "netem": {
+    "bytes": 287173667,
+    "packets": 205633,
+    "drops": 164,
+    "c0_packets": 16640,
+    "c0_drops": 164,
+    "s0_packets": 188993,
+    "s0_drops": 0
+   },
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R2": "",
+    "R3": "s0 dropped nothing of 188993 packets at a setting of 1 %"
+   }
+  },
+  {
+   "series": "loss",
+   "path": "tunnel",
+   "direction": "fwd",
+   "loss": 2.0,
+   "index": 1,
+   "command": "iperf3 -c 10.10.20.2 -t 3 -J",
+   "raw": "iperf3-loss-tunnel-fwd-loss2-01.json",
+   "error": "",
+   "mbit": 158.9813174903555,
+   "payload": 60162048,
+   "retransmits": 964,
+   "rtt_mean_ms": 35.055,
+   "rtt_max_ms": 52.626,
+   "zero_seconds": 0,
+   "intervals": 3,
+   "receiver_end": 3.027377,
+   "wall": 3.1893913810199592,
+   "ticks_client": 78,
+   "ticks_server": 83,
+   "vm_ticks": 157,
+   "quiet": 0.0,
+   "tun": {
+    "rx_bytes": 831811,
+    "tx_bytes": 63047720,
+    "rx_packets": 15889,
+    "tx_packets": 45052
+   },
+   "eth": {
+    "rx_bytes": 1134065,
+    "tx_bytes": 66374692,
+    "rx_packets": 3676,
+    "tx_packets": 46736
+   },
+   "outer": {
+    "acked": 63277454,
+    "received": 891413,
+    "retrans": 2
+   },
+   "netem": {
+    "bytes": 67509039,
+    "packets": 50414,
+    "drops": 83,
+    "c0_packets": 3678,
+    "c0_drops": 83,
+    "s0_packets": 46736,
+    "s0_drops": 0
+   },
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R1": "",
+    "R3": "s0 dropped nothing of 46736 packets at a setting of 2 %"
+   }
+  },
+  {
+   "series": "loss",
+   "path": "baseline",
+   "direction": "fwd",
+   "loss": 2.0,
+   "index": 1,
+   "command": "iperf3 -c 203.0.113.2 -t 3 -J",
+   "raw": "iperf3-loss-baseline-fwd-loss2-01.json",
+   "error": "",
+   "mbit": 704.9265586841375,
+   "payload": 266207232,
+   "retransmits": 0,
+   "rtt_mean_ms": 27.553,
+   "rtt_max_ms": 41.613,
+   "zero_seconds": 0,
+   "intervals": 3,
+   "receiver_end": 3.021106,
+   "wall": 3.1658452650008257,
+   "ticks_client": 0,
+   "ticks_server": 0,
+   "vm_ticks": 98,
+   "quiet": 0.01,
+   "tun": {
+    "rx_bytes": 0,
+    "tx_bytes": 0,
+    "rx_packets": 0,
+    "tx_packets": 0
+   },
+   "eth": {
+    "rx_bytes": 1010331,
+    "tx_bytes": 278458083,
+    "rx_packets": 15170,
+    "tx_packets": 183968
+   },
+   "outer": {
+    "acked": 0,
+    "received": 0,
+    "retrans": 0
+   },
+   "netem": {
+    "bytes": 279468678,
+    "packets": 199142,
+    "drops": 260,
+    "c0_packets": 15172,
+    "c0_drops": 260,
+    "s0_packets": 183970,
+    "s0_drops": 0
+   },
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R2": "",
+    "R3": "s0 dropped nothing of 183970 packets at a setting of 2 %"
+   }
+  },
+  {
+   "series": "loss-gso-on",
+   "path": "baseline",
+   "direction": "fwd",
+   "loss": 1.0,
+   "index": 1,
+   "command": "iperf3 -c 203.0.113.2 -t 3 -J",
+   "raw": "iperf3-loss-gso-on-baseline-fwd-loss1-01.json",
+   "error": "",
+   "mbit": 1127.7330799706763,
+   "payload": 426115072,
+   "retransmits": 3,
+   "rtt_mean_ms": 21.77,
+   "rtt_max_ms": 22.709,
+   "zero_seconds": 0,
+   "intervals": 3,
+   "receiver_end": 3.022808,
+   "wall": 3.1646519009955227,
+   "ticks_client": 0,
+   "ticks_server": 0,
+   "vm_ticks": 8,
+   "quiet": 0.0,
+   "tun": {
+    "rx_bytes": 0,
+    "tx_bytes": 0,
+    "rx_packets": 0,
+    "tx_packets": 0
+   },
+   "eth": {
+    "rx_bytes": 85462,
+    "tx_bytes": 427468655,
+    "rx_packets": 1289,
+    "tx_packets": 8090
+   },
+   "outer": {
+    "acked": 0,
+    "received": 0,
+    "retrans": 0
+   },
+   "netem": {
+    "bytes": 446487009,
+    "packets": 296241,
+    "drops": 15,
+    "c0_packets": 1290,
+    "c0_drops": 15,
+    "s0_packets": 294951,
+    "s0_drops": 0
+   },
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R2": ""
+   }
+  }
+ ],
+ "ping": [
+  {
+   "series": "idle",
+   "path": "baseline",
+   "index": 1,
+   "command": "ping -D -c 10 -i 0.2 -W 1 -s 56 203.0.113.2",
+   "raw": "ping-idle-baseline-01.txt",
+   "sent": 10,
+   "received": 10,
+   "rtts": [
+    0.033,
+    0.064,
+    0.058,
+    0.064,
+    0.048,
+    0.069,
+    0.065,
+    0.064,
+    0.056,
+    0.049
+   ],
+   "summary": {
+    "min": 0.033,
+    "avg": 0.057,
+    "max": 0.069,
+    "mdev": 0.01
+   },
+   "tun": {
+    "rx_bytes": 0,
+    "tx_bytes": 0,
+    "rx_packets": 0,
+    "tx_packets": 0
+   },
+   "eth": {
+    "rx_bytes": 980,
+    "tx_bytes": 980,
+    "rx_packets": 10,
+    "tx_packets": 10
+   },
+   "quiet": 0.009900990099009901,
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R2": ""
+   }
+  },
+  {
+   "series": "idle",
+   "path": "tunnel",
+   "index": 1,
+   "command": "ping -D -c 10 -i 0.2 -W 1 -s 56 10.10.20.2",
+   "raw": "ping-idle-tunnel-01.txt",
+   "sent": 10,
+   "received": 10,
+   "rtts": [
+    0.693,
+    0.736,
+    0.885,
+    0.897,
+    0.746,
+    0.926,
+    0.851,
+    0.876,
+    0.887,
+    0.83
+   ],
+   "summary": {
+    "min": 0.693,
+    "avg": 0.832,
+    "max": 0.926,
+    "mdev": 0.075
+   },
+   "tun": {
+    "rx_bytes": 840,
+    "tx_bytes": 840,
+    "rx_packets": 10,
+    "tx_packets": 10
+   },
+   "eth": {
+    "rx_bytes": 1816,
+    "tx_bytes": 2410,
+    "rx_packets": 11,
+    "tx_packets": 20
+   },
+   "quiet": 0.0,
+   "checks": {
+    "R4": "",
+    "R6": "",
+    "R1": ""
+   }
+  },
+  {
+   "series": "loaded",
+   "path": "baseline",
+   "index": 1,
+   "command": "ping -D -c 10 -i 0.2 -W 2 -s 56 203.0.113.2",
+   "raw": "ping-loaded-baseline-01.txt",
+   "sent": 10,
+   "received": 10,
+   "rtts": [
+    0.02,
+    0.06,
+    0.021,
+    0.021,
+    0.022,
+    0.022,
+    0.021,
+    0.021,
+    0.021,
+    0.023
+   ],
+   "summary": {
+    "min": 0.02,
+    "avg": 0.025,
+    "max": 0.06,
+    "mdev": 0.011
+   },
+   "tun": {},
+   "eth": {},
+   "quiet": 0.0,
+   "checks": {
+    "R4": ""
+   }
+  },
+  {
+   "series": "loaded",
+   "path": "tunnel",
+   "index": 1,
+   "command": "ping -D -c 10 -i 0.2 -W 2 -s 56 10.10.20.2",
+   "raw": "ping-loaded-tunnel-01.txt",
+   "sent": 10,
+   "received": 10,
+   "rtts": [
+    8.56,
+    4.24,
+    5.63,
+    0.835,
+    3.48,
+    8.26,
+    5.52,
+    6.11,
+    4.89,
+    7.44
+   ],
+   "summary": {
+    "min": 0.835,
+    "avg": 5.496,
+    "max": 8.563,
+    "mdev": 2.213
+   },
+   "tun": {},
+   "eth": {},
+   "quiet": 0.0,
+   "checks": {
+    "R4": ""
+   }
+  }
+ ],
+ "setup": [
+  {
+   "kind": "plain",
+   "index": 1,
+   "launch_to_connected": 0.10650944709777832,
+   "wire": {},
+   "checks": {
+    "S1": ""
+   }
+  },
+  {
+   "kind": "plain",
+   "index": 2,
+   "launch_to_connected": 0.1096796989440918,
+   "wire": {},
+   "checks": {
+    "S1": ""
+   }
+  },
+  {
+   "kind": "capture",
+   "index": 1,
+   "launch_to_connected": 0.10835790634155273,
+   "wire": {
+    "launch_to_syn": 0.09575176239013672,
+    "serverhello": 0.0016620159149169922,
+    "client_flight": 0.0025331974029541016,
+    "welcome": 0.003451108932495117,
+    "welcome_to_connected": 0.009155035018920898
+   },
+   "checks": {
+    "S1": ""
+   }
+  },
+  {
+   "kind": "capture",
+   "index": 2,
+   "launch_to_connected": 0.1097252368927002,
+   "wire": {
+    "launch_to_syn": 0.0953211784362793,
+    "serverhello": 0.0032138824462890625,
+    "client_flight": 0.004256010055541992,
+    "welcome": 0.005045890808105469,
+    "welcome_to_connected": 0.00935816764831543
+   },
+   "checks": {
+    "S1": ""
+   }
+  }
+ ],
+ "reference": {
+  "command": "openssl speed -evp aes-256-gcm -seconds 1",
+  "quiet": 0.0,
+  "kbytes": {
+   "16": 45200.02,
+   "64": 170932.35,
+   "256": 623451.9,
+   "1024": 1818508.29,
+   "8192": 4365038.26,
+   "16384": 4894834.69
+  }
+ }
+}

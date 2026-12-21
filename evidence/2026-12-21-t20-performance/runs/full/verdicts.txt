@@ -1,0 +1,144 @@
+T20 performance. Namespace lab, one VM, 2 CPUs; client, server, LAN host and iperf3 share the same CPUs. The throughput is therefore limited by the CPU and is not a network figure.
+date    2026-12-21T11:36:04+01:00
+commit  8bfb889, tree clean; the script is committed
+tools   kernel 6.12.122+deb13-amd64; Python 3.13.5; OpenSSL 3.5.10 1 Dec 2026; iperf 3.18 (cJSON 1.7.15); ping from iputils 20240905; TShark (Wireshark) 4.4.19; tcpdump version 4.99.5
+host    2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory, load average 0.46 at the start, tcp_congestion_control cubic
+plan    5 runs per point, iperf3 10 s, 100 pings, 40 pings under load, 10 client starts per kind
+mode    Full run.
+
+PASS  L1  cold start; netns-lab.sh check says 'lab ok: WAN works, LAN is private'
+
+Without the tunnel
+PASS  C0  before the client starts, `iperf3 -c 10.10.20.2` fails with a timeout (expected, the packets are dropped): 'unable to connect to server - server may have stopped running or use a different port, firewall issue, etc.: Connection timed out'
+
+Reference: openssl speed, the cipher of the tunnel, 3 s a block
+  AES-256-GCM, one core, Mbit/s: 16 bytes 356, 64 bytes 1359, 256 bytes 4949, 1024 bytes 14526, 8192 bytes 34813, 16384 bytes 38725
+
+Set-up time of the client (10 starts without and with a capture)
+  setup plain #1                                108 ms from the start to 'connected'
+  setup plain #2                                109 ms from the start to 'connected'
+  setup plain #3                                110 ms from the start to 'connected'
+  setup plain #4                                110 ms from the start to 'connected'
+  setup plain #5                                109 ms from the start to 'connected'
+  setup plain #6                                111 ms from the start to 'connected'
+  setup plain #7                                108 ms from the start to 'connected'
+  setup plain #8                                108 ms from the start to 'connected'
+  setup plain #9                                110 ms from the start to 'connected'
+  setup plain #10                               108 ms from the start to 'connected'
+  setup capture #1                              109 ms from the start to 'connected'  = 96 to the SYN + 4.1 SYN to WELCOME + 8.5 to the line
+  setup capture #2                              110 ms from the start to 'connected'  = 97 to the SYN + 3.9 SYN to WELCOME + 8.7 to the line
+  setup capture #3                              107 ms from the start to 'connected'  = 94 to the SYN + 3.7 SYN to WELCOME + 9.2 to the line
+  setup capture #4                              106 ms from the start to 'connected'  = 94 to the SYN + 3.4 SYN to WELCOME + 8.4 to the line
+  setup capture #5                              109 ms from the start to 'connected'  = 95 to the SYN + 4.8 SYN to WELCOME + 9.1 to the line
+  setup capture #6                              112 ms from the start to 'connected'  = 98 to the SYN + 4.8 SYN to WELCOME + 9.1 to the line
+  setup capture #7                              110 ms from the start to 'connected'  = 96 to the SYN + 5.1 SYN to WELCOME + 8.9 to the line
+  setup capture #8                              111 ms from the start to 'connected'  = 99 to the SYN + 4.1 SYN to WELCOME + 8.0 to the line
+  setup capture #9                              108 ms from the start to 'connected'  = 96 to the SYN + 3.5 SYN to WELCOME + 9.0 to the line
+  setup capture #10                             114 ms from the start to 'connected'  = 102 to the SYN + 3.7 SYN to WELCOME + 9.2 to the line
+
+Throughput, 5 runs of 10 s per point
+  throughput baseline fwd #1                   39851.1 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+  throughput tunnel fwd #1                       540.2 Mbit/s  retransmits 88  cpu client  61 % server  81 %
+  throughput baseline rev #1                   31459.9 Mbit/s  retransmits 541  cpu client   0 % server   0 %
+  throughput tunnel rev #1                       610.0 Mbit/s  retransmits 88  cpu client  78 % server  74 %
+  throughput baseline fwd #2                   34124.2 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+  throughput tunnel fwd #2                       553.1 Mbit/s  retransmits 124  cpu client  61 % server  85 %
+  throughput baseline rev #2                   33297.9 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+  throughput tunnel rev #2                       604.8 Mbit/s  retransmits 16  cpu client  78 % server  73 %
+  throughput baseline fwd #3                   32377.1 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+  throughput tunnel fwd #3                       538.9 Mbit/s  retransmits 33  cpu client  61 % server  83 %
+  throughput baseline rev #3                   33002.9 Mbit/s  retransmits 527  cpu client   0 % server   0 %
+  throughput tunnel rev #3                       600.3 Mbit/s  retransmits 652  cpu client  78 % server  74 %
+  throughput baseline fwd #4                   32259.7 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+  throughput tunnel fwd #4                       513.7 Mbit/s  retransmits 95  cpu client  61 % server  81 %
+  throughput baseline rev #4                   33547.8 Mbit/s  retransmits 489  cpu client   0 % server   0 %
+  throughput tunnel rev #4                       588.3 Mbit/s  retransmits 81  cpu client  78 % server  73 %
+  throughput baseline fwd #5                   31908.8 Mbit/s  retransmits 685  cpu client   0 % server   0 %
+  throughput tunnel fwd #5                       537.7 Mbit/s  retransmits 69  cpu client  62 % server  83 %
+  throughput baseline rev #5                   32675.2 Mbit/s  retransmits 635  cpu client   0 % server   0 %
+  throughput tunnel rev #5                       596.0 Mbit/s  retransmits 49  cpu client  78 % server  74 %
+
+Latency, 5 runs of ping -c 100 -i 0.2, then next to iperf3
+  ping idle baseline #1                       avg 0.060 ms  mdev 0.006 ms  100/100 answered
+  ping idle tunnel #1                         avg 0.837 ms  mdev 0.221 ms  100/100 answered
+  ping idle baseline #2                       avg 0.058 ms  mdev 0.007 ms  100/100 answered
+  ping idle tunnel #2                         avg 0.826 ms  mdev 0.077 ms  100/100 answered
+  ping idle baseline #3                       avg 0.061 ms  mdev 0.022 ms  100/100 answered
+  ping idle tunnel #3                         avg 0.810 ms  mdev 0.069 ms  100/100 answered
+  ping idle baseline #4                       avg 0.059 ms  mdev 0.006 ms  100/100 answered
+  ping idle tunnel #4                         avg 0.830 ms  mdev 0.080 ms  100/100 answered
+  ping idle baseline #5                       avg 0.061 ms  mdev 0.006 ms  100/100 answered
+  ping idle tunnel #5                         avg 0.836 ms  mdev 0.077 ms  100/100 answered
+  loaded baseline fwd #1                       33939.0 Mbit/s  retransmits 0
+  loaded tunnel fwd #1                           560.1 Mbit/s  retransmits 49
+  loaded baseline fwd #2                       39533.9 Mbit/s  retransmits 1103
+  loaded tunnel fwd #2                           540.1 Mbit/s  retransmits 83
+  loaded baseline fwd #3                       36109.9 Mbit/s  retransmits 0
+  loaded tunnel fwd #3                           536.5 Mbit/s  retransmits 140
+  loaded baseline fwd #4                       37684.7 Mbit/s  retransmits 549
+  loaded tunnel fwd #4                           554.4 Mbit/s  retransmits 62
+  loaded baseline fwd #5                       32041.0 Mbit/s  retransmits 903
+  loaded tunnel fwd #5                           556.2 Mbit/s  retransmits 79
+
+Packet loss, 10 ms delay in each direction, 5 runs per point
+  loss tunnel fwd loss 0 % #1                    300.6 Mbit/s  retransmits 356
+  loss baseline fwd loss 0 % #1                  697.3 Mbit/s  retransmits 0
+  loss tunnel fwd loss 0 % #2                    309.8 Mbit/s  retransmits 853
+  loss baseline fwd loss 0 % #2                  713.1 Mbit/s  retransmits 22
+  loss tunnel fwd loss 0 % #3                    348.1 Mbit/s  retransmits 155
+  loss baseline fwd loss 0 % #3                  720.2 Mbit/s  retransmits 0
+  loss tunnel fwd loss 0 % #4                    275.3 Mbit/s  retransmits 395
+  loss baseline fwd loss 0 % #4                  700.1 Mbit/s  retransmits 5
+  loss tunnel fwd loss 0 % #5                    323.8 Mbit/s  retransmits 390
+  loss baseline fwd loss 0 % #5                  686.7 Mbit/s  retransmits 7
+  loss tunnel fwd loss 0.5 % #1                    9.6 Mbit/s  retransmits 0
+  loss baseline fwd loss 0.5 % #1                  8.3 Mbit/s  retransmits 47
+  loss tunnel fwd loss 0.5 % #2                   11.7 Mbit/s  retransmits 0
+  loss baseline fwd loss 0.5 % #2                  8.4 Mbit/s  retransmits 41
+  loss tunnel fwd loss 0.5 % #3                    8.0 Mbit/s  retransmits 0
+  loss baseline fwd loss 0.5 % #3                  9.6 Mbit/s  retransmits 44
+  loss tunnel fwd loss 0.5 % #4                    9.6 Mbit/s  retransmits 0
+  loss baseline fwd loss 0.5 % #4                  8.2 Mbit/s  retransmits 38
+  loss tunnel fwd loss 0.5 % #5                   10.2 Mbit/s  retransmits 0
+  loss baseline fwd loss 0.5 % #5                  7.7 Mbit/s  retransmits 47
+  loss tunnel fwd loss 1 % #1                      6.4 Mbit/s  retransmits 0
+  loss baseline fwd loss 1 % #1                    6.4 Mbit/s  retransmits 55
+  loss tunnel fwd loss 1 % #2                      6.6 Mbit/s  retransmits 0
+  loss baseline fwd loss 1 % #2                    6.9 Mbit/s  retransmits 47
+  loss tunnel fwd loss 1 % #3                      6.1 Mbit/s  retransmits 0
+  loss baseline fwd loss 1 % #3                    7.3 Mbit/s  retransmits 64
+  loss tunnel fwd loss 1 % #4                      5.8 Mbit/s  retransmits 0
+  loss baseline fwd loss 1 % #4                    6.7 Mbit/s  retransmits 44
+  loss tunnel fwd loss 1 % #5                      7.1 Mbit/s  retransmits 0
+  loss baseline fwd loss 1 % #5                    6.2 Mbit/s  retransmits 55
+  loss tunnel fwd loss 2 % #1                      3.6 Mbit/s  retransmits 0
+  loss baseline fwd loss 2 % #1                    4.0 Mbit/s  retransmits 65
+  loss tunnel fwd loss 2 % #2                      4.3 Mbit/s  retransmits 0
+  loss baseline fwd loss 2 % #2                    3.6 Mbit/s  retransmits 74
+  loss tunnel fwd loss 2 % #3                      4.5 Mbit/s  retransmits 0
+  loss baseline fwd loss 2 % #3                    3.7 Mbit/s  retransmits 62
+  loss tunnel fwd loss 2 % #4                      4.4 Mbit/s  retransmits 0
+  loss baseline fwd loss 2 % #4                    3.3 Mbit/s  retransmits 68
+  loss tunnel fwd loss 2 % #5                      4.2 Mbit/s  retransmits 0
+  loss baseline fwd loss 2 % #5                    4.1 Mbit/s  retransmits 67
+  loss-gso-on baseline fwd loss 1 % #1            51.7 Mbit/s  retransmits 519
+  loss-gso-on baseline fwd loss 1 % #2             8.6 Mbit/s  retransmits 69
+  loss-gso-on baseline fwd loss 1 % #3            62.0 Mbit/s  retransmits 275
+  loss-gso-on baseline fwd loss 1 % #4            68.5 Mbit/s  retransmits 658
+  loss-gso-on baseline fwd loss 1 % #5            34.6 Mbit/s  retransmits 252
+
+PASS  R1  every tunnel run went through the tunnel (40 runs and pings): tun0 counted 1.04 to 1.19 times the iperf3 payload and the TCP connection to port 8443 1.04 to 1.20 times it (never less; the rest is headers and TLS)
+PASS  R2  every baseline run stayed out of the tunnel (45 runs and pings): the counters of tun0 grew by at most 0 packets and bytes, the connection to port 8443 carried at most 100 bytes (keepalives), and eth0 carried the payload
+PASS  R3  the loss took effect (40 runs): netem dropped 0.00 to 0.00 % at 0 %, 0.37 to 0.69 % at 0.5 %, 0.79 to 1.02 % at 1 %, 1.77 to 2.26 % at 2 % of the packets that crossed the router, and the qdiscs passed the payload (accepted: a factor of 3 around the setting)
+PASS  R4  no run failed silently: all 95 iperf3 runs and pings gave a result
+PASS  R5  the CPU time belongs to the programs (20 runs): 61 to 85 % of a core in the tunnel runs, 0.0 to 0.0 % in the baseline runs
+PASS  R6  the VM was quiet before every run (85 runs, at most 2.0% busy)
+PASS  S1  every client start reached 'connected', the capture shows its handshake (20 starts)
+NOTE  G1  control, baseline at a setting of 1 % with the offloading of the devices left on (5 runs): netem dropped 0.10 to 0.59 % of the packets. A packet of up to 64 KB counts as one there. The loss series runs with gso_max_segs 1 on both ends of the WAN, so that every packet is one segment
+
+PASS  C1  the throwaway PKI is deleted
+PASS  C2  no namespace left (ip netns list is empty)
+PASS  C3  the real system is unchanged (ip -br link, ip route, ip_forward, tcp_no_metrics_save)
+
+RESULT: PASS, 12 of 12 checks (1106 s)
+kept in /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t20-performance/runs/full

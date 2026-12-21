@@ -1,0 +1,15 @@
+$ openssl speed -evp aes-256-gcm -seconds 1
+version: 3.5.10
+built on: Tue Dec  1 21:17:49 2026 UTC
+options: bn(64,64)
+compiler: gcc -fPIC -pthread -m64 -Wa,--noexecstack -Wall -fzero-call-used-regs=used-gpr -Wa,--noexecstack -g -O2 -Werror=implicit-function-declaration -ffile-prefix-map=/build/reproducible-path/openssl-3.5.10=. -fstack-protector-strong -fstack-clash-protection -Wformat -Werror=format-security -fcf-protection -DOPENSSL_USE_NODELETE -DL_ENDIAN -DOPENSSL_PIC -DOPENSSL_BUILDING_OPENSSL -DZLIB -DZSTD -DNDEBUG -Wdate-time -D_FORTIFY_SOURCE=2
+CPUINFO: OPENSSL_ia32cap=0xfef83203078bffff:0x00000000208c0529:0x0000000000000000:0x0000000000000000:0x0000000000000000
+The 'numbers' are in 1000s of bytes per second processed.
+type             16 bytes     64 bytes    256 bytes   1024 bytes   8192 bytes  16384 bytes
+AES-256-GCM      44963.96k   169855.68k   622052.35k  1813286.91k  4391264.26k  4857987.07k
+Doing AES-256-GCM ops for 1s on 16 size blocks: 2782145 AES-256-GCM ops in 0.99s
+Doing AES-256-GCM ops for 1s on 64 size blocks: 2653995 AES-256-GCM ops in 1.00s
+Doing AES-256-GCM ops for 1s on 256 size blocks: 2429892 AES-256-GCM ops in 1.00s
+Doing AES-256-GCM ops for 1s on 1024 size blocks: 1770788 AES-256-GCM ops in 1.00s
+Doing AES-256-GCM ops for 1s on 8192 size blocks: 536043 AES-256-GCM ops in 1.00s
+Doing AES-256-GCM ops for 1s on 16384 size blocks: 296508 AES-256-GCM ops in 1.00s

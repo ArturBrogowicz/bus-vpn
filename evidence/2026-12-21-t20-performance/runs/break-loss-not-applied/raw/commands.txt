@@ -1,0 +1,21 @@
+control-no-tunnel.json	client	iperf3 -c 10.10.20.2 -t 1 -J --connect-timeout 1500
+openssl-speed.txt	host, outside the lab	openssl speed -evp aes-256-gcm -seconds 1
+iperf3-throughput-baseline-fwd-01.json	client	iperf3 -c 203.0.113.2 -t 3 -J
+iperf3-throughput-tunnel-fwd-01.json	client	iperf3 -c 10.10.20.2 -t 3 -J
+iperf3-throughput-baseline-rev-01.json	client	iperf3 -c 203.0.113.2 -t 3 -J -R
+iperf3-throughput-tunnel-rev-01.json	client	iperf3 -c 10.10.20.2 -t 3 -J -R
+ping-idle-baseline-01.txt	client	ping -D -c 10 -i 0.2 -W 1 -s 56 203.0.113.2
+ping-idle-tunnel-01.txt	client	ping -D -c 10 -i 0.2 -W 1 -s 56 10.10.20.2
+iperf3-loaded-baseline-fwd-01.json	client	iperf3 -c 203.0.113.2 -t 6 -J
+ping-loaded-baseline-01.txt	client	ping -D -c 10 -i 0.2 -W 2 -s 56 203.0.113.2
+iperf3-loaded-tunnel-fwd-01.json	client	iperf3 -c 10.10.20.2 -t 6 -J
+ping-loaded-tunnel-01.txt	client	ping -D -c 10 -i 0.2 -W 2 -s 56 10.10.20.2
+iperf3-loss-tunnel-fwd-loss0-01.json	client	iperf3 -c 10.10.20.2 -t 3 -J
+iperf3-loss-baseline-fwd-loss0-01.json	client	iperf3 -c 203.0.113.2 -t 3 -J
+iperf3-loss-tunnel-fwd-loss0.5-01.json	client	iperf3 -c 10.10.20.2 -t 3 -J
+iperf3-loss-baseline-fwd-loss0.5-01.json	client	iperf3 -c 203.0.113.2 -t 3 -J
+iperf3-loss-tunnel-fwd-loss1-01.json	client	iperf3 -c 10.10.20.2 -t 3 -J
+iperf3-loss-baseline-fwd-loss1-01.json	client	iperf3 -c 203.0.113.2 -t 3 -J
+iperf3-loss-tunnel-fwd-loss2-01.json	client	iperf3 -c 10.10.20.2 -t 3 -J
+iperf3-loss-baseline-fwd-loss2-01.json	client	iperf3 -c 203.0.113.2 -t 3 -J
+iperf3-loss-gso-on-baseline-fwd-loss1-01.json	client	iperf3 -c 203.0.113.2 -t 3 -J

@@ -1,0 +1,15 @@
+# Exit codes and namespace lists of the T20 runs of 2026-12-21 (console output, copied)
+full run (--label full), commit 8bfb889: exit 0
+drops.py (--label drops), commit a56ecec: exit 0
+
+the five breakages (--quick --break NAME --out runs/break-NAME), commit a56ecec:
+tunnel-bypass exit 1
+--- after tunnel-bypass: []
+baseline-through-tunnel exit 1
+--- after baseline-through-tunnel: []
+loss-not-applied exit 1
+--- after loss-not-applied: []
+iperf-error exit 1
+--- after iperf-error: []
+cpu-wrong-pid exit 1
+--- after cpu-wrong-pid: []

@@ -1,0 +1,42 @@
+selftest of the evidence code, 2026-12-21T14:20:24+0100
+commit 4b2c572; the controls run the code of commit 66e82ba
+
+PASS  R3 both sides at 1 %         the check says nothing (passes)
+PASS  R3 both sides at 0.8 %       the check says nothing (passes)
+PASS  R3 loss towards the client only the check says 's0 dropped nothing of 10000 packets at a setting of 1 %'
+PASS  R3 loss towards the server only the check says 'c0 dropped nothing of 10000 packets at a setting of 1 %'
+PASS  R3 one side twice the setting the check says 's0 dropped 2.00 % (200 of 10000), the setting is 1 %'
+PASS  R3 0 % and nothing dropped   the check says nothing (passes)
+PASS  R3 0 % and one side drops    the check says 's0 dropped 10 packets at a setting of 0 %'
+PASS  R3 control: the old rule     loss on one side only gives 0.50 % of all packets at a setting of 1 %: inside a factor of 3, so the old rule passed it
+PASS  R4 loaded ping 40/40         the check says nothing (passes)
+PASS  R4 loaded ping 39/40 (a lost request is a result) the check says nothing (passes)
+PASS  R4 loaded ping 1/40          the check says nothing (passes)
+PASS  R4 loaded ping 0/40 (no reply at all) the check says 'none of 40 requests got an answer'
+PASS  R4 loaded ping 0/0 (nothing sent) the check says 'ping sent no request'
+PASS  R4 loaded ping replies but no summary line the check says 'ping printed replies but no summary line'
+PASS  R4 control: the old rule     for 39/40 it said '1 of 40 requests got no answer', so it failed a run that lost one request
+PASS  R4 idle ping 100/100         the check says nothing (passes)
+PASS  R4 idle ping 99/100          the check says '1 of 100 requests got no answer'
+PASS  R4 idle ping 0/100           the check says '100 of 100 requests got no answer'
+PASS  R4 the table reports the loss the loaded tunnel row says '156 of 200 (22.0 % lost)'
+
+PASS  LOCK performance             exit code 2, gave up waiting for the lock, left the other lab alone (4 namespaces, its process runs)
+PASS  LOCK drops                   exit code 2, gave up waiting for the lock, left the other lab alone (4 namespaces, its process runs)
+PASS  LOCK captures                exit code 2, gave up waiting for the lock, left the other lab alone (4 namespaces, its process runs)
+PASS  LOCK pytest lab_lock         exit code 1, gave up waiting for the lock, left the other lab alone (4 namespaces, its process runs)
+PASS  LOCK control performance     the old code destroyed the other run's lab (0 namespaces, its process is gone); this is what the test must see
+PASS  LOCK control captures        the old code destroyed the other run's lab (0 namespaces, its process is gone); this is what the test must see
+PASS  LOCK control pytest lab_lock the old code destroyed the other run's lab (0 namespaces, its process is gone); this is what the test must see
+
+PASS  SIGNAL performance (0.25 s)  second signal 0.25 s after the first; exit code 2, left in TMPDIR nothing, namespaces none, key logs at the signal: 0
+PASS  SIGNAL performance (in the cleanup) second signal in the cleanup after the first; exit code 2, left in TMPDIR nothing, namespaces none, key logs at the signal: 0
+PASS  SIGNAL drops (0.25 s)        second signal 0.25 s after the first; exit code 2, left in TMPDIR nothing, namespaces none, key logs at the signal: 0
+PASS  SIGNAL drops (in the cleanup) second signal in the cleanup after the first; exit code 2, left in TMPDIR nothing, namespaces none, key logs at the signal: 0
+PASS  SIGNAL captures (0.25 s)     second signal 0.25 s after the first; exit code 2, left in TMPDIR nothing, namespaces none, key logs at the signal: 1
+PASS  SIGNAL captures (in the cleanup) second signal in the cleanup after the first; exit code 2, left in TMPDIR nothing, namespaces none, key logs at the signal: 1
+PASS  SIGNAL control performance   the old code left things behind: second signal in the cleanup after the first; exit code -15, left in TMPDIR ['t20-r3lgkoco'], namespaces none, key logs at the signal: 0
+PASS  SIGNAL control captures      the old code left things behind: second signal in the cleanup after the first; exit code -15, left in TMPDIR ['t19-1e6c5plh'], namespaces none, key logs at the signal: 1
+
+namespaces left: none
+RESULT: PASS, all cases

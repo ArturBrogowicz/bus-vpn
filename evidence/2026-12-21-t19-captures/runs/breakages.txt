@@ -48,3 +48,10 @@ FAIL  V1.3  key exchange group of the ServerHello:  = ? (tshark's name), expecte
 FAIL  V1.4  cipher suite of the ServerHello: 0xc02c = TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384; the log of the client says nothing
 RESULT: FAIL, 4 of 9 checks failed: V1.1, V1.2, V1.3, V1.4 (4 s)
 
+=== --break ipv6-leak, 2026-12-21T14:23:36+01:00
+ip netns list before the run: []
+exit code of captures.py: 1
+ip netns list after the run:  []
+FAIL  V2.2  marker on the WAN (client eth0) while the tunnel is up: 0 frames; frames with a 10.10.x.x address: 0; IPv4 frames that are not TCP port 8443: 0; IPv6 frames that are not ICMPv6: 1; the ICMPv6 frames that there are (7: 2 x 133 router solicitation, 1 x 135 neighbour solicitation, 4 x 143 MLDv2 report) are the lab's own links announcing themselves, and the marker filter covers them; from 
+RESULT: FAIL, 1 of 21 checks failed: V2.2 (14 s)
+

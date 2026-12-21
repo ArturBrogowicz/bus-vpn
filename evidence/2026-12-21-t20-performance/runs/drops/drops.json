@@ -1,0 +1,125 @@
+{
+ "meta": {
+  "date": "2026-12-21T12:04:42+01:00",
+  "commit": "a56ecec",
+  "tree": "tree clean; the script is committed",
+  "mode": "Full run.",
+  "tools": "kernel 6.12.122+deb13-amd64; Python 3.13.5; OpenSSL 3.5.10 1 Dec 2026; iperf 3.18 (cJSON 1.7.15); ping from iputils 20240905; TShark (Wireshark) 4.4.19; tcpdump version 4.99.5",
+  "host": "2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory, load average 0.29 at the start, tcp_congestion_control cubic",
+  "plan": "5 runs per point, iperf3 10 s, 100 pings, 40 pings under load, 10 client starts per kind",
+  "seconds": "10",
+  "pings": "100",
+  "ticks_per_second": "100",
+  "note": "diagnostic, no checks"
+ },
+ "runs": [
+  {
+   "run": "throughput tunnel fwd #1",
+   "mbit": 581.1187641603545,
+   "retransmits": 140,
+   "grew": {
+    "client tun0 tx_dropped": 140
+   }
+  },
+  {
+   "run": "throughput tunnel fwd #2",
+   "mbit": 582.0703488101354,
+   "retransmits": 37,
+   "grew": {
+    "client tun0 tx_dropped": 37
+   }
+  },
+  {
+   "run": "throughput tunnel fwd #3",
+   "mbit": 577.7051873364765,
+   "retransmits": 165,
+   "grew": {
+    "client tun0 tx_dropped": 165
+   }
+  },
+  {
+   "run": "throughput tunnel rev #1",
+   "mbit": 620.790402725626,
+   "retransmits": 138,
+   "grew": {
+    "server tun0 tx_dropped": 138
+   }
+  },
+  {
+   "run": "throughput tunnel rev #2",
+   "mbit": 645.4361053906922,
+   "retransmits": 17,
+   "grew": {
+    "server tun0 tx_dropped": 17
+   }
+  },
+  {
+   "run": "throughput tunnel rev #3",
+   "mbit": 618.0879891018875,
+   "retransmits": 83,
+   "grew": {
+    "server tun0 tx_dropped": 83
+   }
+  },
+  {
+   "run": "throughput baseline fwd #1",
+   "mbit": 38711.015603687265,
+   "retransmits": 406,
+   "grew": {}
+  },
+  {
+   "run": "throughput baseline fwd #2",
+   "mbit": 38584.1171860994,
+   "retransmits": 574,
+   "grew": {}
+  },
+  {
+   "run": "throughput baseline fwd #3",
+   "mbit": 38478.4171391879,
+   "retransmits": 578,
+   "grew": {}
+  },
+  {
+   "run": "throughput baseline rev #1",
+   "mbit": 33143.14481813356,
+   "retransmits": 421,
+   "grew": {}
+  },
+  {
+   "run": "throughput baseline rev #2",
+   "mbit": 37592.750749211,
+   "retransmits": 0,
+   "grew": {}
+  },
+  {
+   "run": "throughput baseline rev #3",
+   "mbit": 39290.16613714661,
+   "retransmits": 0,
+   "grew": {}
+  },
+  {
+   "run": "loss tunnel fwd loss 0 % #1",
+   "mbit": 342.62920588253775,
+   "retransmits": 454,
+   "grew": {
+    "client tun0 tx_dropped": 454
+   }
+  },
+  {
+   "run": "loss tunnel fwd loss 0 % #2",
+   "mbit": 272.882360337052,
+   "retransmits": 61,
+   "grew": {
+    "client tun0 tx_dropped": 61
+   }
+  },
+  {
+   "run": "loss tunnel fwd loss 0 % #3",
+   "mbit": 328.298567648573,
+   "retransmits": 282,
+   "grew": {
+    "client tun0 tx_dropped": 282
+   }
+  }
+ ]
+}

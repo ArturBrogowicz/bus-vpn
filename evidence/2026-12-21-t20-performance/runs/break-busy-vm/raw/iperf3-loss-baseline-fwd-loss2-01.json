@@ -1,0 +1,180 @@
+{
+	"start":	{
+		"connected":	[{
+				"socket":	5,
+				"local_host":	"198.51.100.2",
+				"local_port":	59978,
+				"remote_host":	"203.0.113.2",
+				"remote_port":	5201
+			}],
+		"version":	"iperf 3.18",
+		"system_info":	"Linux BUS-server 6.12.122+deb13-amd64 #1 SMP PREEMPT_DYNAMIC Debian 6.12.122-1 (2026-12-15) x86_64",
+		"timestamp":	{
+			"time":	"Mon, 21 Dec 2026 13:11:19 GMT",
+			"timesecs":	1797858679
+		},
+		"connecting_to":	{
+			"host":	"203.0.113.2",
+			"port":	5201
+		},
+		"cookie":	"yz2gbv5ndwoatr37ixxfalstwivqhs67bva6",
+		"tcp_mss_default":	1448,
+		"target_bitrate":	0,
+		"fq_rate":	0,
+		"sock_bufsize":	0,
+		"sndbuf_actual":	16384,
+		"rcvbuf_actual":	131072,
+		"test_start":	{
+			"protocol":	"TCP",
+			"num_streams":	1,
+			"blksize":	131072,
+			"omit":	0,
+			"duration":	3,
+			"bytes":	0,
+			"blocks":	0,
+			"reverse":	0,
+			"tos":	0,
+			"target_bitrate":	0,
+			"bidir":	0,
+			"fqrate":	0,
+			"interval":	1
+		}
+	},
+	"intervals":	[{
+			"streams":	[{
+					"socket":	5,
+					"start":	0,
+					"end":	1.000686,
+					"seconds":	1.0006860494613647,
+					"bytes":	524288,
+					"bits_per_second":	4191428.4727539183,
+					"retransmits":	9,
+					"snd_cwnd":	11584,
+					"snd_wnd":	744448,
+					"rtt":	21390,
+					"rttvar":	235,
+					"pmtu":	1500,
+					"omitted":	false,
+					"sender":	true
+				}],
+			"sum":	{
+				"start":	0,
+				"end":	1.000686,
+				"seconds":	1.0006860494613647,
+				"bytes":	524288,
+				"bits_per_second":	4191428.4727539183,
+				"retransmits":	9,
+				"omitted":	false,
+				"sender":	true
+			}
+		}, {
+			"streams":	[{
+					"socket":	5,
+					"start":	1.000686,
+					"end":	2.001887,
+					"seconds":	1.0012010335922241,
+					"bytes":	524288,
+					"bits_per_second":	4189272.5429489361,
+					"retransmits":	7,
+					"snd_cwnd":	8688,
+					"snd_wnd":	1337984,
+					"rtt":	22154,
+					"rttvar":	1278,
+					"pmtu":	1500,
+					"omitted":	false,
+					"sender":	true
+				}],
+			"sum":	{
+				"start":	1.000686,
+				"end":	2.001887,
+				"seconds":	1.0012010335922241,
+				"bytes":	524288,
+				"bits_per_second":	4189272.5429489361,
+				"retransmits":	7,
+				"omitted":	false,
+				"sender":	true
+			}
+		}, {
+			"streams":	[{
+					"socket":	5,
+					"start":	2.001887,
+					"end":	3.001221,
+					"seconds":	0.99933397769927979,
+					"bytes":	393216,
+					"bits_per_second":	3147824.52132996,
+					"retransmits":	5,
+					"snd_cwnd":	11584,
+					"snd_wnd":	1337984,
+					"rtt":	20927,
+					"rttvar":	1000,
+					"pmtu":	1500,
+					"omitted":	false,
+					"sender":	true
+				}],
+			"sum":	{
+				"start":	2.001887,
+				"end":	3.001221,
+				"seconds":	0.99933397769927979,
+				"bytes":	393216,
+				"bits_per_second":	3147824.52132996,
+				"retransmits":	5,
+				"omitted":	false,
+				"sender":	true
+			}
+		}],
+	"end":	{
+		"streams":	[{
+				"sender":	{
+					"socket":	5,
+					"start":	0,
+					"end":	3.001221,
+					"seconds":	3.001221,
+					"bytes":	1441792,
+					"bits_per_second":	3843214.4783739685,
+					"retransmits":	21,
+					"max_snd_cwnd":	11584,
+					"max_snd_wnd":	1337984,
+					"max_rtt":	22154,
+					"min_rtt":	20927,
+					"mean_rtt":	21490,
+					"sender":	true
+				},
+				"receiver":	{
+					"socket":	5,
+					"start":	0,
+					"end":	3.02162,
+					"seconds":	3.001221,
+					"bytes":	1441792,
+					"bits_per_second":	3817268.8822552143,
+					"sender":	true
+				}
+			}],
+		"sum_sent":	{
+			"start":	0,
+			"end":	3.001221,
+			"seconds":	3.001221,
+			"bytes":	1441792,
+			"bits_per_second":	3843214.4783739685,
+			"retransmits":	21,
+			"sender":	true
+		},
+		"sum_received":	{
+			"start":	0,
+			"end":	3.02162,
+			"seconds":	3.02162,
+			"bytes":	1441792,
+			"bits_per_second":	3817268.8822552143,
+			"sender":	true
+		},
+		"cpu_utilization_percent":	{
+			"host_total":	0.13304804512740712,
+			"host_user":	0,
+			"host_system":	0.13301562601309733,
+			"remote_total":	0.3191641103863031,
+			"remote_user":	0.319131015808287,
+			"remote_system":	0
+		},
+		"sender_tcp_congestion":	"cubic",
+		"receiver_tcp_congestion":	"cubic"
+	}
+}

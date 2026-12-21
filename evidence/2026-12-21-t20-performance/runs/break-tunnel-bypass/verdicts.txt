@@ -1,0 +1,72 @@
+T20 performance. Namespace lab, one VM, 2 CPUs; client, server, LAN host and iperf3 share the same CPUs. These are lab figures and not network figures; the CPU table says how busy the programs were.
+date    2026-12-21T14:01:27+01:00
+commit  4b2c572, tree clean; performance.py is committed
+tools   kernel 6.12.122+deb13-amd64; Python 3.13.5; OpenSSL 3.5.10 1 Dec 2026; iperf 3.18 (cJSON 1.7.15); ping from iputils 20240905; TShark (Wireshark) 4.4.19; tcpdump version 4.99.5
+host    2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory, load average 0.02 at the start, tcp_congestion_control cubic
+plan    1 runs per point, iperf3 3 s, 10 pings, 10 pings under load, 2 client starts per kind, loss runs of 3 s
+mode    DAMAGED ON PURPOSE (--break tunnel-bypass): the 'tunnel' runs go to the server's WAN address and never enter tun0 (R1). NOT EVIDENCE.
+
+PASS  L1  cold start; netns-lab.sh check says 'lab ok: WAN works, LAN is private'
+
+Without the tunnel
+PASS  C0  before the client starts, `iperf3 -c 10.10.20.2` fails with a timeout (expected, the packets are dropped): 'unable to connect to server - server may have stopped running or use a different port, firewall issue, etc.: Connection timed out'
+
+Reference: openssl speed, the cipher of the tunnel, 1 s a block
+  AES-256-GCM, one core, Mbit/s: 16 bytes 361, 64 bytes 1381, 256 bytes 5051, 1024 bytes 14766, 8192 bytes 35523, 16384 bytes 39379
+
+Set-up time of the client (2 starts without and with a capture)
+  setup plain #1                                104 ms from the start to 'connected'
+  setup plain #2                                107 ms from the start to 'connected'
+  setup capture #1                              109 ms from the start to 'connected'  = 95 to the SYN + 5.0 SYN to WELCOME + 9.1 to the line
+  setup capture #2                              106 ms from the start to 'connected'  = 93 to the SYN + 4.9 SYN to WELCOME + 8.7 to the line
+
+Throughput, 1 runs of 3 s per point
+  throughput baseline fwd #1                   39846.6 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+  throughput tunnel fwd #1                     37761.8 Mbit/s  retransmits 1114  cpu client   0 % server   0 %
+      problem R1: tun0 tx grew by 0 bytes, iperf3 moved 14166523904; port 8443 carried 25 bytes (acked), iperf3 moved 14166523904
+      problem R5: a busvpn program was below 20 % of a core while the tunnel ran at full speed: client 0.0 %, server 0.0 %
+  throughput baseline rev #1                   42610.9 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+  throughput tunnel rev #1                     42114.2 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+      problem R1: tun0 rx grew by 0 bytes, iperf3 moved 15794176000; port 8443 carried 0 bytes (received), iperf3 moved 15794176000
+      problem R5: a busvpn program was below 20 % of a core while the tunnel ran at full speed: client 0.0 %, server 0.0 %
+
+Latency, 1 runs of ping -c 10 -i 0.2, then next to iperf3
+  ping idle baseline #1                       avg 0.057 ms  mdev 0.010 ms  10/10 answered
+  ping idle tunnel #1                         avg 0.057 ms  mdev 0.009 ms  10/10 answered
+      problem R1: tun0 counted {'rx_bytes': 0, 'tx_bytes': 0, 'rx_packets': 0, 'tx_packets': 0}, ping sent 10 and got 10
+  ping loaded baseline #1                     avg 0.021 ms  mdev 0.000 ms  10/10 answered
+  loaded baseline fwd #1                       41255.6 Mbit/s  retransmits 1189
+  ping loaded tunnel #1                       avg 0.026 ms  mdev 0.010 ms  10/10 answered
+  loaded tunnel fwd #1                         40462.0 Mbit/s  retransmits 760
+      problem R1: tun0 tx grew by 0 bytes, iperf3 moved 30353653760; port 8443 carried 25 bytes (acked), iperf3 moved 30353653760
+
+Packet loss, 10 ms delay in each direction, 1 runs per point
+  loss tunnel fwd loss 0 % #1                    707.3 Mbit/s  retransmits 0  inner rtt 21 ms, 0 s without data
+      problem R1: tun0 tx grew by 0 bytes, iperf3 moved 267649024; port 8443 carried 0 bytes (acked), iperf3 moved 267649024
+  loss baseline fwd loss 0 % #1                  578.0 Mbit/s  retransmits 0  inner rtt 21 ms, 0 s without data
+  loss tunnel fwd loss 0.5 % #1                   12.5 Mbit/s  retransmits 27  inner rtt 25 ms, 0 s without data
+      problem R1: tun0 tx grew by 0 bytes, iperf3 moved 4718592; port 8443 carried 0 bytes (acked), iperf3 moved 4718592
+  loss baseline fwd loss 0.5 % #1                 11.0 Mbit/s  retransmits 19  inner rtt 21 ms, 0 s without data
+  loss tunnel fwd loss 1 % #1                      6.2 Mbit/s  retransmits 16  inner rtt 26 ms, 0 s without data
+      problem R1: tun0 tx grew by 0 bytes, iperf3 moved 2359296; port 8443 carried 0 bytes (acked), iperf3 moved 2359296
+  loss baseline fwd loss 1 % #1                   15.6 Mbit/s  retransmits 29  inner rtt 24 ms, 0 s without data
+  loss tunnel fwd loss 2 % #1                      6.9 Mbit/s  retransmits 30  inner rtt 24 ms, 0 s without data
+      problem R1: tun0 tx grew by 0 bytes, iperf3 moved 2621440; port 8443 carried 0 bytes (acked), iperf3 moved 2621440
+  loss baseline fwd loss 2 % #1                    3.8 Mbit/s  retransmits 20  inner rtt 23 ms, 0 s without data
+  loss-gso-on baseline fwd loss 1 % #1            39.6 Mbit/s  retransmits 58  inner rtt 22 ms, 0 s without data
+
+FAIL  R1  8 of 8 failed: throughput tunnel fwd #1: tun0 tx grew by 0 bytes, iperf3 moved 14166523904; port 8443 carried 25 bytes (acked), iperf3 moved 14166523904 | throughput tunnel rev #1: tun0 rx grew by 0 bytes, iperf3 moved 15794176000; port 8443 carried 0 bytes (received), iperf3 moved 15794176000 | loaded tunnel fwd #1: tun0 tx grew by 0 bytes, iperf3 moved 30353653760; port 8443 carried 25 bytes (acked), iperf3 moved 30353653760 | loss tunnel fwd loss 0 % #1: tun0 tx grew by 0 bytes, iperf3 moved 267649024; port 8443 carried 0 bytes (acked), iperf3 moved 267649024 | ...
+PASS  R2  every baseline run stayed out of the tunnel (9 runs and pings): the counters of tun0 grew by at most 0 packets and bytes, the connection to port 8443 carried at most 75 bytes (keepalives), and eth0 carried the payload
+PASS  R3  the loss took effect (8 runs): the share of the packets that each netem qdisc dropped, in percent, towards the client (c0) and towards the server (s0), at the settings 0 %: 0.00 to 0.00 on c0 and 0.00 to 0.00 on s0; 0.5 %: 0.17 to 0.66 on c0 and 0.62 to 0.75 on s0; 1 %: 0.94 to 1.40 on c0 and 0.69 to 0.96 on s0; 2 %: 1.73 to 3.05 on c0 and 1.65 to 1.77 on s0; the qdiscs passed the payload (accepted: within 50% of the setting, or 4 standard deviations of the count)
+PASS  R4  no run failed silently: all 19 iperf3 runs and pings gave a result (the idle ping was answered in full; the loaded ping got at least one answer, its lost share is a result)
+FAIL  R5  2 of 4 failed: throughput tunnel fwd #1: a busvpn program was below 20 % of a core while the tunnel ran at full speed: client 0.0 %, server 0.0 % | throughput tunnel rev #1: a busvpn program was below 20 % of a core while the tunnel ran at full speed: client 0.0 %, server 0.0 %
+PASS  R6  the VM was quiet before every run (17 runs, at most 1.0% busy)
+PASS  S1  every client start reached 'connected' (4 starts) and the capture shows the handshake of each of the 2 starts that had one
+NOTE  G1  control, baseline at a setting of 1 % with the offloading of the devices left on (1 runs): netem dropped 0.16 to 0.16 % of the packets. A packet of up to 64 KB counts as one there. The loss series runs with gso_max_segs 1 on both ends of the WAN, so that every packet is one segment
+
+PASS  C1  the throwaway PKI is deleted
+PASS  C2  no namespace left (ip netns list is empty)
+PASS  C3  the real system is unchanged (ip -br link, ip route, ip_forward, tcp_no_metrics_save)
+
+RESULT: FAIL, 2 of 12 checks failed: R1, R5 (83 s) (not evidence)
+kept in /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t20-performance/runs/break-tunnel-bypass

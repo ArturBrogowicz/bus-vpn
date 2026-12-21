@@ -1,0 +1,2 @@
+$ tshark -r captures/mtls-wan.pcap -n -d tcp.port==8443,tls -o tls.keylog_file:keys.log -Y 'tls.handshake.type==11 && ip.src==198.51.100.2' -T fields -E separator=/t -E occurrence=a -e tls.handshake.certificate
+(no output)

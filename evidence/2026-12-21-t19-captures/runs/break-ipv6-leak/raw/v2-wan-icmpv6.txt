@@ -1,0 +1,8 @@
+$ tshark -r captures/plain-wan.pcap -n -d tcp.port==8443,tls -Y icmpv6 -T fields -E separator=/t -E occurrence=a -e icmpv6.type
+143
+133
+143
+143
+135
+143
+133

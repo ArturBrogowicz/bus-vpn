@@ -1,0 +1,165 @@
+$ tshark -r captures/plain-wan.pcap -n -d tcp.port==8443,tls -Y tls.handshake.type==2 -V
+Frame 6: 2579 bytes on wire (20632 bits), 2579 bytes captured (20632 bits)
+    Encapsulation type: Ethernet (1)
+    Arrival Time: Dec 21, 2026 14:23:25.574529000 CET
+    UTC Arrival Time: Dec 21, 2026 13:23:25.574529000 UTC
+    Epoch Arrival Time: 1797859405.574529000
+    [Time shift for this packet: 0.000000000 seconds]
+    [Time delta from previous captured frame: 0.001003000 seconds]
+    [Time delta from previous displayed frame: 0.000000000 seconds]
+    [Time since reference or first frame: 0.002407000 seconds]
+    Frame Number: 6
+    Frame Length: 2579 bytes (20632 bits)
+    Capture Length: 2579 bytes (20632 bits)
+    [Frame is marked: False]
+    [Frame is ignored: False]
+    [Protocols in frame: eth:ethertype:ip:tcp:tls]
+Ethernet II, Src: ba:a0:25:67:b6:87, Dst: 0e:b0:67:8a:96:cb
+    Destination: 0e:b0:67:8a:96:cb
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Source: ba:a0:25:67:b6:87
+        .... ..1. .... .... .... .... = LG bit: Locally administered address (this is NOT the factory default)
+        .... ...0 .... .... .... .... = IG bit: Individual address (unicast)
+    Type: IPv4 (0x0800)
+    [Stream index: 0]
+Internet Protocol Version 4, Src: 203.0.113.2, Dst: 198.51.100.2
+    0100 .... = Version: 4
+    .... 0101 = Header Length: 20 bytes (5)
+    Differentiated Services Field: 0x00 (DSCP: CS0, ECN: Not-ECT)
+        0000 00.. = Differentiated Services Codepoint: Default (0)
+        .... ..00 = Explicit Congestion Notification: Not ECN-Capable Transport (0)
+    Total Length: 2565
+    Identification: 0x0846 (2118)
+    010. .... = Flags: 0x2, Don't fragment
+        0... .... = Reserved bit: Not set
+        .1.. .... = Don't fragment: Set
+        ..0. .... = More fragments: Not set
+    ...0 0000 0000 0000 = Fragment Offset: 0
+    Time to Live: 63
+    Protocol: TCP (6)
+    Header Checksum: 0xc374 [validation disabled]
+    [Header checksum status: Unverified]
+    Source Address: 203.0.113.2
+    Destination Address: 198.51.100.2
+    [Stream index: 0]
+Transmission Control Protocol, Src Port: 8443, Dst Port: 37386, Seq: 1, Ack: 1481, Len: 2513
+    Source Port: 8443
+    Destination Port: 37386
+    [Stream index: 0]
+    [Stream Packet Number: 6]
+    [Conversation completeness: Incomplete, DATA (15)]
+        ..0. .... = RST: Absent
+        ...0 .... = FIN: Absent
+        .... 1... = Data: Present
+        .... .1.. = ACK: Present
+        .... ..1. = SYN-ACK: Present
+        .... ...1 = SYN: Present
+        [Completeness Flags: ··DASS]
+    [TCP Segment Len: 2513]
+    Sequence Number: 1    (relative sequence number)
+    Sequence Number (raw): 2791697658
+    [Next Sequence Number: 2514    (relative sequence number)]
+    Acknowledgment Number: 1481    (relative ack number)
+    Acknowledgment number (raw): 4126506565
+    1000 .... = Header Length: 32 bytes (8)
+    Flags: 0x018 (PSH, ACK)
+        000. .... .... = Reserved: Not set
+        ...0 .... .... = Accurate ECN: Not set
+        .... 0... .... = Congestion Window Reduced: Not set
+        .... .0.. .... = ECN-Echo: Not set
+        .... ..0. .... = Urgent: Not set
+        .... ...1 .... = Acknowledgment: Set
+        .... .... 1... = Push: Set
+        .... .... .0.. = Reset: Not set
+        .... .... ..0. = Syn: Not set
+        .... .... ...0 = Fin: Not set
+        [TCP Flags: ·······AP···]
+    Window: 524
+    [Calculated window size: 67072]
+    [Window size scaling factor: 128]
+    Checksum: 0x7030 [unverified]
+    [Checksum Status: Unverified]
+    Urgent Pointer: 0
+    Options: (12 bytes), No-Operation (NOP), No-Operation (NOP), Timestamps
+        TCP Option - No-Operation (NOP)
+            Kind: No-Operation (1)
+        TCP Option - No-Operation (NOP)
+            Kind: No-Operation (1)
+        TCP Option - Timestamps: TSval 3525253499, TSecr 1698421298
+            Kind: Time Stamp Option (8)
+            Length: 10
+            Timestamp value: 3525253499
+            Timestamp echo reply: 1698421298
+    [Timestamps]
+        [Time since first frame in this TCP stream: 0.002407000 seconds]
+        [Time since previous frame in this TCP stream: 0.001003000 seconds]
+    [SEQ/ACK analysis]
+        [iRTT: 0.000058000 seconds]
+        [Bytes in flight: 2513]
+        [Bytes sent since last PSH flag: 2513]
+    TCP payload (2513 bytes)
+Transport Layer Security
+    TLSv1.2 Record Layer: Handshake Protocol: Server Hello
+        Content Type: Handshake (22)
+        Version: TLS 1.2 (0x0303)
+        Length: 1210
+        Handshake Protocol: Server Hello
+            Handshake Type: Server Hello (2)
+            Length: 1206
+            Version: TLS 1.2 (0x0303)
+                [Expert Info (Chat/Deprecated): This legacy_version field MUST be ignored. The supported_versions extension is present and MUST be used instead.]
+                    [This legacy_version field MUST be ignored. The supported_versions extension is present and MUST be used instead.]
+                    [Severity level: Chat]
+                    [Group: Deprecated]
+            Random: 769e86b42324920e739d8ebb85521ddcfa5948fb0094a19c512296d23d6a0fc4
+            Session ID Length: 32
+            Session ID: 86523f27088fe9f2374b71aa7eb12d02c6282c8ca827edfc834b2c13b9e55608
+            Cipher Suite: TLS_AES_256_GCM_SHA384 (0x1302)
+            Compression Method: null (0)
+            Extensions Length: 1134
+            Extension: supported_versions (len=2) TLS 1.3
+                Type: supported_versions (43)
+                Length: 2
+                Supported Version: TLS 1.3 (0x0304)
+            Extension: key_share (len=1124) X25519MLKEM768
+                Type: key_share (51)
+                Length: 1124
+                Key Share extension
+                    Key Share Entry: Group: X25519MLKEM768, Key Exchange length: 1120
+                        Group: X25519MLKEM768 (4588)
+                        Key Exchange Length: 1120
+                        Key Exchange […]: a7d32c9d25695dc5b20af6ecec1865fa57bfc43cfdf0c1e9bc96c3ecc42aac559199ab191a05a19bf8635678546fd513a4bfe0028b4cfd8c91c9ba5126b0b2ad235708adfeaf22f49563327f0542632c2b2bd142bfcb20138b92c80d74234d169bfc687534501d4b68ec5c98cb1
+            [JA3S Fullstring: 771,4866,43-51]
+            [JA3S: 15af977ce25de452b96affa2addb1036]
+    TLSv1.3 Record Layer: Change Cipher Spec Protocol: Change Cipher Spec
+        Content Type: Change Cipher Spec (20)
+        Version: TLS 1.2 (0x0303)
+        Length: 1
+        Change Cipher Spec Message
+    TLSv1.3 Record Layer: Application Data Protocol: Application Data
+        Opaque Type: Application Data (23)
+        Version: TLS 1.2 (0x0303)
+        Length: 23
+        Encrypted Application Data: b091faae18e46a3012b2ee6244a6ab318d63abafad0211
+    TLSv1.3 Record Layer: Application Data Protocol: Application Data
+        Opaque Type: Application Data (23)
+        Version: TLS 1.2 (0x0303)
+        Length: 79
+        Encrypted Application Data: 32022658888c309f0842c14462aa48b69c283391b3e618975c906dfe920ae08d41366efec25ccb4d7ef91409bec9fcebce5df8b9ff8d0de0513fd4aba9a33d9a10e5a89675a90c33b233129c6d5351
+    TLSv1.3 Record Layer: Application Data Protocol: Application Data
+        Opaque Type: Application Data (23)
+        Version: TLS 1.2 (0x0303)
+        Length: 1001
+        Encrypted Application Data […]: 215184c2e7e91a5a13d541d8a90bef3a1526ad45a88756291a6d46578118b1b6f14b07be7d5d1b59b64aa696a7f506ecc33e5021a255a3beab73c4422ee9d6b3b4289a24103a248b221cf8518771605e3fcd76552218bd842c1c78068b0911f099167784e15ee
+    TLSv1.3 Record Layer: Application Data Protocol: Application Data
+        Opaque Type: Application Data (23)
+        Version: TLS 1.2 (0x0303)
+        Length: 95
+        Encrypted Application Data: 6018c334a194a830f23f55b5fbb83afacc9ed6eb65aba52877bcc432f3921add821435d7e106aea97159705f81705732eadd39128a297114c43d1a83448b665c386b1aa259486316a17252d7003f050b94b96a559a091f29c80761f4c1b2c2
+    TLSv1.3 Record Layer: Application Data Protocol: Application Data
+        Opaque Type: Application Data (23)
+        Version: TLS 1.2 (0x0303)
+        Length: 69
+        Encrypted Application Data: cea10bb5e49bc0d7bf7013f0a0d34fe55ba84889f397b4e9d4fc816187daab965b257f8a4717bce58bd7df401f65f0cc25ef364dbe89e636f6d647b3b00cd4315279a1795b
+

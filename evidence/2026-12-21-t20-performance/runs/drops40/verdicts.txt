@@ -1,0 +1,86 @@
+T20 performance. Namespace lab, one VM, 2 CPUs; client, server, LAN host and iperf3 share the same CPUs. These are lab figures and not network figures; the CPU table says how busy the programs were.
+date    2026-12-21T14:11:57+01:00
+commit  4b2c572, tree clean; drops.py is committed
+tools   kernel 6.12.122+deb13-amd64; Python 3.13.5; OpenSSL 3.5.10 1 Dec 2026; iperf 3.18 (cJSON 1.7.15); ping from iputils 20240905; TShark (Wireshark) 4.4.19; tcpdump version 4.99.5
+host    2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory, load average 0.51 at the start, tcp_congestion_control cubic
+plan    5 runs per point, iperf3 10 s, 100 pings, 40 pings under load, 10 client starts per kind, loss runs of 40 s
+mode    Full run.
+
+
+1. Drop counters that grew during each run (3 per point)
+   tunnel, 10 s
+  throughput tunnel fwd #1                       585.1 Mbit/s  retransmits 227  cpu client  62 % server  83 %
+  throughput tunnel fwd #1                   585.1 Mbit/s  inner retransmits  227  outer 1
+      client tun0 tx_dropped +227
+  throughput tunnel fwd #2                       567.3 Mbit/s  retransmits 179  cpu client  61 % server  83 %
+  throughput tunnel fwd #2                   567.3 Mbit/s  inner retransmits  179  outer 0
+      client tun0 tx_dropped +179
+  throughput tunnel fwd #3                       574.1 Mbit/s  retransmits 111  cpu client  62 % server  83 %
+  throughput tunnel fwd #3                   574.1 Mbit/s  inner retransmits  111  outer 0
+      client tun0 tx_dropped +111
+  throughput tunnel rev #1                       635.8 Mbit/s  retransmits 78  cpu client  78 % server  74 %
+  throughput tunnel rev #1                   635.8 Mbit/s  inner retransmits   78  outer 0
+      server tun0 tx_dropped +78
+  throughput tunnel rev #2                       620.1 Mbit/s  retransmits 81  cpu client  78 % server  74 %
+  throughput tunnel rev #2                   620.1 Mbit/s  inner retransmits   81  outer 0
+      server tun0 tx_dropped +81
+  throughput tunnel rev #3                       623.5 Mbit/s  retransmits 90  cpu client  78 % server  74 %
+  throughput tunnel rev #3                   623.5 Mbit/s  inner retransmits   90  outer 0
+      server tun0 tx_dropped +90
+   baseline (no tunnel), 10 s
+  throughput baseline fwd #1                   39957.7 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+  throughput baseline fwd #1               39957.7 Mbit/s  inner retransmits    0  outer 0
+      nothing grew
+  throughput baseline fwd #2                   37690.5 Mbit/s  retransmits 315  cpu client   0 % server   0 %
+  throughput baseline fwd #2               37690.5 Mbit/s  inner retransmits  315  outer 0
+      nothing grew
+  throughput baseline fwd #3                   39062.7 Mbit/s  retransmits 691  cpu client   0 % server   0 %
+  throughput baseline fwd #3               39062.7 Mbit/s  inner retransmits  691  outer 0
+      nothing grew
+  throughput baseline rev #1                   39886.6 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+  throughput baseline rev #1               39886.6 Mbit/s  inner retransmits    0  outer 0
+      nothing grew
+  throughput baseline rev #2                   39811.8 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+  throughput baseline rev #2               39811.8 Mbit/s  inner retransmits    0  outer 0
+      nothing grew
+  throughput baseline rev #3                   38323.4 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+  throughput baseline rev #3               38323.4 Mbit/s  inner retransmits    0  outer 0
+      nothing grew
+   tunnel, 40 s, 10 ms delay each way and no loss (the 0 % point of the loss series)
+  loss tunnel fwd loss 0 % #1                    278.1 Mbit/s  retransmits 1953  inner rtt 25 ms, 0 s without data
+  loss tunnel fwd loss 0 % #1                278.1 Mbit/s  inner retransmits 1953  outer 5
+      client tun0 tx_dropped +1953
+  loss tunnel fwd loss 0 % #2                    294.3 Mbit/s  retransmits 285  inner rtt 25 ms, 0 s without data
+  loss tunnel fwd loss 0 % #2                294.3 Mbit/s  inner retransmits  285  outer 21
+      client tun0 tx_dropped +285
+  loss tunnel fwd loss 0 % #3                    328.6 Mbit/s  retransmits 724  inner rtt 25 ms, 0 s without data
+  loss tunnel fwd loss 0 % #3                328.6 Mbit/s  inner retransmits  724  outer 4
+      client tun0 tx_dropped +724
+
+2. Where the data waits when the WAN loses packets (40 s runs)
+   tunnel, loss 0.5 % #1
+  loss tunnel fwd loss 0.5 % #1                    7.6 Mbit/s  retransmits 306  inner rtt 729 ms, 10 s without data
+  loss tunnel fwd loss 0.5 % #1                7.6 Mbit/s  inner retransmits  306  outer 162
+      client tun0 tx_dropped +308
+      outer connection, 41 samples: send queue median 225 kB, largest 226 kB (about 0.2 s at 7.6 Mbit/s); written and not yet sent at most 213 kB; segments in flight at most 32; cwnd 6 to 32 (median 15); largest rto 232 ms
+      tun0 of the client: queue of its qdisc at most 0 packets (0 kB); inner round trip 729 ms mean, 1378 ms largest; 10 of 40 s without data
+   tunnel, loss 1 % #1
+  loss tunnel fwd loss 1 % #1                      5.7 Mbit/s  retransmits 317  inner rtt 887 ms, 16 s without data
+  loss tunnel fwd loss 1 % #1                  5.7 Mbit/s  inner retransmits  317  outer 217
+      client tun0 tx_dropped +320
+      outer connection, 41 samples: send queue median 120 kB, largest 126 kB (about 0.2 s at 5.7 Mbit/s); written and not yet sent at most 119 kB; segments in flight at most 29; cwnd 5 to 21 (median 12); largest rto 232 ms
+      tun0 of the client: queue of its qdisc at most 0 packets (0 kB); inner round trip 887 ms mean, 1692 ms largest; 16 of 40 s without data
+   tunnel, loss 1 % #2
+  loss tunnel fwd loss 1 % #2                      5.4 Mbit/s  retransmits 399  inner rtt 1433 ms, 19 s without data
+  loss tunnel fwd loss 1 % #2                  5.4 Mbit/s  inner retransmits  399  outer 248
+      client tun0 tx_dropped +520
+      outer connection, 44 samples: send queue median 523 kB, largest 528 kB (about 0.8 s at 5.4 Mbit/s); written and not yet sent at most 514 kB; segments in flight at most 165; cwnd 3 to 207 (median 10); largest rto 228 ms
+      tun0 of the client: queue of its qdisc at most 0 packets (0 kB); inner round trip 1433 ms mean, 2536 ms largest; 19 of 40 s without data
+   tunnel, loss 2 % #1
+  loss tunnel fwd loss 2 % #1                      3.7 Mbit/s  retransmits 380  inner rtt 1260 ms, 20 s without data
+  loss tunnel fwd loss 2 % #1                  3.7 Mbit/s  inner retransmits  380  outer 289
+      client tun0 tx_dropped +380
+      outer connection, 42 samples: send queue median 80 kB, largest 91 kB (about 0.2 s at 3.7 Mbit/s); written and not yet sent at most 84 kB; segments in flight at most 14; cwnd 3 to 14 (median 8); largest rto 228 ms
+      tun0 of the client: queue of its qdisc at most 0 packets (0 kB); inner round trip 1260 ms mean, 2149 ms largest; 20 of 40 s without data
+
+done at 14:19:13; namespaces left: []

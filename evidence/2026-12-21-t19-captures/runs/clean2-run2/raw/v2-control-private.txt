@@ -1,0 +1,11 @@
+$ tshark -r captures/plain-wan-no-vpn.pcap -n -d tcp.port==8443,tls -Y '(ip.addr==10.10.10.0/24 || ip.addr==10.10.20.0/24)' -T fields -E separator=/t -E occurrence=a -e frame.number
+1
+2
+3
+4
+5
+6
+7
+8
+10
+11

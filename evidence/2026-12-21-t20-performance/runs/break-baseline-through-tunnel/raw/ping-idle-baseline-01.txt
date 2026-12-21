@@ -1,0 +1,16 @@
+$ ping -D -c 10 -i 0.2 -W 1 -s 56 10.10.20.2
+PING 10.10.20.2 (10.10.20.2) 56(84) bytes of data.
+[1797858199.377973] 64 bytes from 10.10.20.2: icmp_seq=1 ttl=63 time=0.755 ms
+[1797858199.581558] 64 bytes from 10.10.20.2: icmp_seq=2 ttl=63 time=0.822 ms
+[1797858199.786088] 64 bytes from 10.10.20.2: icmp_seq=3 ttl=63 time=0.830 ms
+[1797858199.991625] 64 bytes from 10.10.20.2: icmp_seq=4 ttl=63 time=2.33 ms
+[1797858200.192304] 64 bytes from 10.10.20.2: icmp_seq=5 ttl=63 time=0.874 ms
+[1797858200.393670] 64 bytes from 10.10.20.2: icmp_seq=6 ttl=63 time=0.855 ms
+[1797858200.598372] 64 bytes from 10.10.20.2: icmp_seq=7 ttl=63 time=0.829 ms
+[1797858200.801649] 64 bytes from 10.10.20.2: icmp_seq=8 ttl=63 time=0.693 ms
+[1797858201.006794] 64 bytes from 10.10.20.2: icmp_seq=9 ttl=63 time=0.824 ms
+[1797858201.210796] 64 bytes from 10.10.20.2: icmp_seq=10 ttl=63 time=0.807 ms
+
+--- 10.10.20.2 ping statistics ---
+10 packets transmitted, 10 received, 0% packet loss, time 1833ms
+rtt min/avg/max/mdev = 0.693/0.961/2.326/0.457 ms

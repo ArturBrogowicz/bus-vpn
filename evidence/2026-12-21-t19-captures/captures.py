@@ -46,6 +46,9 @@ from datetime import datetime
 from pathlib import Path
 from types import FrameType
 
+LOCK_WAIT = 120.0  # seconds that a run waits for the lock of the lab (lab/.lock)
+# The first of these signals ends the run through its `finally`; from then on all are ignored.
+SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path.insert(0, str(ROOT / "tests"))
@@ -97,6 +100,7 @@ BREAKS = {
     "tun-on-eth0": "the capture 'inside the tunnel' is taken on eth0 instead of tun0 (V2.1)",
     "ping-around-tunnel": "the marker ping is bound to eth0 and bypasses the tunnel (V2.1, V2.2)",
     "control-in-tunnel": "the control ping is sent while the tunnel is still up (V2.3)",
+    "ipv6-leak": "an IPv6 UDP packet leaves through eth0 next to the tunnel (V2.2)",
     "no-key-log": "the clients run without --keylog (V3.1 to V3.4, V4.2)",
     "expect-x25519": "the expected key exchange group is 29, x25519 (V1.3)",
     "tls12-server": "the server is `openssl s_server -tls1_2`: its handshake is readable (V1)",
@@ -382,11 +386,13 @@ def check_handshake(env: Env, pcap: Pcap, client_log: str) -> None:
         pcap, "v1-sni", "tls.handshake.type==1", "tls.handshake.extensions_server_name"
     )
     name = sni[0][0] if sni else ""
+    seen = name == "vpn.bus.lab"
+    state = "CONFIRMED (PASS: the weakness is there, as documented)" if seen else "NOT found"
     report.verdict(
         "V1.5",
-        name == "vpn.bus.lab",
-        f"LIMITATION: the server name '{name}' is in the ClientHello in plaintext (SNI): anybody "
-        "on the WAN sees which name the client connects to",
+        seen,
+        f"limitation {state}: the server name '{name}' is in the ClientHello in plaintext (SNI), "
+        "so anybody on the WAN sees which name the client connects to",
         "v1-sni",
     )
 
@@ -420,6 +426,14 @@ def check_marker(env: Env, wan: Pcap, tun: Pcap, control: Pcap, m: Measured) -> 
     on_wan = shark.count(wan, "v2-wan-marker", MARKER_FILTER)
     private = shark.count(wan, "v2-wan-private", PRIVATE)
     other_ip = shark.count(wan, "v2-wan-other-ip", f"ip && !(tcp.port=={PORT})")
+    # `ip` is IPv4 only. IPv6 on the WAN must be nothing but the lab's own link-local housekeeping.
+    other_ipv6 = shark.count(wan, "v2-wan-other-ipv6", "ipv6 && !icmpv6")
+    housekeeping = [row[0] for row in shark.rows(wan, "v2-wan-icmpv6", "icmpv6", "icmpv6.type")]
+    kinds = {"133": "router solicitation", "135": "neighbour solicitation", "143": "MLDv2 report"}
+    icmpv6 = ", ".join(
+        f"{housekeeping.count(code)} x {code} {kinds.get(code, 'other')}"
+        for code in sorted(set(housekeeping))
+    )
     data = {
         who(ip): sum(
             int(length)
@@ -435,14 +449,23 @@ def check_marker(env: Env, wan: Pcap, tun: Pcap, control: Pcap, m: Measured) -> 
     need = PINGS * BYTES_PER_PING
     report.verdict(
         "V2.2",
-        on_wan == 0 and private == 0 and other_ip == 0 and min(data.values()) >= need,
+        on_wan == 0
+        and private == 0
+        and other_ip == 0
+        and other_ipv6 == 0
+        and min(data.values()) >= need,
         f"marker on the WAN (client eth0) while the tunnel is up: {on_wan} frames; frames with a "
-        f"10.10.x.x address: {private}; IP frames that are not TCP port {PORT}: {other_ip}; from "
+        f"10.10.x.x address: {private}; IPv4 frames that are not TCP port {PORT}: {other_ip}; "
+        f"IPv6 frames that are not ICMPv6: {other_ipv6}; the ICMPv6 frames that there are "
+        f"({len(housekeeping)}: {icmpv6 or 'none'}) are the lab's own links announcing themselves, "
+        "and the marker filter covers them; from "
         f"the start of the ping the WAN carried {data['client']} bytes of TLS data to the server "
         f"and {data['server']} back ({PINGS} pings need at least {need} each way)",
         "v2-wan-marker",
         "v2-wan-private",
         "v2-wan-other-ip",
+        "v2-wan-other-ipv6",
+        "v2-wan-icmpv6",
         "v2-wan-data-client",
         "v2-wan-data-server",
     )
@@ -477,6 +500,10 @@ def scenario_plain(env: Env) -> None:
     start = time.time()
     tun_ping = ping(lab, LAN_HOST, "eth0" if env.broken == "ping-around-tunnel" else None)
     after = lab.link_stats("client", "tun0")
+    if env.broken == "ipv6-leak":  # not ICMPv6: what a program that ignores the tunnel would send
+        leak = "import socket; s = socket.socket(socket.AF_INET6, socket.SOCK_DGRAM); "
+        leak += "s.sendto(b'leak', ('ff02::1', 9, 0, socket.if_nametoindex('eth0')))"
+        lab.run("client", "python3", "-c", leak)
     tun_pcap = env.keep(tun_capture.stop(allow_empty=True), "plain-tun0")  # before the client ends
     wan_pcap = env.keep(wan_capture.stop(), "plain-wan")
 
@@ -779,18 +806,26 @@ def make_pki(private: Path) -> Pki:
 def take_lock() -> int:
     """The lock that the integration tests take too: names and addresses of the lab are global."""
     fd = os.open(LOCK_FILE, os.O_RDONLY | os.O_CREAT, 0o644)
-    deadline = time.monotonic() + 120
+    deadline = time.monotonic() + LOCK_WAIT
     while True:
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             return fd
         except BlockingIOError:
             if time.monotonic() > deadline:
-                raise RuntimeError(f"another run has held {LOCK_FILE} for 120 s") from None
+                os.close(fd)
+                raise RuntimeError(
+                    f"another run has held {LOCK_FILE} for {LOCK_WAIT:g} s"
+                ) from None
             time.sleep(0.5)
 
 
 def interrupt(signum: int, frame: FrameType | None) -> None:
+    """The first signal ends the run through its `finally`. From then on all three are ignored: a
+    second one (Ctrl+C twice, `timeout` after `kill`) must not stop the cleanup half way and leave
+    the lab, the PKI and the key logs behind."""
+    for number in SIGNALS:
+        signal.signal(number, signal.SIG_IGN)
     raise KeyboardInterrupt
 
 
@@ -820,15 +855,18 @@ def main() -> int:
     for sub in ("raw", "captures", "lab"):
         (out / sub).mkdir(parents=True, exist_ok=True)
     report = Report(out)
+    for number in SIGNALS:  # before anything that has to be cleaned up exists
+        signal.signal(number, interrupt)
     private = Path(tempfile.mkdtemp(prefix="t19-"))  # mode 0700
     lock = -1
+    locked = False
     env: Env | None = None
     broke = False
     before = real_system()
-    old_handlers = {n: signal.signal(n, interrupt) for n in (signal.SIGTERM, signal.SIGHUP)}
     started = time.monotonic()
     try:
         lock = take_lock()
+        locked = True  # from here on the lab is ours, and only then may this run remove it
         header(report, args.broken)
         # A run that was killed (SIGKILL) cannot clean up. Its key log would still be in there.
         stale = sorted(set(Path(tempfile.gettempdir()).glob("t19-*")) - {private})
@@ -871,12 +909,12 @@ def main() -> int:
         broke = True
         report.say(f"ERROR  the run broke, what follows is not proven: {type(exc).__name__}: {exc}")
     finally:
-        for number, handler in old_handlers.items():
-            signal.signal(number, handler)
+        # Without the lock the lab belongs to another run, and removing it would destroy that run.
         try:
             if env:
                 env.lab.teardown()
-            remove_lab()
+            if locked:
+                remove_lab()
         except (Exception, pytest.fail.Exception) as exc:
             broke = True
             report.say(f"ERROR  the lab could not be removed: {exc}")
@@ -895,11 +933,16 @@ def main() -> int:
         else f"LEFT BEHIND: {left}",
     )
     netns = subprocess.run(["ip", "netns", "list"], capture_output=True, text=True).stdout.strip()
-    report.verdict(
-        "C2",
-        not netns,
-        "no namespace left (ip netns list is empty)" if not netns else f"namespaces left: {netns}",
-    )
+    if locked:
+        report.verdict(
+            "C2",
+            not netns,
+            "no namespace left (ip netns list is empty)"
+            if not netns
+            else f"namespaces left: {netns}",
+        )
+    else:
+        report.say("NOTE  C2  not checked: this run never held the lock and did not touch the lab")
     after = real_system()
     changed = [key for key in before if before[key] != after[key]]
     report.verdict(

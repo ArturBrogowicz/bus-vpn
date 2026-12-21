@@ -20,7 +20,7 @@ from typing import Any
 
 LABEL = (
     "Namespace lab, one VM, 2 CPUs; client, server, LAN host and iperf3 share the same CPUs. "
-    "The throughput is therefore limited by the CPU and is not a network figure."
+    "These are lab figures and not network figures; the CPU table says how busy the programs were."
 )
 LOSS = (0.0, 0.5, 1.0, 2.0)  # percent, in each direction of the WAN
 DELAY_MS = 10  # in each direction, in the loss series
@@ -58,9 +58,24 @@ def percent_of(values: list[float], reference: list[float]) -> str:
     return f"{100 * median(values) / median(reference):.0f} %"
 
 
-def dropped_share(netem: dict[str, int]) -> float:
-    """Percent of the packets that crossed the router and that netem dropped."""
-    return 100 * netem["drops"] / max(1, netem["packets"] + netem["drops"])
+def dropped_share(netem: dict[str, int], device: str = "") -> float:
+    """Percent of the packets that crossed the router (or one of its two qdiscs, c0 towards the
+    client and s0 towards the server) and that netem dropped."""
+    prefix = f"{device}_" if device else ""
+    drops, passed = netem[f"{prefix}drops"], netem[f"{prefix}packets"]
+    return 100 * drops / max(1, passed + drops)
+
+
+def overlap(first: list[float], second: list[float]) -> str:
+    """Whether the ranges (smallest to largest) of two sets of runs overlap. If they do, the two
+    medians are not shown to differ, and a ratio above or below 1 means nothing."""
+    if not first or not second:
+        return "-"
+    return (
+        "ranges overlap"
+        if max(min(first), min(second)) <= min(max(first), max(second))
+        else "ranges apart"
+    )
 
 
 def para(text: str) -> list[str]:
@@ -149,7 +164,8 @@ def summary_text(data: dict[str, Any]) -> str:
         "utime + stime of the process (all threads, from /proc/<pid>/stat) over the window of the "
         "run, in percent of one core. The VM column is all CPUs together, in cores (of 2): it "
         "includes iperf3 and the kernel's network work, which a process does not show. Mbit/s per "
-        "core is the throughput divided by the busier of the two programs."
+        "core is the throughput divided by the share of a core that the busier of the two programs "
+        "used: an extrapolation to a full core, not a measured capacity (no program was at 100 %)."
     )
     rows = []
     for direction in ("fwd", "rev"):
@@ -165,7 +181,8 @@ def summary_text(data: dict[str, Any]) -> str:
                 [path, direction, str(len(found)), triple(client, 0), triple(server, 0)]
                 + [triple(vm, 2), core]
             )
-    head = ["Path", "Direction", "n", "client %", "server %", "VM, cores", "Mbit/s per core"]
+    head = ["Path", "Direction", "n", "client %", "server %", "VM, cores"]
+    head += ["Mbit/s per core, extrapolated"]
     out += table(head, rows)
 
     reference = data.get("reference")
@@ -205,7 +222,13 @@ def summary_text(data: dict[str, Any]) -> str:
         for path in PATHS:
             found = [p for p in pings if p["series"] == series and p["path"] == path]
             pooled = [ms for p in found for ms in p["rtts"]]
-            answered = f"{sum(p['received'] for p in found)} of {sum(p['sent'] for p in found)}"
+            # all pings of the series, also one that got no reply and has no summary line
+            every = [p for p in data["ping"] if p["series"] == series and p["path"] == path]
+            received = sum(p["received"] for p in every)
+            sent = sum(p["sent"] for p in every)
+            answered = f"{received} of {sent}"
+            if series == "loaded" and sent:
+                answered += f" ({100 * (sent - received) / sent:.1f} % lost)"
             rows.append(
                 [series, path, str(len(found))]
                 + [triple([p["summary"]["avg"] for p in found], 3)]
@@ -213,7 +236,13 @@ def summary_text(data: dict[str, Any]) -> str:
                 + [f"{median(pooled):.3f}", f"{percentile(pooled, 0.99):.3f}", answered]
             )
     head = ["Series", "Path", "n", "avg of a run", "mdev of a run", "Pooled median", "Pooled 99 %"]
-    out += table([*head, "Replies"], rows)
+    out += table([*head, "Answered of sent"], rows)
+    out += para(
+        "The idle ping must be answered in full (check R4). The loaded ping is not required to be: "
+        "while iperf3 fills the tunnel, tun0 drops what does not fit (backpressure, by design), "
+        "so requests lost there are a result, and the last column gives their number. The check "
+        "fails only if the ping tool fails or gets no reply at all."
+    )
     for path in PATHS:
         values = mbit(pick("loaded", path))
         out += [
@@ -247,13 +276,17 @@ def summary_text(data: dict[str, Any]) -> str:
     head += ["SYN to the client's answer", "SYN to WELCOME", "WELCOME to 'connected'"]
     out += table([*head, "Start to 'connected', in the order of the runs"], rows)
 
-    out += [f"## Packet loss on the WAN, iperf3 -t {meta['seconds']}, the client sends", ""]
+    length = meta.get("loss_seconds", meta["seconds"])
+    out += [f"## Packet loss on the WAN, iperf3 -t {length}, the client sends", ""]
     out += para(
         f"netem on the router: {DELAY_MS} ms delay and the loss in each direction, so a round trip "
         f"is {2 * DELAY_MS} ms plus the lab's own. Inner retransmits are those of iperf3's own TCP "
         "connection, outer retransmits those of the VPN's connection to port 8443 (tunnel only). "
-        "Dropped is the share of the packets that crossed the router and that netem threw away "
-        "(check R3). The client starts anew before every tunnel run."
+        "Dropped is the share of the packets that each of the two qdiscs threw away, c0 towards "
+        "the client and s0 towards the server (check R3). The client starts anew before every "
+        "tunnel run. In the rows 'tunnel / baseline' the number is the ratio of the medians and "
+        "the text says whether the ranges of the two sets of runs overlap: if they do, a ratio "
+        "above 1 does not mean that the tunnel is faster."
     )
     rows = []
     for loss in LOSS:
@@ -262,16 +295,46 @@ def summary_text(data: dict[str, Any]) -> str:
             zero = mbit(pick("loss", path, "fwd", 0.0))
             outer = [r["outer"]["retrans"] for r in found if r["outer"]] if path == "tunnel" else []
             inner = [r["retransmits"] for r in found if r["retransmits"] >= 0]
-            dropped = [dropped_share(r["netem"]) for r in found if r["netem"]]
+            sides = [
+                triple(
+                    [dropped_share(r["netem"], dev) for r in found if "c0_drops" in r["netem"]], 2
+                )
+                for dev in ("c0", "s0")
+            ]
             rows.append(
                 [f"{loss:g} %", path, str(len(found)), triple(mbit(found))]
-                + [percent_of(mbit(found), zero), triple(inner, 0), triple(outer, 0)]
-                + [triple(dropped, 2)]
+                + [percent_of(mbit(found), zero), triple(inner, 0), triple(outer, 0), *sides]
             )
         both = [mbit(pick("loss", path, "fwd", loss)) for path in ("tunnel", "baseline")]
-        rows.append([f"{loss:g} %", "tunnel / baseline", "", ratio(*both), "", "", "", ""])
+        rows.append(
+            [f"{loss:g} %", "tunnel / baseline", "", f"{ratio(*both)}, {overlap(*both)}"]
+            + ["", "", "", "", ""]
+        )
     head = ["Loss", "Path", "n", "Mbit/s", "Share of the same path at 0 %", "Inner retransmits"]
-    out += table([*head, "Outer retransmits", "Dropped %"], rows)
+    out += table([*head, "Outer retransmits", "Dropped % c0", "Dropped % s0"], rows)
+
+    out += ["### What iperf3's own connection saw in the loss runs", ""]
+    out += para(
+        "From the JSON of iperf3, the sender's side of its TCP connection: the round trip that the "
+        "kernel measured (mean and largest of the run), the intervals of one second in which not "
+        "one byte was sent, and the time at which the receiver had the last byte (the test itself "
+        f"lasts {length} s; a later end means that data was still on its way). The path itself "
+        f"takes {2 * DELAY_MS} ms; the rest of a round trip is time spent waiting somewhere on the "
+        "way (queues, retransmissions of an outer connection). These figures do not say where."
+    )
+    rows = []
+    for loss in LOSS:
+        for path in PATHS:
+            found = [r for r in pick("loss", path, "fwd", loss) if r.get("rtt_mean_ms", -1) >= 0]
+            rows.append(
+                [f"{loss:g} %", path, str(len(found))]
+                + [triple([r["rtt_mean_ms"] for r in found], 0)]
+                + [triple([r["rtt_max_ms"] for r in found], 0)]
+                + [triple([r["zero_seconds"] for r in found], 0)]
+                + [triple([r["receiver_end"] for r in found], 1)]
+            )
+    head = ["Loss", "Path", "n", "Mean round trip, ms", "Largest round trip, ms"]
+    out += table([*head, f"Seconds without data (of {length})", "Receiver done at, s"], rows)
     control = pick("loss-gso-on", "baseline", "fwd", 1.0)
     if control:
         out += para(

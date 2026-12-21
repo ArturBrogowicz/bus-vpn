@@ -1,0 +1,58 @@
+T19 captures. Namespace lab on one VM (not the two-machine evidence of T23)
+date    2026-12-21T12:02:34+01:00
+commit  a56ecec, tree clean
+tools   TShark (Wireshark) 4.4.19; tcpdump version 4.99.5; OpenSSL 3.5.10 1 Dec 2026; Python 3.13.5; kernel 6.12.122+deb13-amd64
+
+PASS  L1    cold start; netns-lab.sh check says 'lab ok: WAN works, LAN is private'
+
+PASS  V1.1  handshake messages readable on the WAN: ClientHello(1) from the client, ServerHello(2) from the server (expected exactly these two)
+            tshark -Y tls.handshake -e ip.src -e tls.handshake.type   [plain-wan.pcap -> raw/v1-handshake.txt]
+PASS  V1.2  TLS version (supported_versions): the ClientHello offers 0x0304 and the ServerHello chose 0x0304; expected 0x0304 (TLS 1.3) and nothing else
+            tshark -Y 'tls.handshake.type==1 || tls.handshake.type==2' -e ip.src -e tls.handshake.extensions.supported_version   [plain-wan.pcap -> raw/v1-versions.txt]
+PASS  V1.3  key exchange group of the ServerHello: 4588 = X25519MLKEM768 (tshark's name), expected 4588 = X25519MLKEM768; the ClientHello offered key shares for 4588,29
+            tshark -Y 'tls.handshake.type==1 || tls.handshake.type==2' -e ip.src -e tls.handshake.extensions_key_share_group   [plain-wan.pcap -> raw/v1-group.txt]
+            tshark -Y tls.handshake.type==2 -V   [plain-wan.pcap -> raw/v1-serverhello-verbose.txt]
+PASS  V1.4  cipher suite of the ServerHello: 0x1302 = TLS_AES_256_GCM_SHA384; the log of the client says TLS_AES_256_GCM_SHA384
+            tshark -Y tls.handshake.type==2 -e tls.handshake.ciphersuite   [plain-wan.pcap -> raw/v1-suite.txt]
+            tshark -Y tls.handshake.type==2 -V   [plain-wan.pcap -> raw/v1-serverhello-verbose.txt]
+PASS  V1.5  LIMITATION: the server name 'vpn.bus.lab' is in the ClientHello in plaintext (SNI): anybody on the WAN sees which name the client connects to
+            tshark -Y tls.handshake.type==1 -e tls.handshake.extensions_server_name   [plain-wan.pcap -> raw/v1-sni.txt]
+PASS  V2.1  marker on tun0: 20 frames (expected 20: 10 requests and 10 replies); 10/10 pings answered; tun0 counted 10 packets sent and 10 received; the route to 10.10.20.2 leads through tun0
+            tshark -Y 'frame contains "BUSVPN-MARKER-01"' -e frame.number   [plain-tun0.pcap -> raw/v2-tun-marker.txt]
+PASS  V2.2  marker on the WAN (client eth0) while the tunnel is up: 0 frames; frames with a 10.10.x.x address: 0; IP frames that are not TCP port 8443: 0; from the start of the ping the WAN carried 1090 bytes of TLS data to the server and 1090 back (10 pings need at least 870 each way)
+            tshark -Y 'frame contains "BUSVPN-MARKER-01"' -e frame.number   [plain-wan.pcap -> raw/v2-wan-marker.txt]
+            tshark -Y '(ip.addr==10.10.10.0/24 || ip.addr==10.10.20.0/24)' -e frame.number   [plain-wan.pcap -> raw/v2-wan-private.txt]
+            tshark -Y 'ip && !(tcp.port==8443)' -e frame.number   [plain-wan.pcap -> raw/v2-wan-other-ip.txt]
+            tshark -Y 'ip.src==198.51.100.2 && tcp.len>0 && frame.time_epoch>=1797850958.337753' -e tcp.len   [plain-wan.pcap -> raw/v2-wan-data-client.txt]
+            tshark -Y 'ip.src==203.0.113.2 && tcp.len>0 && frame.time_epoch>=1797850958.337753' -e tcp.len   [plain-wan.pcap -> raw/v2-wan-data-server.txt]
+PASS  V2.3  positive control, the same ping without the tunnel: the route to 10.10.20.2 leads through eth0 (expected eth0, the client has ended); marker on the WAN 10 frames (expected 10, the requests), frames with a 10.10.x.x address 10; 0/10 answered (expected 0: the LAN is unreachable without the tunnel). The filter of V2.2 finds the marker here, so its zero there means something
+            tshark -Y 'frame contains "BUSVPN-MARKER-01"' -e frame.number   [plain-wan-no-vpn.pcap -> raw/v2-control-marker.txt]
+            tshark -Y '(ip.addr==10.10.10.0/24 || ip.addr==10.10.20.0/24)' -e frame.number   [plain-wan-no-vpn.pcap -> raw/v2-control-private.txt]
+
+PASS  V3.0  control, this capture read without the key log: 0 frames with Certificate (11), CertificateRequest (13), CertificateVerify (15) or CompressedCertificate (25)
+            tshark -Y 'tls.handshake.type==11 || tls.handshake.type==13 || tls.handshake.type==15 || tls.handshake.type==25' -e frame.number   [mtls-wan.pcap -> raw/v3-control.txt]
+            with the key log the handshake reads: c>ClientHello(1) s>ServerHello(2) s>EncryptedExtensions(8) s>CertificateRequest(13) s>Certificate(11) s>CertificateVerify(15) s>Finished(20) c>CompressedCertificate(25) c>CertificateVerify(15) c>Finished(20)
+PASS  V3.1  CertificateRequest (13) from the server: 1 message(s), the server asks the client for a certificate and offers certificate compression with algorithms 1,3 (1 is zlib, 3 is zstd) (the key log has 6 lines)
+            tshark -Y tls.handshake.type==13 -e ip.src -e tls.compress_certificate.algorithm   [mtls-wan.pcap -> raw/v3-certificaterequest.txt]
+PASS  V3.2  certificate of the server: Certificate(11) from the server; chain of 2: vpn.bus.lab (issued by BUS VPN Intermediate CA) <- BUS VPN Intermediate CA (issued by BUS VPN Root CA); no self-signed root is sent; the leaf has the sha256 fingerprint A2:F0:D1:3E:22:60:4E:85... of server.chain.crt
+            tshark -Y 'tls.handshake.type==11 && ip.src==203.0.113.2' -e tls.handshake.certificate   [mtls-wan.pcap -> raw/v3-server-certificate.txt]
+PASS  V3.3  certificate of the client: CompressedCertificate(25) from the client, compressed with zlib (RFC 8879) and unpacked here; chain of 2: client1 (issued by BUS VPN Intermediate CA) <- BUS VPN Intermediate CA (issued by BUS VPN Root CA); no self-signed root is sent; the leaf has the sha256 fingerprint F4:CF:B9:9F:F4:43:7E:17... of client1.chain.crt
+            tshark -Y 'tls.handshake.type==25 && ip.src==198.51.100.2' -e tls.compress_certificate.algorithm -e tls.compress_certificate.uncompressed_length -e tls.compress_certificate.compressed_certificate_message   [mtls-wan.pcap -> raw/v3-client-compressed.txt]
+PASS  V3.4  CertificateVerify (15) from: client, server; each side proves that it holds the key of its certificate (the key log has 6 lines)
+            tshark -Y tls.handshake.type==15 -e ip.src   [mtls-wan.pcap -> raw/v3-certificateverify.txt]
+PASS  V4.0  control for V4.2, the accepted client read with the key log: 0 alerts 'certificate revoked' (44)
+            tshark -Y tls.alert_message.desc==44 -e frame.number   [mtls-wan.pcap -> raw/v4-control.txt]
+
+PASS  V4.1  revoked client, read without the key log: 0 frames with an alert, the refusal is invisible: the last segment with data from the server (frame 9 with 24 bytes) is TLS application data; the client ended with exit code 4
+            tshark -Y tls.alert_message -e frame.number   [revoked-wan.pcap -> raw/v4-alert-without-key-log.txt]
+            tshark -Y 'ip.src==203.0.113.2 && tcp.len>0 && tls.app_data' -e frame.number -e tcp.len   [revoked-wan.pcap -> raw/v4-last-data.txt]
+PASS  V4.2  revoked client, read with the key log: frame 9 from the server, level 2 (2 is fatal), description 44 = certificate_revoked
+            tshark -Y tls.alert_message.desc==44 -e frame.number -e ip.src -e tls.alert_message.level -e tls.alert_message.desc   [revoked-wan.pcap -> raw/v4-alert-with-key-log.txt]
+PASS  V4.3  both programs name the same reason. Client: 'The peer refused our certificate: it has been revoked.' Server: 'connection from 198.51.100.2:47754 closed: The peer's certificate was refused: it has been revoked.'
+
+PASS  C1    key logs and PKI deleted (2 key logs were made)
+PASS  C2    no namespace left (ip netns list is empty)
+PASS  C3    the real system is unchanged (ip -br link, ip route, ip_forward)
+
+RESULT: PASS, 21 of 21 checks (14 s)
+kept in /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t19-captures/runs/clean-run1

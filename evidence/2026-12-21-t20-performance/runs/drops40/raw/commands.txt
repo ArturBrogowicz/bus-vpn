@@ -1,0 +1,19 @@
+iperf3-throughput-tunnel-fwd-01.json	client	iperf3 -c 10.10.20.2 -t 10 -J
+iperf3-throughput-tunnel-fwd-02.json	client	iperf3 -c 10.10.20.2 -t 10 -J
+iperf3-throughput-tunnel-fwd-03.json	client	iperf3 -c 10.10.20.2 -t 10 -J
+iperf3-throughput-tunnel-rev-01.json	client	iperf3 -c 10.10.20.2 -t 10 -J -R
+iperf3-throughput-tunnel-rev-02.json	client	iperf3 -c 10.10.20.2 -t 10 -J -R
+iperf3-throughput-tunnel-rev-03.json	client	iperf3 -c 10.10.20.2 -t 10 -J -R
+iperf3-throughput-baseline-fwd-01.json	client	iperf3 -c 203.0.113.2 -t 10 -J
+iperf3-throughput-baseline-fwd-02.json	client	iperf3 -c 203.0.113.2 -t 10 -J
+iperf3-throughput-baseline-fwd-03.json	client	iperf3 -c 203.0.113.2 -t 10 -J
+iperf3-throughput-baseline-rev-01.json	client	iperf3 -c 203.0.113.2 -t 10 -J -R
+iperf3-throughput-baseline-rev-02.json	client	iperf3 -c 203.0.113.2 -t 10 -J -R
+iperf3-throughput-baseline-rev-03.json	client	iperf3 -c 203.0.113.2 -t 10 -J -R
+iperf3-loss-tunnel-fwd-loss0-01.json	client	iperf3 -c 10.10.20.2 -t 40 -J
+iperf3-loss-tunnel-fwd-loss0-02.json	client	iperf3 -c 10.10.20.2 -t 40 -J
+iperf3-loss-tunnel-fwd-loss0-03.json	client	iperf3 -c 10.10.20.2 -t 40 -J
+iperf3-loss-tunnel-fwd-loss0.5-01.json	client	iperf3 -c 10.10.20.2 -t 40 -J
+iperf3-loss-tunnel-fwd-loss1-01.json	client	iperf3 -c 10.10.20.2 -t 40 -J
+iperf3-loss-tunnel-fwd-loss1-02.json	client	iperf3 -c 10.10.20.2 -t 40 -J
+iperf3-loss-tunnel-fwd-loss2-01.json	client	iperf3 -c 10.10.20.2 -t 40 -J

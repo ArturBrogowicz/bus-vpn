@@ -1,0 +1,66 @@
+T20 performance. Namespace lab, one VM, 2 CPUs; client, server, LAN host and iperf3 share the same CPUs. These are lab figures and not network figures; the CPU table says how busy the programs were.
+date    2026-12-21T14:09:56+01:00
+commit  4b2c572, tree clean; performance.py is committed
+tools   kernel 6.12.122+deb13-amd64; Python 3.13.5; OpenSSL 3.5.10 1 Dec 2026; iperf 3.18 (cJSON 1.7.15); ping from iputils 20240905; TShark (Wireshark) 4.4.19; tcpdump version 4.99.5
+host    2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory, load average 0.84 at the start, tcp_congestion_control cubic
+plan    1 runs per point, iperf3 3 s, 10 pings, 10 pings under load, 2 client starts per kind, loss runs of 3 s
+mode    DAMAGED ON PURPOSE (--break busy-vm): a program burns one CPU of the VM during the throughput series (R6). NOT EVIDENCE.
+
+PASS  L1  cold start; netns-lab.sh check says 'lab ok: WAN works, LAN is private'
+
+Without the tunnel
+PASS  C0  before the client starts, `iperf3 -c 10.10.20.2` fails with a timeout (expected, the packets are dropped): 'unable to connect to server - server may have stopped running or use a different port, firewall issue, etc.: Connection timed out'
+
+Reference: openssl speed, the cipher of the tunnel, 1 s a block
+  AES-256-GCM, one core, Mbit/s: 16 bytes 360, 64 bytes 1359, 256 bytes 4976, 1024 bytes 14506, 8192 bytes 35130, 16384 bytes 38864
+
+Set-up time of the client (2 starts without and with a capture)
+  setup plain #1                                108 ms from the start to 'connected'
+  setup plain #2                                108 ms from the start to 'connected'
+  setup capture #1                              108 ms from the start to 'connected'  = 94 to the SYN + 5.0 SYN to WELCOME + 8.8 to the line
+  setup capture #2                              105 ms from the start to 'connected'  = 93 to the SYN + 3.5 SYN to WELCOME + 8.4 to the line
+
+Throughput, 1 runs of 3 s per point
+  throughput baseline fwd #1                   31332.7 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+      problem R6: the VM was 50% busy at the start
+  throughput tunnel fwd #1                       382.0 Mbit/s  retransmits 166  cpu client  42 % server  56 %
+      problem R6: the VM was 49% busy at the start
+  throughput baseline rev #1                   35275.6 Mbit/s  retransmits 3  cpu client   0 % server   0 %
+      problem R6: the VM was 38% busy at the start
+  throughput tunnel rev #1                       415.6 Mbit/s  retransmits 148  cpu client  48 % server  46 %
+      problem R6: the VM was 39% busy at the start
+
+Latency, 1 runs of ping -c 10 -i 0.2, then next to iperf3
+  ping idle baseline #1                       avg 0.057 ms  mdev 0.008 ms  10/10 answered
+  ping idle tunnel #1                         avg 0.797 ms  mdev 0.063 ms  10/10 answered
+  ping loaded baseline #1                     avg 0.034 ms  mdev 0.025 ms  10/10 answered
+  loaded baseline fwd #1                       40824.3 Mbit/s  retransmits 0
+  ping loaded tunnel #1                       avg 6.307 ms  mdev 2.680 ms  10/10 answered
+  loaded tunnel fwd #1                           558.6 Mbit/s  retransmits 69
+
+Packet loss, 10 ms delay in each direction, 1 runs per point
+  loss tunnel fwd loss 0 % #1                    213.9 Mbit/s  retransmits 36  inner rtt 27 ms, 0 s without data
+  loss baseline fwd loss 0 % #1                  588.9 Mbit/s  retransmits 2  inner rtt 21 ms, 0 s without data
+  loss tunnel fwd loss 0.5 % #1                    8.6 Mbit/s  retransmits 0  inner rtt 290 ms, 0 s without data
+  loss baseline fwd loss 0.5 % #1                 18.7 Mbit/s  retransmits 26  inner rtt 23 ms, 0 s without data
+  loss tunnel fwd loss 1 % #1                      5.0 Mbit/s  retransmits 0  inner rtt 101 ms, 0 s without data
+  loss baseline fwd loss 1 % #1                   13.2 Mbit/s  retransmits 31  inner rtt 21 ms, 0 s without data
+  loss tunnel fwd loss 2 % #1                      4.5 Mbit/s  retransmits 0  inner rtt 214 ms, 0 s without data
+  loss baseline fwd loss 2 % #1                    3.8 Mbit/s  retransmits 21  inner rtt 21 ms, 0 s without data
+  loss-gso-on baseline fwd loss 1 % #1             7.6 Mbit/s  retransmits 19  inner rtt 21 ms, 0 s without data
+
+PASS  R1  every tunnel run went through the tunnel (8 runs and pings): tun0 counted 1.04 to 1.17 times the iperf3 payload and the TCP connection to port 8443 1.04 to 1.18 times it (never less; the rest is headers and TLS)
+PASS  R2  every baseline run stayed out of the tunnel (9 runs and pings): the counters of tun0 grew by at most 0 packets and bytes, the connection to port 8443 carried at most 50 bytes (keepalives), and eth0 carried the payload
+PASS  R3  the loss took effect (8 runs): the share of the packets that each netem qdisc dropped, in percent, towards the client (c0) and towards the server (s0), at the settings 0 %: 0.00 to 0.00 on c0 and 0.00 to 0.00 on s0; 0.5 %: 0.46 to 0.66 on c0 and 0.38 to 0.57 on s0; 1 %: 0.99 to 1.37 on c0 and 0.88 to 1.18 on s0; 2 %: 2.30 to 2.69 on c0 and 1.87 to 2.10 on s0; the qdiscs passed the payload (accepted: within 50% of the setting, or 4 standard deviations of the count)
+PASS  R4  no run failed silently: all 19 iperf3 runs and pings gave a result (the idle ping was answered in full; the loaded ping got at least one answer, its lost share is a result)
+PASS  R5  the CPU time belongs to the programs (4 runs): 42 to 56 % of a core in the tunnel runs, 0.0 to 0.0 % in the baseline runs
+FAIL  R6  4 of 17 failed: throughput baseline fwd #1: the VM was 50% busy at the start | throughput tunnel fwd #1: the VM was 49% busy at the start | throughput baseline rev #1: the VM was 38% busy at the start | throughput tunnel rev #1: the VM was 39% busy at the start
+PASS  S1  every client start reached 'connected' (4 starts) and the capture shows the handshake of each of the 2 starts that had one
+NOTE  G1  control, baseline at a setting of 1 % with the offloading of the devices left on (1 runs): netem dropped 0.48 to 0.48 % of the packets. A packet of up to 64 KB counts as one there. The loss series runs with gso_max_segs 1 on both ends of the WAN, so that every packet is one segment
+
+PASS  C1  the throwaway PKI is deleted
+PASS  C2  no namespace left (ip netns list is empty)
+PASS  C3  the real system is unchanged (ip -br link, ip route, ip_forward, tcp_no_metrics_save)
+
+RESULT: FAIL, 1 of 12 checks failed: R6 (91 s) (not evidence)
+kept in /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t20-performance/runs/break-busy-vm

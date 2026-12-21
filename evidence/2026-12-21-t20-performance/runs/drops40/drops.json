@@ -1,0 +1,218 @@
+{
+ "meta": {
+  "date": "2026-12-21T14:11:57+01:00",
+  "commit": "4b2c572",
+  "tree": "tree clean; drops.py is committed",
+  "mode": "Full run.",
+  "tools": "kernel 6.12.122+deb13-amd64; Python 3.13.5; OpenSSL 3.5.10 1 Dec 2026; iperf 3.18 (cJSON 1.7.15); ping from iputils 20240905; TShark (Wireshark) 4.4.19; tcpdump version 4.99.5",
+  "host": "2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory, load average 0.51 at the start, tcp_congestion_control cubic",
+  "plan": "5 runs per point, iperf3 10 s, 100 pings, 40 pings under load, 10 client starts per kind, loss runs of 40 s",
+  "seconds": "10",
+  "loss_seconds": "40",
+  "pings": "100",
+  "ticks_per_second": "100",
+  "note": "diagnostic, no checks"
+ },
+ "runs": [
+  {
+   "run": "throughput tunnel fwd #1",
+   "mbit": 585.1200020618345,
+   "retransmits": 227,
+   "grew": {
+    "client tun0 tx_dropped": 227
+   }
+  },
+  {
+   "run": "throughput tunnel fwd #2",
+   "mbit": 567.3373824703946,
+   "retransmits": 179,
+   "grew": {
+    "client tun0 tx_dropped": 179
+   }
+  },
+  {
+   "run": "throughput tunnel fwd #3",
+   "mbit": 574.1209203287065,
+   "retransmits": 111,
+   "grew": {
+    "client tun0 tx_dropped": 111
+   }
+  },
+  {
+   "run": "throughput tunnel rev #1",
+   "mbit": 635.756545471052,
+   "retransmits": 78,
+   "grew": {
+    "server tun0 tx_dropped": 78
+   }
+  },
+  {
+   "run": "throughput tunnel rev #2",
+   "mbit": 620.1078169175136,
+   "retransmits": 81,
+   "grew": {
+    "server tun0 tx_dropped": 81
+   }
+  },
+  {
+   "run": "throughput tunnel rev #3",
+   "mbit": 623.5214927524249,
+   "retransmits": 90,
+   "grew": {
+    "server tun0 tx_dropped": 90
+   }
+  },
+  {
+   "run": "throughput baseline fwd #1",
+   "mbit": 39957.72341092458,
+   "retransmits": 0,
+   "grew": {}
+  },
+  {
+   "run": "throughput baseline fwd #2",
+   "mbit": 37690.54150950848,
+   "retransmits": 315,
+   "grew": {}
+  },
+  {
+   "run": "throughput baseline fwd #3",
+   "mbit": 39062.6695542593,
+   "retransmits": 691,
+   "grew": {}
+  },
+  {
+   "run": "throughput baseline rev #1",
+   "mbit": 39886.57266899037,
+   "retransmits": 0,
+   "grew": {}
+  },
+  {
+   "run": "throughput baseline rev #2",
+   "mbit": 39811.78230754894,
+   "retransmits": 0,
+   "grew": {}
+  },
+  {
+   "run": "throughput baseline rev #3",
+   "mbit": 38323.4032589293,
+   "retransmits": 0,
+   "grew": {}
+  },
+  {
+   "run": "loss tunnel fwd loss 0 % #1",
+   "mbit": 278.1431936595913,
+   "retransmits": 1953,
+   "grew": {
+    "client tun0 tx_dropped": 1953
+   }
+  },
+  {
+   "run": "loss tunnel fwd loss 0 % #2",
+   "mbit": 294.33938026742965,
+   "retransmits": 285,
+   "grew": {
+    "client tun0 tx_dropped": 285
+   }
+  },
+  {
+   "run": "loss tunnel fwd loss 0 % #3",
+   "mbit": 328.6187317109589,
+   "retransmits": 724,
+   "grew": {
+    "client tun0 tx_dropped": 724
+   }
+  },
+  {
+   "run": "loss tunnel fwd loss 0.5 % #1",
+   "mbit": 7.57131747049248,
+   "retransmits": 306,
+   "grew": {
+    "client tun0 tx_dropped": 308
+   },
+   "sampled": {
+    "samples": 41,
+    "send_q_median": 224608.0,
+    "send_q_max": 225936.0,
+    "notsent_max": 213024.0,
+    "unacked_max": 32.0,
+    "cwnd_min": 6.0,
+    "cwnd_median": 15.0,
+    "cwnd_max": 32.0,
+    "rto_ms_max": 232.0,
+    "tun0_backlog_packets_max": 0.0,
+    "tun0_backlog_bytes_max": 0.0,
+    "median_send_q_in_seconds_at_the_rate_of_the_run": 0.2373251428173335,
+    "raw": "sampler-loss0.5-01.tsv"
+   }
+  },
+  {
+   "run": "loss tunnel fwd loss 1 % #1",
+   "mbit": 5.67054098919937,
+   "retransmits": 317,
+   "grew": {
+    "client tun0 tx_dropped": 320
+   },
+   "sampled": {
+    "samples": 41,
+    "send_q_median": 120292.0,
+    "send_q_max": 126252.0,
+    "notsent_max": 118940.0,
+    "unacked_max": 29.0,
+    "cwnd_min": 5.0,
+    "cwnd_median": 12.0,
+    "cwnd_max": 21.0,
+    "rto_ms_max": 232.0,
+    "tun0_backlog_packets_max": 0.0,
+    "tun0_backlog_bytes_max": 0.0,
+    "median_send_q_in_seconds_at_the_rate_of_the_run": 0.1697079699861006,
+    "raw": "sampler-loss1-01.tsv"
+   }
+  },
+  {
+   "run": "loss tunnel fwd loss 1 % #2",
+   "mbit": 5.380820075616134,
+   "retransmits": 399,
+   "grew": {
+    "client tun0 tx_dropped": 520
+   },
+   "sampled": {
+    "samples": 44,
+    "send_q_median": 522956.0,
+    "send_q_max": 527924.0,
+    "notsent_max": 514304.0,
+    "unacked_max": 165.0,
+    "cwnd_min": 3.0,
+    "cwnd_median": 10.0,
+    "cwnd_max": 207.0,
+    "rto_ms_max": 228.0,
+    "tun0_backlog_packets_max": 0.0,
+    "tun0_backlog_bytes_max": 0.0,
+    "median_send_q_in_seconds_at_the_rate_of_the_run": 0.7775112234208926,
+    "raw": "sampler-loss1-02.tsv"
+   }
+  },
+  {
+   "run": "loss tunnel fwd loss 2 % #1",
+   "mbit": 3.7238376001254125,
+   "retransmits": 380,
+   "grew": {
+    "client tun0 tx_dropped": 380
+   },
+   "sampled": {
+    "samples": 42,
+    "send_q_median": 79520.0,
+    "send_q_max": 91080.0,
+    "notsent_max": 84044.0,
+    "unacked_max": 14.0,
+    "cwnd_min": 3.0,
+    "cwnd_median": 8.0,
+    "cwnd_max": 14.0,
+    "rto_ms_max": 228.0,
+    "tun0_backlog_packets_max": 0.0,
+    "tun0_backlog_bytes_max": 0.0,
+    "median_send_q_in_seconds_at_the_rate_of_the_run": 0.17083451758975074,
+    "raw": "sampler-loss2-01.tsv"
+   }
+  }
+ ]
+}

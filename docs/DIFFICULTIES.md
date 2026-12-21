@@ -315,3 +315,38 @@ Raw material for Presentation II. One entry per problem that took real effort: s
 - **Cause:** D32 made every "no" of the real server final, because a forged answer is impossible after the handshake. But BUSY is a state that passes: the place is free again when the other client leaves.
 - **Solution:** D35: BUSY is final only at the first attempt, when the user is watching. After a session it is retried like a network failure, and the tunnel stays. REPLACED stays final, so two clients with one certificate cannot push each other out in a loop. Every end after a session now says that the traffic is unprotected.
 - **Lesson:** For each refusal, ask two questions: can it be forged, and will it still be true in a minute? Only a refusal that cannot be forged and lasts should end the program.
+
+## 2026-12-21: Retransmissions without any loss on the wire (T20)
+
+- **Symptom:** With 0 % loss on the WAN, the TCP connection inside the tunnel retransmitted 16 to 652 packets per 10 s run, while the VPN's own TCP connection retransmitted 0 to 3 times.
+- **Cause:** The program reads `tun0` only while its TLS connection has room (link.py), so that a fast sender inside the tunnel slows down instead of filling memory. The kernel's queue in front of `tun0` then overflows and drops packets. A diagnostic run showed that in each of 9 runs the inner retransmissions equal the growth of `tx_dropped` on `tun0`.
+- **Solution:** None needed. This is the intended backpressure, and the throughput figures include it. It is documented, so that nobody reads it as WAN loss or as the TCP-over-TCP problem.
+- **Lesson:** Before explaining a symptom by theory, look for the counter that moves together with it.
+
+## 2026-12-21: A 10-second test hid the TCP-over-TCP problem (T20, review F18)
+
+- **Symptom:** The first T20 report said that under 0.5 to 2 % loss the tunnel kept the plain TCP rate and that the connection inside the tunnel never saw a loss. The independent M5 review found it wrong.
+- **Cause:** The conclusion was drawn from throughput and retransmission counts of 10 s runs only. The same stored files show that the round trip inside the tunnel grew to 0.3 to 1.5 s (21 to 24 ms without the tunnel), with seconds in which nothing was sent. In the reviewer's 40 s runs the inner connection also retransmitted (337 to 416 times), with stalls in a third to a half of the seconds. Only the average throughput stayed equal to plain TCP.
+- **Solution:** The loss series runs 40 s, and the tables show the inner round trip and the seconds without data (T20b, `runs/full40`). The text says what the data shows: equal average throughput (8.3, 5.5 and 3.6 against 8.4, 5.9 and 3.8 Mbit/s), but a round trip of 0.9 to 1.4 s and 11 to 21 of 40 seconds without data. The inner connection's first retransmit comes at seconds 13 to 22, so a 10 s run cannot show it. Where the delay sits was only partly measured (next entry).
+- **Lesson:** A good average can hide a bad experience. Before concluding "no effect", look at delay and its variation as well as throughput, and run long enough for queues to fill.
+
+## 2026-12-21: netem counted a 64 KB block as one packet (T20)
+
+- **Symptom:** A loss setting of 1 % dropped only 0.05 to 0.6 % of the packets on the wire.
+- **Cause:** With segmentation offload the kernel hands netem blocks of up to 64 KB, and netem drops whole blocks at the set rate.
+- **Solution:** `gso_max_segs 1` on both ends of the WAN in the lab, and a check that compares the share netem really dropped with the setting.
+- **Lesson:** Check that a simulated fault happened at the rate you set, not only that you set it.
+
+## 2026-12-21: The inner connection loses packets at tun0, not on the WAN (T20b)
+
+- **Symptom:** Under 0.5 to 2 % WAN loss the TCP connection inside the tunnel waited up to seconds, although the outer connection repaired every WAN loss within about its own round trip of 21 ms.
+- **Cause, as far as the counters show it:** The inner retransmits equal the growth of `tx_dropped` of `tun0` (9 of 9 runs without loss, 3 of 4 within 1 % under loss). So the inner connection never sees the WAN loss. It sees the drops at the tun device when the program stops reading `tun0` because its own output is full (the intended backpressure). At the client the outer socket holds 80 to 523 kB, about 90 % of it not yet sent. That explains only 0.2 to 0.8 s of a 0.7 to 1.4 s inner round trip. The rest was not measured. Our hypothesis was the tun driver's own queue, 500 packets by default according to the kernel source.
+- **Solution:** None yet. The README says what is measured and what is not. A time-boxed experiment with a shorter tun queue and/or `TCP_NOTSENT_LOWAT` was planned as D36.
+- **Lesson:** "TCP over TCP" is not one mechanism. Measure which queue holds the data before naming the cause. Buffers in front of a slow link turn loss into delay.
+
+## 2026-12-21: Session-to-session variation (T20b)
+
+- **Symptom:** The same code on the same VM gave tunnel medians of 539 to 581 Mbit/s in four sessions, and a baseline that was 16 % lower in one of them. Inside a series the fifth run was 4 to 12 % slower than the first.
+- **Cause:** Not investigated. It is a VM on a laptop, with 2 CPUs shared by four busy processes.
+- **Solution:** Quote a range ("about 0.55 to 0.6 Gbit/s in this lab"), not one number, and keep the label "namespace lab, one VM".
+- **Lesson:** One run gives a median and a spread, not a constant. Slides must not carry more digits than the repetition supports.

@@ -1,0 +1,63 @@
+T20 performance. Namespace lab, one VM, 2 CPUs; client, server, LAN host and iperf3 share the same CPUs. These are lab figures and not network figures; the CPU table says how busy the programs were.
+date    2026-12-21T14:05:42+01:00
+commit  4b2c572, tree clean; performance.py is committed
+tools   kernel 6.12.122+deb13-amd64; Python 3.13.5; OpenSSL 3.5.10 1 Dec 2026; iperf 3.18 (cJSON 1.7.15); ping from iputils 20240905; TShark (Wireshark) 4.4.19; tcpdump version 4.99.5
+host    2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory, load average 0.83 at the start, tcp_congestion_control cubic
+plan    1 runs per point, iperf3 3 s, 10 pings, 10 pings under load, 2 client starts per kind, loss runs of 3 s
+mode    DAMAGED ON PURPOSE (--break iperf-error): the first tunnel run asks for a port where nobody listens (R4). NOT EVIDENCE.
+
+PASS  L1  cold start; netns-lab.sh check says 'lab ok: WAN works, LAN is private'
+
+Without the tunnel
+PASS  C0  before the client starts, `iperf3 -c 10.10.20.2` fails with a timeout (expected, the packets are dropped): 'unable to connect to server - server may have stopped running or use a different port, firewall issue, etc.: Connection timed out'
+
+Reference: openssl speed, the cipher of the tunnel, 1 s a block
+  AES-256-GCM, one core, Mbit/s: 16 bytes 353, 64 bytes 1348, 256 bytes 4945, 1024 bytes 14550, 8192 bytes 34954, 16384 bytes 38751
+
+Set-up time of the client (2 starts without and with a capture)
+  setup plain #1                                107 ms from the start to 'connected'
+  setup plain #2                                110 ms from the start to 'connected'
+  setup capture #1                              108 ms from the start to 'connected'  = 95 to the SYN + 4.6 SYN to WELCOME + 8.7 to the line
+  setup capture #2                              107 ms from the start to 'connected'  = 94 to the SYN + 3.6 SYN to WELCOME + 9.4 to the line
+
+Throughput, 1 runs of 3 s per point
+  throughput baseline fwd #1                   40835.7 Mbit/s  retransmits 45  cpu client   0 % server   0 %
+  throughput tunnel fwd #1                         (no result)  cpu client   0 % server   0 %
+      problem R4: iperf3 says: unable to connect to server - server may have stopped running or use a different port, firewall issue, etc.: Connection refused
+  throughput baseline rev #1                   42255.7 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+  throughput tunnel rev #1                       641.9 Mbit/s  retransmits 24  cpu client  78 % server  71 %
+
+Latency, 1 runs of ping -c 10 -i 0.2, then next to iperf3
+  ping idle baseline #1                       avg 0.055 ms  mdev 0.009 ms  10/10 answered
+  ping idle tunnel #1                         avg 0.861 ms  mdev 0.105 ms  10/10 answered
+  ping loaded baseline #1                     avg 0.021 ms  mdev 0.002 ms  10/10 answered
+  loaded baseline fwd #1                       40970.6 Mbit/s  retransmits 270
+  ping loaded tunnel #1                       avg 6.234 ms  mdev 2.287 ms  10/10 answered
+  loaded tunnel fwd #1                           575.4 Mbit/s  retransmits 64
+
+Packet loss, 10 ms delay in each direction, 1 runs per point
+  loss tunnel fwd loss 0 % #1                     97.6 Mbit/s  retransmits 0  inner rtt 45 ms, 0 s without data
+  loss baseline fwd loss 0 % #1                  640.3 Mbit/s  retransmits 4  inner rtt 21 ms, 0 s without data
+  loss tunnel fwd loss 0.5 % #1                   11.0 Mbit/s  retransmits 0  inner rtt 202 ms, 0 s without data
+  loss baseline fwd loss 0.5 % #1                 10.8 Mbit/s  retransmits 13  inner rtt 26 ms, 0 s without data
+  loss tunnel fwd loss 1 % #1                      5.2 Mbit/s  retransmits 0  inner rtt 153 ms, 0 s without data
+  loss baseline fwd loss 1 % #1                    6.9 Mbit/s  retransmits 18  inner rtt 22 ms, 0 s without data
+  loss tunnel fwd loss 2 % #1                      3.4 Mbit/s  retransmits 0  inner rtt 163 ms, 0 s without data
+  loss baseline fwd loss 2 % #1                    2.8 Mbit/s  retransmits 17  inner rtt 23 ms, 0 s without data
+  loss-gso-on baseline fwd loss 1 % #1            12.1 Mbit/s  retransmits 25  inner rtt 21 ms, 0 s without data
+
+PASS  R1  every tunnel run went through the tunnel (7 runs and pings): tun0 counted 1.04 to 1.16 times the iperf3 payload and the TCP connection to port 8443 1.04 to 1.17 times it (never less; the rest is headers and TLS)
+PASS  R2  every baseline run stayed out of the tunnel (9 runs and pings): the counters of tun0 grew by at most 0 packets and bytes, the connection to port 8443 carried at most 50 bytes (keepalives), and eth0 carried the payload
+PASS  R3  the loss took effect (8 runs): the share of the packets that each netem qdisc dropped, in percent, towards the client (c0) and towards the server (s0), at the settings 0 %: 0.00 to 0.00 on c0 and 0.00 to 0.00 on s0; 0.5 %: 0.16 to 0.43 on c0 and 0.42 to 0.44 on s0; 1 %: 1.06 to 2.16 on c0 and 0.77 to 0.90 on s0; 2 %: 2.02 to 2.88 on c0 and 2.19 to 2.31 on s0; the qdiscs passed the payload (accepted: within 50% of the setting, or 4 standard deviations of the count)
+FAIL  R4  1 of 19 failed: throughput tunnel fwd #1: iperf3 says: unable to connect to server - server may have stopped running or use a different port, firewall issue, etc.: Connection refused
+PASS  R5  the CPU time belongs to the programs (3 runs): 71 to 78 % of a core in the tunnel runs, 0.0 to 0.0 % in the baseline runs
+PASS  R6  the VM was quiet before every run (17 runs, at most 1.0% busy)
+PASS  S1  every client start reached 'connected' (4 starts) and the capture shows the handshake of each of the 2 starts that had one
+NOTE  G1  control, baseline at a setting of 1 % with the offloading of the devices left on (1 runs): netem dropped 0.42 to 0.42 % of the packets. A packet of up to 64 KB counts as one there. The loss series runs with gso_max_segs 1 on both ends of the WAN, so that every packet is one segment
+
+PASS  C1  the throwaway PKI is deleted
+PASS  C2  no namespace left (ip netns list is empty)
+PASS  C3  the real system is unchanged (ip -br link, ip route, ip_forward, tcp_no_metrics_save)
+
+RESULT: FAIL, 1 of 12 checks failed: R4 (86 s) (not evidence)
+kept in /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t20-performance/runs/break-iperf-error

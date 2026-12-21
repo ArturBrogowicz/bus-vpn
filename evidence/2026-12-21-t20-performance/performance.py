@@ -4,8 +4,9 @@
     .venv/bin/python -B evidence/2026-12-21-t20-performance/performance.py [--label NAME] [--quick]
     .venv/bin/python -B evidence/2026-12-21-t20-performance/performance.py --summarize runs/NAME
 
-Client, server, LAN host and iperf3 all run on the 2 CPUs of one VM and share them. The throughput
-is therefore limited by the CPU and is not a network figure. Every table says so.
+Client, server, LAN host and iperf3 all run on the 2 CPUs of one VM and share them. The figures
+are lab figures and not network figures. The CPU table says how busy the programs were; this
+script does not claim that the CPU is what limits the speed. Every table says it is a lab figure.
 
 One run is one cold start of the lab (down, up, check), one server with the firewall of
 deploy/server-net.sh, and these measurements. Two paths are compared:
@@ -20,7 +21,8 @@ deploy/server-net.sh, and these measurements. Two paths are compared:
               capture that gives the handshake on the wire
   throughput  iperf3 in both directions, with the CPU time of both busvpn processes
   latency     ping, and ping while iperf3 runs
-  loss        iperf3 with 10 ms delay and 0, 0.5, 1 and 2 % loss in each direction of the WAN
+  loss        iperf3 with 10 ms delay and 0, 0.5, 1 and 2 % loss in each direction of the WAN, for
+              Plan.loss_seconds (40 s: a run of 10 s showed only the start of the slow-down)
 
 Nothing is captured while iperf3 runs. Whether a run went through the tunnel is read from counters:
 tun0 and eth0 of the client, the kernel's counters of the TCP connection to port 8443 (ss) and the
@@ -32,12 +34,17 @@ passed. 1: a check failed. 2: the run itself broke, so nothing was proven.
   C0  without the client program iperf3 cannot reach the LAN host, and the reason is a timeout
   R1  every tunnel run went through the tunnel (counters of tun0 and of the connection to 8443)
   R2  every baseline run stayed out of it (tun0 did not move) and went through eth0
-  R3  the loss really took effect (the netem qdiscs dropped about as many packets as were set)
-  R4  no run failed silently: an iperf3 error is a FAIL and is never counted as 0
+  R3  the loss really took effect: each of the two netem qdiscs (towards the client and towards
+      the server) dropped about as many packets as were set, within 50 % of the setting
+  R4  no run failed silently: an iperf3 error is a FAIL and is never counted as 0. The idle ping
+      must be answered in full. The loaded ping fails only if the tool failed (no output, no reply
+      at all): requests that tun0 drops while iperf3 fills it are a result, shown as answered of
+      sent in the latency table, because the drop at tun0 is the intended backpressure (link.py)
   R5  the CPU time that is read belongs to the busvpn programs (busy in the tunnel runs, idle in
       the baseline runs)
   R6  the VM was quiet when each run started
-  S1  every start of the client reached "connected" and its handshake is found in the capture
+  S1  every start of the client reached "connected", and the handshake is found in the capture of
+      each start that had one
   G1  not a check but a control note: what netem does with the offloading of the devices left on
   C1  to C3  nothing is left behind: the PKI, the namespaces, the real system
 
@@ -101,8 +108,12 @@ IPERF_PORT = 5201
 # The first interval of an iperf3 report, as in tests/integration/test_load.py.
 FIRST_INTERVAL = r"0\.00-(?:0\.9\d|1\.\d+)"
 
+LOCK_WAIT = 120.0  # seconds that a run waits for the lock of the lab (lab/.lock)
+# The first of these signals ends the run through its `finally`; from then on all are ignored, so
+# that a second one cannot stop the cleanup half way (it would leave the PKI and the lab behind).
+SIGNALS = (signal.SIGINT, signal.SIGTERM, signal.SIGHUP)
 NETEM_LIMIT = 100_000  # packets; the default of 1000 would drop at the speed of the baseline path
-LOSS_BAND = 3.0  # the share that netem drops may differ from the setting by this factor
+LOSS_BAND = 0.5  # drops of each qdisc may differ from the setting by this share of the setting
 QUIET = 0.05  # the VM may be this busy (of all CPUs) when a run starts
 # What the server sends after the client's Finished is the WELCOME frame in one TLS record:
 # 5 (record header) + 3 (frame header) + 12 (WELCOME) + 1 (content type) + 16 (AEAD tag).
@@ -123,6 +134,8 @@ BREAKS = {
     "loss-not-applied": "netem is set up without the loss, but the script says there is some (R3)",
     "iperf-error": "the first tunnel run asks for a port where nobody listens (R4)",
     "cpu-wrong-pid": "the CPU is read from the sudo around each program, not the program (R5)",
+    "loss-one-side": "netem drops packets towards the client only, none towards the server (R3)",
+    "busy-vm": "a program burns one CPU of the VM during the throughput series (R6)",
 }
 
 
@@ -133,6 +146,7 @@ class Plan:
     pings: int  # echo requests of a latency run
     load_pings: int  # echo requests while iperf3 runs
     setup_runs: int  # starts of the client, with and without a capture
+    loss_seconds: int  # length of an iperf3 run in the loss series
     cipher_seconds: int  # `openssl speed` runs this long for each of its six block sizes
 
     @property
@@ -141,8 +155,12 @@ class Plan:
         return math.ceil(self.load_pings * 0.2) + 4
 
 
-FULL = Plan(runs=5, seconds=10, pings=100, load_pings=40, setup_runs=10, cipher_seconds=3)
-QUICK = Plan(runs=1, seconds=3, pings=10, load_pings=10, setup_runs=2, cipher_seconds=1)
+FULL = Plan(
+    runs=5, seconds=10, pings=100, load_pings=40, setup_runs=10, loss_seconds=40, cipher_seconds=3
+)
+QUICK = Plan(
+    runs=1, seconds=3, pings=10, load_pings=10, setup_runs=2, loss_seconds=3, cipher_seconds=1
+)
 
 
 # ---- what is measured ----------------------------------------------------------------------------
@@ -163,6 +181,12 @@ class Run:
     mbit: float = 0.0  # what arrived, according to iperf3
     payload: int = 0  # bytes that arrived
     retransmits: int = -1  # of the sending iperf3, -1: not reported
+    # What the sender of iperf3's own connection saw (the kernel's TCP_INFO). -1: not reported.
+    rtt_mean_ms: float = -1.0
+    rtt_max_ms: float = -1.0
+    zero_seconds: int = -1  # intervals of one second in which not one byte was sent
+    intervals: int = 0
+    receiver_end: float = 0.0  # when the receiver had the last byte, seconds from the start
     wall: float = 0.0  # seconds between the two readings of the CPU
     ticks_client: int = 0  # CPU time of the two busvpn programs during that time
     ticks_server: int = 0
@@ -257,6 +281,7 @@ class Env:
     pings: list[PingRun] = field(default_factory=list)
     setups: list[SetupRun] = field(default_factory=list)
     reference: dict[str, Any] = field(default_factory=dict)  # `openssl speed`, see reference_cipher
+    quiet_limit: float = 60.0  # seconds that a run waits for a quiet VM before it goes on
 
     def listener(self, path: str) -> tuple[str, str]:
         """(node, address) where iperf3 listens for a path. Two breakages swap the paths."""
@@ -380,6 +405,9 @@ def take(env: Env, *, procs_first: bool) -> Sample:
             raise RuntimeError(f"expected netem on c0 and s0 of the router, found: {qdiscs}")
         # bytes and packets are what passed, drops what netem threw away
         netem = {key: sum(q[key] for q in qdiscs) for key in ("bytes", "packets", "drops")}
+        for q in qdiscs:  # and each qdisc alone: loss on one side only must not pass (R3)
+            netem[f"{q['dev']}_packets"] = q["packets"]
+            netem[f"{q['dev']}_drops"] = q["drops"]
     if not procs_first:
         at, ticks, cpu = procs()
     return Sample(at, ticks, cpu, links, outer, netem)
@@ -489,6 +517,8 @@ def measure(
     lab, plan = env.lab, env.plan
     node, address = env.listener(path)
     seconds = plan.load_seconds if ping_count else plan.seconds
+    if series.startswith("loss"):
+        seconds = plan.loss_seconds
     port = IPERF_PORT
     if env.broken == "iperf-error" and (series, path, direction, index) == (
         "throughput",
@@ -506,7 +536,7 @@ def measure(
 
     server = iperf_server(env, node, address)
     try:
-        run.quiet = wait_quiet()
+        run.quiet = wait_quiet(env.quiet_limit)
         before = take(env, procs_first=False)
         env.remember(raw, "client", command)
         client = start_iperf(command, seconds)
@@ -521,7 +551,8 @@ def measure(
             command = ping_command(address, ping_count, 56, 0.2, 2.0, None)
             loaded = PingRun("loaded", path, index)
             read_ping(env, loaded, lab.ping_result(ping), command)
-            loaded.checks["R4"] = "" if loaded.received else "no reply at all"
+            loaded.checks["R4"] = no_reply_at_all(loaded)
+            show_ping(env, loaded)
     finally:
         end_server(server)
 
@@ -534,6 +565,7 @@ def measure(
         run.mbit = received["bits_per_second"] / 1e6
         run.payload = received["bytes"]
         run.retransmits = data["end"]["sum_sent"].get("retransmits", -1)
+        inner_view(run, data)
     run.wall = after.at - before.at
     run.ticks_client = after.ticks.get("client", 0) - before.ticks.get("client", 0)
     run.ticks_server = after.ticks.get("server", 0) - before.ticks.get("server", 0)
@@ -546,6 +578,21 @@ def measure(
     env.iperf.append(run)
     show_run(env, run)
     return run
+
+
+def inner_view(run: Run, data: dict[str, Any]) -> None:
+    """What the sender of iperf3's connection saw: the round trip of its TCP connection (mean and
+    largest, microseconds in the JSON, the kernel's own figures), the seconds in which it sent not
+    one byte, and when the receiver had the last byte. 0 or no value there means "not reported"
+    (the receiving end of a -R run has no round trip)."""
+    stream = data["end"]["streams"][0]
+    sender = stream["sender"]
+    run.rtt_mean_ms = sender["mean_rtt"] / 1000 if sender.get("mean_rtt") else -1.0
+    run.rtt_max_ms = sender["max_rtt"] / 1000 if sender.get("max_rtt") else -1.0
+    seconds = [interval["sum"]["bytes"] for interval in data.get("intervals", [])]
+    run.zero_seconds = seconds.count(0)
+    run.intervals = len(seconds)
+    run.receiver_end = float(stream["receiver"]["end"])
 
 
 def judge(run: Run) -> None:
@@ -620,24 +667,33 @@ def cpu_sane(path: str, ticks: dict[str, int], wall: float) -> str:
 
 
 def loss_took_effect(loss: float, netem: dict[str, int], payload: int) -> str:
-    """R3. The qdiscs carried the traffic. At 0 % they dropped nothing; above 0 % about as many
-    packets as were set (within LOSS_BAND), counted in the packets that crossed the router."""
+    """R3. The qdiscs carried the traffic. At 0 % neither dropped anything. Above 0 % each of the
+    two (towards the client and towards the server) dropped about as many packets as were set:
+    within LOSS_BAND of the setting, or within 4 standard deviations of a binomial count if that
+    is wider (a short run sees few packets). Each alone, so that loss on one side cannot pass."""
     if not netem:
         return "no statistics of the netem qdiscs"
-    seen = netem["packets"] + netem["drops"]
-    observed = dropped_share(netem)
     if netem["bytes"] < payload:
         return f"the qdiscs passed {netem['bytes']} bytes, iperf3 moved {payload}"
-    if loss == 0:
-        return (
-            f"netem dropped {netem['drops']} packets at a setting of 0 %" if netem["drops"] else ""
-        )
-    if netem["drops"] == 0:
-        return f"netem dropped nothing of {seen} packets at a setting of {loss:g} %"
-    if not loss / LOSS_BAND <= observed <= loss * LOSS_BAND:
-        got = f"{observed:.2f} % ({netem['drops']} of {seen})"
-        return f"netem dropped {got}, the setting is {loss:g} %"
-    return ""
+    problems = []
+    for device in ("c0", "s0"):
+        drops, passed = netem[f"{device}_drops"], netem[f"{device}_packets"]
+        seen = passed + drops
+        expected = seen * loss / 100
+        if loss == 0:
+            if drops:
+                problems.append(f"{device} dropped {drops} packets at a setting of 0 %")
+            continue
+        if drops == 0:
+            problems.append(
+                f"{device} dropped nothing of {seen} packets at a setting of {loss:g} %"
+            )
+            continue
+        half = max(LOSS_BAND * expected, 4 * math.sqrt(expected))
+        if not expected - half <= drops <= expected + half:
+            got = f"{100 * drops / seen:.2f} % ({drops} of {seen})"
+            problems.append(f"{device} dropped {got}, the setting is {loss:g} %")
+    return "; ".join(problems)
 
 
 def show_run(env: Env, run: Run) -> None:
@@ -647,8 +703,11 @@ def show_run(env: Env, run: Run) -> None:
         server = 100 * run.ticks_server / TICKS / run.wall
         cpu = f"  cpu client {client:3.0f} % server {server:3.0f} %"
     retransmits = f"  retransmits {run.retransmits}" if run.retransmits >= 0 else ""
+    inner = ""
+    if run.series.startswith("loss") and run.rtt_mean_ms >= 0:
+        inner = f"  inner rtt {run.rtt_mean_ms:.0f} ms, {run.zero_seconds} s without data"
     result = f"{run.mbit:8.1f} Mbit/s" if not run.error else "     (no result)"
-    env.report.say(f"  {run.name:<44}{result}{retransmits}{cpu}")
+    env.report.say(f"  {run.name:<44}{result}{retransmits}{cpu}{inner}")
     for ident, text in run.checks.items():
         if text:
             env.report.say(f"      problem {ident}: {text}")
@@ -681,7 +740,7 @@ def measure_ping(env: Env, path: str, index: int) -> None:
     lab, plan = env.lab, env.plan
     address = env.listener(path)[1]
     run = PingRun("idle", path, index)
-    run.quiet = wait_quiet()
+    run.quiet = wait_quiet(env.quiet_limit)
     before = take(env, procs_first=False)
     result = lab.ping("client", address, plan.pings, interval=0.2)
     after = take(env, procs_first=True)
@@ -690,6 +749,10 @@ def measure_ping(env: Env, path: str, index: int) -> None:
     run.eth = grown(before.links.get("eth0"), after.links.get("eth0"))
     read_ping(env, run, result, ping_command(address, plan.pings, 56, 0.2, 1.0, None))
     judge_ping(run)
+    show_ping(env, run)
+
+
+def show_ping(env: Env, run: PingRun) -> None:
     stat = (
         f"avg {run.summary['avg']:.3f} ms  mdev {run.summary['mdev']:.3f} ms"
         if run.summary
@@ -701,14 +764,31 @@ def measure_ping(env: Env, path: str, index: int) -> None:
             env.report.say(f"      problem {ident}: {text}")
 
 
+def unanswered(run: PingRun) -> str:
+    """R4 for the idle ping: every request must have been answered."""
+    if run.received == run.sent:
+        return ""
+    return f"{run.sent - run.received} of {run.sent} requests got no answer"
+
+
+def no_reply_at_all(run: PingRun) -> str:
+    """R4 for the loaded ping. While iperf3 fills the tunnel, tun0 drops what does not fit
+    (backpressure by design), so a lost request is a result and not a failure: the table shows
+    answered of sent. The check fails only if the tool failed: nothing sent, no reply at all, or no
+    summary line to read the round trips from. (A ping without any statistics ends the run.)"""
+    if run.sent == 0:
+        return "ping sent no request"
+    if run.received == 0:
+        return f"none of {run.sent} requests got an answer"
+    if not run.summary:
+        return "ping printed replies but no summary line"
+    return ""
+
+
 def judge_ping(run: PingRun) -> None:
     """The idle ping is judged like an iperf3 run: it went through the tunnel or it did not."""
     checks = run.checks
-    checks["R4"] = (
-        ""
-        if run.received == run.sent
-        else f"{run.sent - run.received} of {run.sent} requests got no answer"
-    )
+    checks["R4"] = unanswered(run)
     checks["R6"] = "" if run.quiet <= QUIET else f"the VM was {run.quiet:.0%} busy at the start"
     if run.path == "tunnel":
         if not run.tun:
@@ -892,10 +972,21 @@ def wire_times(
 
 
 def series_throughput(env: Env) -> None:
-    for index in range(1, env.plan.runs + 1):
-        for direction in ("fwd", "rev"):
-            for path in ("baseline", "tunnel"):
-                measure(env, "throughput", path, direction, index)
+    burner = None
+    if env.broken == "busy-vm":
+        # R6 has to fail: one CPU of the VM is busy, and the run does not wait for it to calm down.
+        burner = subprocess.Popen([sys.executable, "-c", "while True: pass"])
+        env.quiet_limit = 2.0
+    try:
+        for index in range(1, env.plan.runs + 1):
+            for direction in ("fwd", "rev"):
+                for path in ("baseline", "tunnel"):
+                    measure(env, "throughput", path, direction, index)
+    finally:
+        if burner:
+            burner.terminate()  # the program that this run started
+            burner.wait(timeout=10)
+            env.quiet_limit = 60.0
 
 
 def series_latency(env: Env) -> None:
@@ -911,8 +1002,10 @@ def set_netem(env: Env, loss: float) -> None:
     """DELAY_MS and `loss` percent on the router's egress towards the client (c0) and towards the
     server (s0): a packet crosses one of the two, so each direction gets the delay and the loss
     once, and a round trip is twice the delay."""
-    lossy = ["loss", f"{loss:g}%"] if loss and env.broken != "loss-not-applied" else []
     for device in ("c0", "s0"):
+        lossy = ["loss", f"{loss:g}%"] if loss and env.broken != "loss-not-applied" else []
+        if env.broken == "loss-one-side" and device == "s0":
+            lossy = []
         command = ["tc", "qdisc", "replace", "dev", device, "root", "netem"]
         env.lab.run("wan", *command, "delay", f"{DELAY_MS}ms", *lossy, "limit", str(NETEM_LIMIT))
     env.netem = True
@@ -998,15 +1091,33 @@ def verdicts(env: Env) -> None:
         f"most {kept} bytes (keepalives), and eth0 carried the payload",
     )
     lossy = [r for r in env.iperf if r.series == "loss" and not r.error and r.netem]
-    shares = {loss: [dropped_share(r.netem) for r in lossy if r.loss == loss] for loss in LOSS}
-    said = ", ".join(f"{span(shares[loss])} % at {loss:g} %" for loss in LOSS if shares[loss])
+
+    def shares(loss: float, device: str) -> list[float]:
+        return [
+            100
+            * r.netem[f"{device}_drops"]
+            / max(1, r.netem[f"{device}_packets"] + r.netem[f"{device}_drops"])
+            for r in lossy
+            if r.loss == loss
+        ]
+
+    said = "; ".join(
+        f"{loss:g} %: {span(shares(loss, 'c0'))} on c0 and {span(shares(loss, 's0'))} on s0"
+        for loss in LOSS
+        if shares(loss, "c0")
+    )
     result(
         "R3",
-        f"the loss took effect (#n runs): netem dropped {said} of the packets that crossed the "
-        f"router, and the qdiscs passed the payload (accepted: a factor of {LOSS_BAND:g} around "
-        "the setting)",
+        f"the loss took effect (#n runs): the share of the packets that each netem qdisc dropped, "
+        f"in percent, towards the client (c0) and towards the server (s0), at the settings {said}; "
+        f"the qdiscs passed the payload (accepted: within {LOSS_BAND:.0%} of the setting, or 4 "
+        "standard deviations of the count)",
     )
-    result("R4", "no run failed silently: all #n iperf3 runs and pings gave a result")
+    result(
+        "R4",
+        "no run failed silently: all #n iperf3 runs and pings gave a result (the idle ping was "
+        "answered in full; the loaded ping got at least one answer, its lost share is a result)",
+    )
     cpu = {
         path: [
             100 * ticks / TICKS / r.wall
@@ -1023,9 +1134,11 @@ def verdicts(env: Env) -> None:
     )
     quiet = [item.quiet for item in everything if isinstance(item, Run | PingRun)]
     result("R6", f"the VM was quiet before every run (#n runs, at most {max(quiet):.1%} busy)")
+    captured = sum(1 for item in env.setups if item.wire)
     result(
         "S1",
-        "every client start reached 'connected', the capture shows its handshake (#n starts)",
+        f"every client start reached 'connected' (#n starts) and the capture shows the handshake "
+        f"of each of the {captured} starts that had one",
     )
 
     control = [dropped_share(r.netem) for r in env.iperf if r.series == "loss-gso-on" and r.netem]
@@ -1060,16 +1173,19 @@ def proc_field(path: str, key: str) -> str:
     return "?"
 
 
-def header(report: Report, plan: Plan, quick: bool, broken: str | None) -> dict[str, str]:
-    """What the run was made on. Printed, and kept in runs.json for the tables."""
+def header(
+    report: Report, plan: Plan, quick: bool, broken: str | None, script: Path | None = None
+) -> dict[str, str]:
+    """What the run was made on. Printed, and kept in runs.json for the tables. `script` is the
+    file that makes the run (this one unless another script uses these functions)."""
     paths = ["src", "deploy", "lab", "scripts", "config", "tests/integration", "pyproject.toml"]
     changed = [line[3:] for line in git("status", "--porcelain", "--", *paths).splitlines()]
     tree = "UNCOMMITTED changes in " + ", ".join(changed) if changed else "tree clean"
-    this = Path(__file__).resolve().relative_to(ROOT)
-    script = (
-        "the script is not committed"
+    this = (script or Path(__file__)).resolve().relative_to(ROOT)
+    script_state = (
+        f"{this.name} is not committed"
         if git("status", "--porcelain", "--", str(this))
-        else "the script is committed"
+        else f"{this.name} is committed"
     )
     mode = "Full run."
     if quick:
@@ -1090,7 +1206,7 @@ def header(report: Report, plan: Plan, quick: bool, broken: str | None) -> dict[
     meta = {
         "date": datetime.now().astimezone().isoformat(timespec="seconds"),
         "commit": git("rev-parse", "--short", "HEAD").strip(),
-        "tree": f"{tree}; {script}",
+        "tree": f"{tree}; {script_state}",
         "mode": mode,
         "tools": "; ".join(versions),
         "host": (
@@ -1100,9 +1216,11 @@ def header(report: Report, plan: Plan, quick: bool, broken: str | None) -> dict[
         ),
         "plan": (
             f"{plan.runs} runs per point, iperf3 {plan.seconds} s, {plan.pings} pings, "
-            f"{plan.load_pings} pings under load, {plan.setup_runs} client starts per kind"
+            f"{plan.load_pings} pings under load, {plan.setup_runs} client starts per kind, "
+            f"loss runs of {plan.loss_seconds} s"
         ),
         "seconds": str(plan.seconds),
+        "loss_seconds": str(plan.loss_seconds),
         "pings": str(plan.pings),
         "ticks_per_second": str(TICKS),
     }
@@ -1155,18 +1273,26 @@ def make_pki(private: Path) -> Pki:
 def take_lock() -> int:
     """The lock that the integration tests take too: names and addresses of the lab are global."""
     fd = os.open(LOCK_FILE, os.O_RDONLY | os.O_CREAT, 0o644)
-    deadline = time.monotonic() + 120
+    deadline = time.monotonic() + LOCK_WAIT
     while True:
         try:
             fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
             return fd
         except BlockingIOError:
             if time.monotonic() > deadline:
-                raise RuntimeError(f"another run has held {LOCK_FILE} for 120 s") from None
+                os.close(fd)
+                raise RuntimeError(
+                    f"another run has held {LOCK_FILE} for {LOCK_WAIT:g} s"
+                ) from None
             time.sleep(0.5)
 
 
 def interrupt(signum: int, frame: FrameType | None) -> None:
+    """The first signal ends the run through its `finally`. From then on all three are ignored: a
+    second one (a user who presses Ctrl+C twice, `timeout` after `kill`) must not stop the cleanup
+    half way and leave the lab, the PKI and the capture files behind."""
+    for number in SIGNALS:
+        signal.signal(number, signal.SIG_IGN)
     raise KeyboardInterrupt
 
 
@@ -1209,6 +1335,8 @@ def main() -> int:
     for sub in ("raw", "captures", "lab"):
         (out / sub).mkdir(parents=True, exist_ok=True)
     report = Report(out)
+    for number in SIGNALS:  # before anything that has to be cleaned up exists
+        signal.signal(number, interrupt)
     private = Path(tempfile.mkdtemp(prefix="t20-"))  # mode 0700
     (private / "lab").mkdir()
     lock = -1
@@ -1216,10 +1344,11 @@ def main() -> int:
     broke = False
     meta: dict[str, str] = {}
     before = real_system()
-    old_handlers = {n: signal.signal(n, interrupt) for n in (signal.SIGTERM, signal.SIGHUP)}
+    locked = False
     started = time.monotonic()
     try:
         lock = take_lock()
+        locked = True  # from here on the lab is ours, and only then may this run remove it
         meta = header(report, plan, args.quick, args.broken)
         stale = sorted(set(Path(tempfile.gettempdir()).glob("t20-*")) - {private})
         if stale:
@@ -1279,8 +1408,7 @@ def main() -> int:
         broke = True
         report.say(f"ERROR  the run broke, what follows is not proven: {type(exc).__name__}: {exc}")
     finally:
-        for number, handler in old_handlers.items():
-            signal.signal(number, handler)
+        # Without the lock the lab belongs to another run, and removing it would destroy that run.
         try:
             if env:
                 env.commands.close()
@@ -1289,7 +1417,8 @@ def main() -> int:
                 for program in env.lab.programs:
                     if broke or program.name.startswith("busvpn"):
                         shutil.copy(program.log_path, out / "lab" / program.log_path.name)
-            remove_lab()
+            if locked:
+                remove_lab()
         except (Exception, pytest.fail.Exception) as exc:
             broke = True
             report.say(f"ERROR  the lab could not be removed: {exc}")
@@ -1321,11 +1450,16 @@ def main() -> int:
         "the throwaway PKI is deleted" if not left else f"LEFT BEHIND: {left}",
     )
     netns = subprocess.run(["ip", "netns", "list"], capture_output=True, text=True).stdout.strip()
-    report.verdict(
-        "C2",
-        not netns,
-        "no namespace left (ip netns list is empty)" if not netns else f"namespaces left: {netns}",
-    )
+    if locked:
+        report.verdict(
+            "C2",
+            not netns,
+            "no namespace left (ip netns list is empty)"
+            if not netns
+            else f"namespaces left: {netns}",
+        )
+    else:
+        report.say("NOTE  C2  not checked: this run never held the lock and did not touch the lab")
     after = real_system()
     changed = [key for key in before if before[key] != after[key]]
     report.verdict(

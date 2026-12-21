@@ -1,0 +1,24 @@
+# Exit codes and namespace lists of the T20b runs of 2026-12-21 (console output, copied)
+full run (--label full40), commit 30239f3: exit 0
+
+the seven breakages (--quick --break NAME --out runs/break-NAME), commit 4b2c572 (only a file under docs/ differs from 30239f3):
+tunnel-bypass exit 1
+--- after tunnel-bypass: []
+baseline-through-tunnel exit 1
+--- after baseline-through-tunnel: []
+loss-not-applied exit 1
+--- after loss-not-applied: []
+iperf-error exit 1
+--- after iperf-error: []
+cpu-wrong-pid exit 1
+--- after cpu-wrong-pid: []
+loss-one-side exit 1
+--- after loss-one-side: []
+busy-vm exit 1
+--- after busy-vm: []
+
+drops.py (--label drops40), commit 4b2c572: exit 0
+--- after drops40: [] (the last line of its verdicts.txt: "namespaces left: []")
+
+selftest.py (output runs/selftest.txt), commit 4b2c572: exit 0
+--- after selftest: [] (its last lines: "namespaces left: none", "RESULT: PASS, all cases")

@@ -54,20 +54,22 @@ def lab_lock() -> Iterator[None]:
                 fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
                 break
             except BlockingIOError:
+                # Not yet the owner of the lab: it belongs to the run that holds the lock, so
+                # failing here must not remove it.
                 if time.monotonic() >= deadline:
                     pytest.fail(
                         f"another run has held {LOCK_FILE} for {LOCK_WAIT:g} s", pytrace=False
                     )
                 time.sleep(0.5)
-        remove_lab()
-        yield
-    finally:
         try:
             remove_lab()
+            yield
         finally:
-            for number, handler in old.items():
-                signal.signal(number, handler)
-            os.close(fd)
+            remove_lab()
+    finally:
+        for number, handler in old.items():
+            signal.signal(number, handler)
+        os.close(fd)
 
 
 @pytest.fixture

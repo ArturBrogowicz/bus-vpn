@@ -1,0 +1,5 @@
+full40: R3 band, from runs/full40/runs.json
+readings (lossy runs x 2 qdiscs): 60
+with fewer than 64 expected drops, where 4 standard deviations are wider than 50 %: 20, on ['c0'], expected drops from 17.7
+readings that a fixed band of 50 % of the expected drops would have failed: 0
+largest deviation as a share of the accepted band: 0.65

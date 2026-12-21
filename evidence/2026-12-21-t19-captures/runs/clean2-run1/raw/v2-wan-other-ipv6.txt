@@ -1,0 +1,2 @@
+$ tshark -r captures/plain-wan.pcap -n -d tcp.port==8443,tls -Y 'ipv6 && !icmpv6' -T fields -E separator=/t -E occurrence=a -e frame.number
+(no output)

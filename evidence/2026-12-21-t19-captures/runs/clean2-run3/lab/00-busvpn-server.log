@@ -1,0 +1,10 @@
+harness-pid 1483850
+2026-12-21 14:23:25,358 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-21 14:23:25,358 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-21 14:23:25,576 INFO session started: 'client1' from 198.51.100.2:37386, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 14:23:27,770 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 10 packets, 840 bytes, dropped: none; from client: 10 packets, 840 bytes, dropped: none; lasted 2 s
+2026-12-21 14:23:33,527 INFO session started: 'client1' from 198.51.100.2:60176, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 14:23:33,604 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 14:23:35,270 WARNING connection from 198.51.100.2:60186 closed: The peer's certificate was refused: it has been revoked.
+2026-12-21 14:23:35,870 INFO server stopped
+2026-12-21 14:23:35,933 INFO closed TUN device tun0

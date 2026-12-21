@@ -1,0 +1,9 @@
+drops40: sampled once a second at the client, from runs/drops40/raw/sampler-*.tsv
+
+| Run | Samples | Send queue, median / largest, kB | Samples at 95 % or more of largest | tx_dropped of tun0 | Drops and backlog of its qdisc | Inner retransmits | Mean inner round trip, ms | Seconds without data |
+| :- | :- | :- | :- | :- | :- | :- | :- | :- |
+| loss0.5-01 | 41 | 225 / 226 | 33 of 41 | 308 | 0 drops, at most 0 packets | 306 | 729 | 10 of 40 |
+| loss1-01 | 41 | 120 / 126 | 22 of 41 | 320 | 0 drops, at most 0 packets | 317 | 887 | 16 of 40 |
+| loss1-02 | 44 | 523 / 528 | 36 of 44 | 520 | 0 drops, at most 0 packets | 399 | 1433 | 19 of 40 |
+| loss2-01 | 42 | 80 / 91 | 9 of 42 | 380 | 0 drops, at most 0 packets | 380 | 1260 | 20 of 40 |
+

@@ -1,0 +1,18 @@
+=== cold start 1 (label clean2-run1), 2026-12-21T14:22:53+01:00
+ip netns list before the run: []
+exit code of captures.py: 0
+ip netns list after the run:  []
+RESULT: PASS, 21 of 21 checks (14 s)
+
+=== cold start 2 (label clean2-run2), 2026-12-21T14:23:07+01:00
+ip netns list before the run: []
+exit code of captures.py: 0
+ip netns list after the run:  []
+RESULT: PASS, 21 of 21 checks (14 s)
+
+=== cold start 3 (label clean2-run3), 2026-12-21T14:23:22+01:00
+ip netns list before the run: []
+exit code of captures.py: 0
+ip netns list after the run:  []
+RESULT: PASS, 21 of 21 checks (14 s)
+

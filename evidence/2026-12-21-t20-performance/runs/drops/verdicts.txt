@@ -1,0 +1,61 @@
+T20 performance. Namespace lab, one VM, 2 CPUs; client, server, LAN host and iperf3 share the same CPUs. The throughput is therefore limited by the CPU and is not a network figure.
+date    2026-12-21T12:04:42+01:00
+commit  a56ecec, tree clean; the script is committed
+tools   kernel 6.12.122+deb13-amd64; Python 3.13.5; OpenSSL 3.5.10 1 Dec 2026; iperf 3.18 (cJSON 1.7.15); ping from iputils 20240905; TShark (Wireshark) 4.4.19; tcpdump version 4.99.5
+host    2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory, load average 0.29 at the start, tcp_congestion_control cubic
+plan    5 runs per point, iperf3 10 s, 100 pings, 40 pings under load, 10 client starts per kind
+mode    Full run.
+
+
+Drop counters that grew during each tunnel run (3 runs per point, 10 s)
+  throughput tunnel fwd #1                       581.1 Mbit/s  retransmits 140  cpu client  62 % server  83 %
+  throughput tunnel fwd #1                   581.1 Mbit/s  inner retransmits  140  outer 1
+      client tun0 tx_dropped +140
+  throughput tunnel fwd #2                       582.1 Mbit/s  retransmits 37  cpu client  62 % server  82 %
+  throughput tunnel fwd #2                   582.1 Mbit/s  inner retransmits   37  outer 1
+      client tun0 tx_dropped +37
+  throughput tunnel fwd #3                       577.7 Mbit/s  retransmits 165  cpu client  62 % server  83 %
+  throughput tunnel fwd #3                   577.7 Mbit/s  inner retransmits  165  outer 0
+      client tun0 tx_dropped +165
+  throughput tunnel rev #1                       620.8 Mbit/s  retransmits 138  cpu client  77 % server  75 %
+  throughput tunnel rev #1                   620.8 Mbit/s  inner retransmits  138  outer 0
+      server tun0 tx_dropped +138
+  throughput tunnel rev #2                       645.4 Mbit/s  retransmits 17  cpu client  78 % server  74 %
+  throughput tunnel rev #2                   645.4 Mbit/s  inner retransmits   17  outer 0
+      server tun0 tx_dropped +17
+  throughput tunnel rev #3                       618.1 Mbit/s  retransmits 83  cpu client  77 % server  74 %
+  throughput tunnel rev #3                   618.1 Mbit/s  inner retransmits   83  outer 0
+      server tun0 tx_dropped +83
+
+The baseline (no tunnel) for comparison, 3 runs, forward and reverse
+  throughput baseline fwd #1                   38711.0 Mbit/s  retransmits 406  cpu client   0 % server   0 %
+  throughput baseline fwd #1               38711.0 Mbit/s  inner retransmits  406  outer 0
+      nothing grew
+  throughput baseline fwd #2                   38584.1 Mbit/s  retransmits 574  cpu client   0 % server   0 %
+  throughput baseline fwd #2               38584.1 Mbit/s  inner retransmits  574  outer 0
+      nothing grew
+  throughput baseline fwd #3                   38478.4 Mbit/s  retransmits 578  cpu client   0 % server   0 %
+  throughput baseline fwd #3               38478.4 Mbit/s  inner retransmits  578  outer 0
+      nothing grew
+  throughput baseline rev #1                   33143.1 Mbit/s  retransmits 421  cpu client   0 % server   0 %
+  throughput baseline rev #1               33143.1 Mbit/s  inner retransmits  421  outer 0
+      nothing grew
+  throughput baseline rev #2                   37592.8 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+  throughput baseline rev #2               37592.8 Mbit/s  inner retransmits    0  outer 0
+      nothing grew
+  throughput baseline rev #3                   39290.2 Mbit/s  retransmits 0  cpu client   0 % server   0 %
+  throughput baseline rev #3               39290.2 Mbit/s  inner retransmits    0  outer 0
+      nothing grew
+
+The same with 10 ms delay each way and no loss (the 0 % point of the loss series)
+  loss tunnel fwd loss 0 % #1                    342.6 Mbit/s  retransmits 454
+  loss tunnel fwd loss 0 % #1                342.6 Mbit/s  inner retransmits  454  outer 1
+      client tun0 tx_dropped +454
+  loss tunnel fwd loss 0 % #2                    272.9 Mbit/s  retransmits 61
+  loss tunnel fwd loss 0 % #2                272.9 Mbit/s  inner retransmits   61  outer 1
+      client tun0 tx_dropped +61
+  loss tunnel fwd loss 0 % #3                    328.3 Mbit/s  retransmits 282
+  loss tunnel fwd loss 0 % #3                328.3 Mbit/s  inner retransmits  282  outer 9
+      client tun0 tx_dropped +282
+
+done at 12:07:32; namespaces left: []

@@ -1,0 +1,89 @@
+harness-pid 1381862
+2026-12-21 11:36:07,395 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-21 11:36:07,395 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-21 11:36:27,726 INFO session started: 'client1' from 198.51.100.2:57146, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:27,804 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:27,935 INFO session started: 'client1' from 198.51.100.2:57150, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:28,011 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:28,177 INFO session started: 'client1' from 198.51.100.2:57152, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:28,250 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:28,415 INFO session started: 'client1' from 198.51.100.2:57168, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:28,492 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:28,672 INFO session started: 'client1' from 198.51.100.2:57184, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:28,748 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:28,914 INFO session started: 'client1' from 198.51.100.2:57198, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:28,986 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:29,150 INFO session started: 'client1' from 198.51.100.2:57202, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:29,224 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:29,388 INFO session started: 'client1' from 198.51.100.2:57206, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:29,464 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:29,629 INFO session started: 'client1' from 198.51.100.2:57220, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:29,702 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:29,833 INFO session started: 'client1' from 198.51.100.2:57234, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:29,919 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:30,138 INFO session started: 'client1' from 198.51.100.2:57240, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:30,212 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:30,676 INFO session started: 'client1' from 198.51.100.2:57252, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:30,748 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:31,147 INFO session started: 'client1' from 198.51.100.2:57266, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:31,224 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:31,610 INFO session started: 'client1' from 198.51.100.2:57280, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:31,687 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:32,114 INFO session started: 'client1' from 198.51.100.2:57292, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:32,189 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:32,658 INFO session started: 'client1' from 198.51.100.2:41494, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:32,731 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:33,210 INFO session started: 'client1' from 198.51.100.2:41500, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:33,285 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:33,669 INFO session started: 'client1' from 198.51.100.2:41508, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:33,744 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:34,226 INFO session started: 'client1' from 198.51.100.2:41524, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:34,299 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:34,711 INFO session started: 'client1' from 198.51.100.2:41540, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:36:34,779 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 11:36:35,190 INFO session started: 'client1' from 198.51.100.2:41544, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:45:44,677 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 4484827 packets, 3986956483 bytes, dropped: none; from client: 6441811 packets, 7822910784 bytes, dropped: none; lasted 9 min 09 s
+2026-12-21 11:45:44,993 INFO session started: 'client1' from 198.51.100.2:36568, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:46:06,792 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 85559 packets, 4450945 bytes, dropped: none; from client: 280003 packets, 391977795 bytes, dropped: none; lasted 22 s
+2026-12-21 11:46:06,966 INFO session started: 'client1' from 198.51.100.2:59368, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:46:28,724 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 104918 packets, 5466867 bytes, dropped: none; from client: 288657 packets, 404092040 bytes, dropped: none; lasted 22 s
+2026-12-21 11:46:28,929 INFO session started: 'client1' from 198.51.100.2:57172, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:46:50,700 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 118816 packets, 6170849 bytes, dropped: none; from client: 324620 packets, 454441160 bytes, dropped: none; lasted 22 s
+2026-12-21 11:46:50,875 INFO session started: 'client1' from 198.51.100.2:38952, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:47:12,653 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 91764 packets, 4774986 bytes, dropped: none; from client: 256503 packets, 359077063 bytes, dropped: none; lasted 22 s
+2026-12-21 11:47:12,827 INFO session started: 'client1' from 198.51.100.2:33134, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:47:34,609 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 99940 packets, 5197591 bytes, dropped: none; from client: 301693 packets, 422343791 bytes, dropped: none; lasted 22 s
+2026-12-21 11:47:34,811 INFO session started: 'client1' from 198.51.100.2:45440, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:47:59,213 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 5835 packets, 294068 bytes, dropped: none; from client: 10765 packets, 15034143 bytes, dropped: none; lasted 24 s
+2026-12-21 11:47:59,386 INFO session started: 'client1' from 198.51.100.2:57166, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:48:23,195 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 6902 packets, 350386 bytes, dropped: none; from client: 12749 packets, 17811731 bytes, dropped: none; lasted 24 s
+2026-12-21 11:48:23,402 INFO session started: 'client1' from 198.51.100.2:56128, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:48:46,482 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 4872 packets, 246791 bytes, dropped: none; from client: 8575 packets, 11968130 bytes, dropped: none; lasted 23 s
+2026-12-21 11:48:46,663 INFO session started: 'client1' from 198.51.100.2:57446, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:49:12,052 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 7002 packets, 351743 bytes, dropped: none; from client: 12028 packets, 16800992 bytes, dropped: none; lasted 25 s
+2026-12-21 11:49:12,226 INFO session started: 'client1' from 198.51.100.2:56684, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:49:35,585 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 5668 packets, 287920 bytes, dropped: none; from client: 10878 packets, 15191290 bytes, dropped: none; lasted 23 s
+2026-12-21 11:49:35,828 INFO session started: 'client1' from 198.51.100.2:39948, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:49:59,681 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 4229 packets, 213196 bytes, dropped: none; from client: 7368 packets, 10277021 bytes, dropped: none; lasted 24 s
+2026-12-21 11:49:59,856 INFO session started: 'client1' from 198.51.100.2:45174, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:50:23,501 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 4300 packets, 217077 bytes, dropped: none; from client: 7346 packets, 10247531 bytes, dropped: none; lasted 24 s
+2026-12-21 11:50:23,675 INFO session started: 'client1' from 198.51.100.2:33336, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:50:46,884 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 3651 packets, 185036 bytes, dropped: none; from client: 6496 packets, 9057524 bytes, dropped: none; lasted 23 s
+2026-12-21 11:50:47,071 INFO session started: 'client1' from 198.51.100.2:36858, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:51:09,901 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 3537 packets, 179113 bytes, dropped: none; from client: 6154 packets, 8580076 bytes, dropped: none; lasted 23 s
+2026-12-21 11:51:10,118 INFO session started: 'client1' from 198.51.100.2:34120, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:51:33,328 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 4083 packets, 207420 bytes, dropped: none; from client: 7526 packets, 10500878 bytes, dropped: none; lasted 23 s
+2026-12-21 11:51:33,569 INFO session started: 'client1' from 198.51.100.2:35480, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:51:58,246 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 2575 packets, 128726 bytes, dropped: none; from client: 4237 packets, 5892557 bytes, dropped: none; lasted 25 s
+2026-12-21 11:51:58,458 INFO session started: 'client1' from 198.51.100.2:57544, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:52:22,881 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 3055 packets, 152535 bytes, dropped: none; from client: 5058 packets, 7041948 bytes, dropped: none; lasted 24 s
+2026-12-21 11:52:23,090 INFO session started: 'client1' from 198.51.100.2:41090, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:52:47,838 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 3082 packets, 154698 bytes, dropped: none; from client: 5130 packets, 7142760 bytes, dropped: none; lasted 25 s
+2026-12-21 11:52:48,048 INFO session started: 'client1' from 198.51.100.2:45312, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:53:12,032 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 2904 packets, 145828 bytes, dropped: none; from client: 4957 packets, 6902769 bytes, dropped: none; lasted 24 s
+2026-12-21 11:53:12,242 INFO session started: 'client1' from 198.51.100.2:44992, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:53:35,801 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 2788 packets, 140303 bytes, dropped: none; from client: 4644 packets, 6466076 bytes, dropped: none; lasted 24 s
+2026-12-21 11:53:36,068 INFO session started: 'client1' from 198.51.100.2:47950, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 11:54:30,368 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 54 s
+2026-12-21 11:54:30,463 INFO server stopped
+2026-12-21 11:54:30,504 INFO closed TUN device tun0
