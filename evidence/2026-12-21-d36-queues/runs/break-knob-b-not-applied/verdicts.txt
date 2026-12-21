@@ -1,0 +1,98 @@
+D36 queues. Namespace lab, lab figures and not network figures.
+date    2026-12-21T17:27:38+01:00
+commit  6151d97, tree clean; the evidence directory has uncommitted files
+tools   kernel 6.12.122+deb13-amd64; Python 3.13.5; iperf 3.18 (cJSON 1.7.15); ss utility, iproute2-6.15.0
+host    2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory, load average 0.33 at the start, tcp_congestion_control cubic
+mode    QUICK MODE, NOT EVIDENCE.
+plan    plain 1 runs of 3 s; loss 1 % 1 runs and 0 % 1 runs of 5 s; baseline 1 runs; sampled round yes; configurations 0, A64, B32k
+
+The programs under test
+  patched copy of src/ in /tmp/t20-enl4_fuo/copy: patching file src/busvpn/link.py
+PASS  K3a src/ and its patched copy differ in exactly the lines of patch.diff
+PASS  L1  cold start; netem-lab check says 'lab ok: WAN works, LAN is private'
+
+Without the tunnel
+PASS  C0  before the client starts, `iperf3 -c 10.10.20.2` fails with a timeout (expected, the packets are dropped): 'unable to connect to server - server may have stopped running or use a different port, firewall issue, etc.: Connection timed out'
+
+Knob A on a live device
+  tun device nobody reads, 6000 packets pushed in, then emptied (txqueuelen of the device, packets it held, tx_dropped):
+    set  None  txqueuelen   500  held   500  tx_dropped  5500  (sent 6000)
+    set    64  txqueuelen    64  held    64  tx_dropped  5936  (sent 6000)
+    set    16  txqueuelen    16  held    16  tx_dropped  5984  (sent 6000)
+    set   500  txqueuelen   500  held   500  tx_dropped  5500  (sent 6000)
+    set  5000  txqueuelen  5000  held  5000  tx_dropped  1000  (sent 6000)
+PASS  P1  the length of the queue of a live tun device follows `ip link set txqueuelen`: default -> held 500, 64 -> held 64, 16 -> held 16, 500 -> held 500, 5000 -> held 5000
+PASS  K3b with the environment of the programs, busvpn.link is imported from /tmp/t20-enl4_fuo/copy/src/busvpn/link.py
+
+
+Plain: no netem, 1 rounds of 3 s
+  [0] control, the defaults
+  throughput tunnel fwd #1                       542.0 Mbit/s  retransmits 80  cpu client  60 % server  80 %
+      [0] tx_dropped client +80 server +0; txqueuelen 500, lowat 0/0; cpu client 60 % server 80 %
+  [A64] A: tun queue of 64 packets
+  throughput tunnel fwd #1                       330.7 Mbit/s  retransmits 1315  cpu client  45 % server  60 %
+      [A64] tx_dropped client +1315 server +0; txqueuelen 64, lowat 0/0; cpu client 45 % server 60 %
+  [B32k] B: not-sent limit of 32 KiB
+  throughput tunnel fwd #1                       586.9 Mbit/s  retransmits 119  cpu client  62 % server  86 %
+      problem K2: TCP_NOTSENT_LOWAT in client before is 0, not 32768; TCP_NOTSENT_LOWAT in server before is 0, not 32768; TCP_NOTSENT_LOWAT in client after is 0, not 32768; TCP_NOTSENT_LOWAT in server after is 0, not 32768
+      [B32k] tx_dropped client +119 server +0; txqueuelen 500, lowat 0/0; cpu client 62 % server 86 %
+
+Loss 1 %: 1 rounds of 5 s (baseline in the first 1)
+  [0] control, the defaults
+  loss tunnel fwd loss 1 % #1                      7.2 Mbit/s  retransmits 0  inner rtt 364 ms, 0 s without data
+      [0] tx_dropped client +0 server +0; txqueuelen 500, lowat 0/0; cpu client 3 % server 4 %
+  loss baseline fwd loss 1 % #1                    8.5 Mbit/s  retransmits 41  inner rtt 22 ms, 0 s without data
+      [0] tx_dropped client +0 server +0; txqueuelen 500, lowat 0/0; cpu client 0 % server 0 %
+  [A64] A: tun queue of 64 packets
+  loss tunnel fwd loss 1 % #1                      5.9 Mbit/s  retransmits 33  inner rtt 187 ms, 0 s without data
+      [A64] tx_dropped client +33 server +0; txqueuelen 64, lowat 0/0; cpu client 2 % server 3 %
+  [B32k] B: not-sent limit of 32 KiB
+  loss tunnel fwd loss 1 % #1                      6.5 Mbit/s  retransmits 0  inner rtt 189 ms, 0 s without data
+      problem K2: TCP_NOTSENT_LOWAT in client before is 0, not 32768; TCP_NOTSENT_LOWAT in server before is 0, not 32768; TCP_NOTSENT_LOWAT in client after is 0, not 32768; TCP_NOTSENT_LOWAT in server after is 0, not 32768
+      [B32k] tx_dropped client +0 server +0; txqueuelen 500, lowat 0/0; cpu client 3 % server 4 %
+
+Loss 1 %, sampled round (client and server namespace read once a second)
+  [0] control, the defaults
+  loss tunnel fwd loss 1 % #1                      6.2 Mbit/s  retransmits 0  inner rtt 213 ms, 0 s without data
+      sampled: send queue median 114 kB, largest 130 kB; not sent largest 109 kB; tun0 tx_dropped +0
+      [0] tx_dropped client +0 server +0; txqueuelen 500, lowat 0/0; cpu client 2 % server 3 %
+  [A64] A: tun queue of 64 packets
+  loss tunnel fwd loss 1 % #1                      7.0 Mbit/s  retransmits 0  inner rtt 266 ms, 0 s without data
+      sampled: send queue median 190 kB, largest 243 kB; not sent largest 228 kB; tun0 tx_dropped +0
+      [A64] tx_dropped client +0 server +0; txqueuelen 64, lowat 0/0; cpu client 3 % server 4 %
+  [B32k] B: not-sent limit of 32 KiB
+  loss tunnel fwd loss 1 % #1                      6.5 Mbit/s  retransmits 0  inner rtt 314 ms, 0 s without data
+      problem K2: TCP_NOTSENT_LOWAT in client before is 0, not 32768; TCP_NOTSENT_LOWAT in server before is 0, not 32768; TCP_NOTSENT_LOWAT in client after is 0, not 32768; TCP_NOTSENT_LOWAT in server after is 0, not 32768
+      sampled: send queue median 140 kB, largest 264 kB; not sent largest 250 kB; tun0 tx_dropped +0
+      [B32k] tx_dropped client +0 server +0; txqueuelen 500, lowat 0/0; cpu client 2 % server 3 %
+
+Loss 0 %: 1 rounds of 5 s
+  [0] control, the defaults
+  loss tunnel fwd loss 0 % #1                    386.4 Mbit/s  retransmits 1840  inner rtt 27 ms, 0 s without data
+      [0] tx_dropped client +1840 server +0; txqueuelen 500, lowat 0/0; cpu client 60 % server 61 %
+  [A64] A: tun queue of 64 packets
+  loss tunnel fwd loss 0 % #1                     19.4 Mbit/s  retransmits 35  inner rtt 23 ms, 0 s without data
+      [A64] tx_dropped client +35 server +0; txqueuelen 64, lowat 0/0; cpu client 5 % server 6 %
+  [B32k] B: not-sent limit of 32 KiB
+  loss tunnel fwd loss 0 % #1                    369.6 Mbit/s  retransmits 303  inner rtt 28 ms, 0 s without data
+      problem K2: TCP_NOTSENT_LOWAT in client before is 0, not 32768; TCP_NOTSENT_LOWAT in server before is 0, not 32768; TCP_NOTSENT_LOWAT in client after is 0, not 32768; TCP_NOTSENT_LOWAT in server after is 0, not 32768
+      [B32k] tx_dropped client +303 server +0; txqueuelen 500, lowat 0/0; cpu client 56 % server 59 %
+
+PASS  R1  every tunnel run went through the tunnel (12 runs): tun0 and the connection to port 8443 carried at least the iperf3 payload
+PASS  R2  every baseline run stayed out of the tunnel (1 runs): tun0 did not move
+PASS  R3  the loss took effect in every loss run (10 runs): each netem qdisc dropped within its band, none dropped at 0 %
+PASS  R4  no run failed silently: every iperf3 run gave a result (13 runs)
+PASS  R5  the CPU time belongs to the programs (3 runs of the plain series)
+PASS  R6  the VM was quiet before every run (13 runs, at most 4.1% busy)
+PASS  K1  txqueuelen of tun0 in both namespaces was as configured before and after every run (13 runs)
+FAIL  K2  4 of 13 failed: throughput tunnel loss 0 #1: TCP_NOTSENT_LOWAT in client before is 0, not 32768; TCP_NOTSENT_LOWAT in server before is 0, not 32768; TCP_NOTSENT_LOWAT in client after is 0, not 32768; TCP_NOTSENT_LOWAT in server after is 0, not 32768 | loss tunnel loss 1 #1: TCP_NOTSENT_LOWAT in client before is 0, not 32768; TCP_NOTSENT_LOWAT in server before is 0, not 32768; TCP_NOTSENT_LOWAT in client after is 0, not 32768; TCP_NOTSENT_LOWAT in server after is 0, not 32768 | loss tunnel loss 1 #1: TCP_NOTSENT_LOWAT in client before is 0, not 32768; TCP_NOTSENT_LOWAT in server before is 0, not 32768; TCP_NOTSENT_LOWAT in client after is 0, not 32768; TCP_NOTSENT_LOWAT in server after is 0, not 32768 | loss tunnel loss 0 #1: TCP_NOTSENT_LOWAT in client before is 0, not 32768; TCP_NOTSENT_LOWAT in server before is 0, not 32768; TCP_NOTSENT_LOWAT in client after is 0, not 32768; TCP_NOTSENT_LOWAT in server after is 0, not 32768
+FAIL  E1  B32k #1: not sent reached 249542 bytes, the limit is 32768 (+ one record of 16384)
+NOTE  X1  not run: the configuration L5000 is not in this run
+
+PASS  C1  the throwaway PKI and the patched copy are deleted
+PASS  C2  no namespace left (ip netns list is empty)
+PASS  C3  the real system is unchanged (ip -br link, ip route, ip_forward, tcp_no_metrics_save)
+PASS  C4  the units busvpn-server and busvpn-lan of T21 are still inactive and the namespace busvpn-lan does not exist
+
+RESULT: FAIL, 2 of 18 checks failed: K2, E1 (90 s) (not evidence)
+kept in /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-d36-queues/runs/break-knob-b-not-applied

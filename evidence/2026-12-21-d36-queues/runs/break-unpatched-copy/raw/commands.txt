@@ -1,0 +1,15 @@
+control-no-tunnel.json	client	iperf3 -c 10.10.20.2 -t 1 -J --connect-timeout 1500
+txqueuelen-probe.json	client	python -c PROBE_TUN '[null, 64, 16, 500, 5000]'
+iperf3-throughput-tunnel-fwd-01.json	client	iperf3 -c 10.10.20.2 -t 3 -J
+iperf3-throughput-tunnel-fwd-01.json	client	iperf3 -c 10.10.20.2 -t 3 -J
+iperf3-throughput-tunnel-fwd-01.json	client	iperf3 -c 10.10.20.2 -t 3 -J
+iperf3-loss-tunnel-fwd-loss1-01.json	client	iperf3 -c 10.10.20.2 -t 5 -J
+iperf3-loss-baseline-fwd-loss1-01.json	client	iperf3 -c 203.0.113.2 -t 5 -J
+iperf3-loss-tunnel-fwd-loss1-01.json	client	iperf3 -c 10.10.20.2 -t 5 -J
+iperf3-loss-tunnel-fwd-loss1-01.json	client	iperf3 -c 10.10.20.2 -t 5 -J
+iperf3-loss-tunnel-fwd-loss1-01.json	client	iperf3 -c 10.10.20.2 -t 5 -J
+iperf3-loss-tunnel-fwd-loss1-01.json	client	iperf3 -c 10.10.20.2 -t 5 -J
+iperf3-loss-tunnel-fwd-loss1-01.json	client	iperf3 -c 10.10.20.2 -t 5 -J
+iperf3-loss-tunnel-fwd-loss0-01.json	client	iperf3 -c 10.10.20.2 -t 5 -J
+iperf3-loss-tunnel-fwd-loss0-01.json	client	iperf3 -c 10.10.20.2 -t 5 -J
+iperf3-loss-tunnel-fwd-loss0-01.json	client	iperf3 -c 10.10.20.2 -t 5 -J

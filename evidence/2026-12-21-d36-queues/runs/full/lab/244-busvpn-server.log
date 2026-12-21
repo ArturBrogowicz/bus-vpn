@@ -1,0 +1,7 @@
+harness-pid 1581592
+2026-12-21 17:22:04,488 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-21 17:22:04,488 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-21 17:22:04,649 INFO session started: 'client1' from 198.51.100.2:39776, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 17:22:45,925 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 137630 packets, 7158315 bytes, dropped: none; from client: 319608 packets, 447424775 bytes, dropped: none; lasted 41 s
+2026-12-21 17:22:45,998 INFO server stopped
+2026-12-21 17:22:46,011 INFO closed TUN device tun0

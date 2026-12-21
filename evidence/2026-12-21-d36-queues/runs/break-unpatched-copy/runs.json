@@ -1,0 +1,1316 @@
+{
+ "meta": {
+  "date": "2026-12-21T17:29:08+01:00",
+  "commit": "6151d97",
+  "tree": "tree clean; the evidence directory has uncommitted files",
+  "mode": "QUICK MODE, NOT EVIDENCE.",
+  "tools": "kernel 6.12.122+deb13-amd64; Python 3.13.5; iperf 3.18 (cJSON 1.7.15); ss utility, iproute2-6.15.0",
+  "host": "2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory, load average 0.39 at the start, tcp_congestion_control cubic",
+  "plan": {
+   "plain_runs": 1,
+   "plain_seconds": 3,
+   "loss_runs": 1,
+   "zero_runs": 1,
+   "loss_seconds": 5,
+   "baseline_runs": 1,
+   "sampled": true,
+   "text": "plain 1 runs of 3 s; loss 1 % 1 runs and 0 % 1 runs of 5 s; baseline 1 runs; sampled round yes; configurations 0, A64, B32k"
+  },
+  "configs": [
+   "0",
+   "A64",
+   "B32k"
+  ]
+ },
+ "recs": [
+  {
+   "config": "0",
+   "role": "control, the defaults",
+   "sampled": false,
+   "round": 1,
+   "knobs_before": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    }
+   },
+   "knobs_after": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 9,
+     "tx_packets": 164682,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 43873,
+     "lowat": 0
+    }
+   },
+   "tx_dropped": {
+    "client": 9,
+    "server": 0
+   },
+   "run": {
+    "series": "throughput",
+    "path": "tunnel",
+    "direction": "fwd",
+    "loss": 0.0,
+    "index": 1,
+    "command": "iperf3 -c 10.10.20.2 -t 3 -J",
+    "raw": "iperf3-throughput-tunnel-fwd-01.json",
+    "error": "",
+    "mbit": 588.6165780274433,
+    "payload": 221380608,
+    "retransmits": 9,
+    "rtt_mean_ms": 6.642,
+    "rtt_max_ms": 8.207,
+    "zero_seconds": 0,
+    "intervals": 3,
+    "receiver_end": 3.008826,
+    "wall": 3.0392109050008003,
+    "ticks_client": 187,
+    "ticks_server": 262,
+    "vm_ticks": 457,
+    "quiet": 0.009900990099009901,
+    "tun": {
+     "rx_bytes": 2277981,
+     "tx_bytes": 230529206,
+     "rx_packets": 43873,
+     "tx_packets": 164682
+    },
+    "eth": {
+     "rx_bytes": 2909356,
+     "tx_bytes": 232431168,
+     "rx_packets": 7170,
+     "tx_packets": 16143
+    },
+    "outer": {
+     "acked": 231365649,
+     "received": 2436132,
+     "retrans": 0
+    },
+    "netem": {},
+    "checks": {
+     "R4": "",
+     "R6": "",
+     "R1": "",
+     "R5": "",
+     "K1": "",
+     "K2": ""
+    }
+   }
+  },
+  {
+   "config": "A64",
+   "role": "A: tun queue of 64 packets",
+   "sampled": false,
+   "round": 1,
+   "knobs_before": {
+    "client": {
+     "txqlen": 64,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    }
+   },
+   "knobs_after": {
+    "client": {
+     "txqlen": 64,
+     "tx_dropped": 1205,
+     "tx_packets": 90159,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 42019,
+     "lowat": 0
+    }
+   },
+   "tx_dropped": {
+    "client": 1205,
+    "server": 0
+   },
+   "run": {
+    "series": "throughput",
+    "path": "tunnel",
+    "direction": "fwd",
+    "loss": 0.0,
+    "index": 1,
+    "command": "iperf3 -c 10.10.20.2 -t 3 -J",
+    "raw": "iperf3-throughput-tunnel-fwd-01.json",
+    "error": "",
+    "mbit": 322.9842373350994,
+    "payload": 121372672,
+    "retransmits": 1190,
+    "rtt_mean_ms": 1.342,
+    "rtt_max_ms": 1.535,
+    "zero_seconds": 0,
+    "intervals": 3,
+    "receiver_end": 3.006281,
+    "wall": 3.0288897690188605,
+    "ticks_client": 135,
+    "ticks_server": 178,
+    "vm_ticks": 337,
+    "quiet": 0.0,
+    "tun": {
+     "rx_bytes": 2205814,
+     "tx_bytes": 126200215,
+     "rx_packets": 42019,
+     "tx_packets": 90159
+    },
+    "eth": {
+     "rx_bytes": 2917885,
+     "tx_bytes": 127284978,
+     "rx_packets": 8121,
+     "tx_packets": 9344
+    },
+    "outer": {
+     "acked": 126668197,
+     "received": 2381899,
+     "retrans": 0
+    },
+    "netem": {},
+    "checks": {
+     "R4": "",
+     "R6": "",
+     "R1": "",
+     "R5": "",
+     "K1": "",
+     "K2": ""
+    }
+   }
+  },
+  {
+   "config": "B32k",
+   "role": "B: not-sent limit of 32 KiB",
+   "sampled": false,
+   "round": 1,
+   "knobs_before": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    }
+   },
+   "knobs_after": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 61,
+     "tx_packets": 157653,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 48295,
+     "lowat": 0
+    }
+   },
+   "tx_dropped": {
+    "client": 61,
+    "server": 0
+   },
+   "run": {
+    "series": "throughput",
+    "path": "tunnel",
+    "direction": "fwd",
+    "loss": 0.0,
+    "index": 1,
+    "command": "iperf3 -c 10.10.20.2 -t 3 -J",
+    "raw": "iperf3-throughput-tunnel-fwd-01.json",
+    "error": "",
+    "mbit": 562.5620631384644,
+    "payload": 211812352,
+    "retransmits": 61,
+    "rtt_mean_ms": 6.961,
+    "rtt_max_ms": 7.981,
+    "zero_seconds": 0,
+    "intervals": 3,
+    "receiver_end": 3.01211,
+    "wall": 3.043304769991664,
+    "ticks_client": 186,
+    "ticks_server": 255,
+    "vm_ticks": 458,
+    "quiet": 0.01,
+    "tun": {
+     "rx_bytes": 2507276,
+     "tx_bytes": 220690590,
+     "rx_packets": 48295,
+     "tx_packets": 157653
+    },
+    "eth": {
+     "rx_bytes": 3082635,
+     "tx_bytes": 222514591,
+     "rx_packets": 6138,
+     "tx_packets": 15488
+    },
+    "outer": {
+     "acked": 221492306,
+     "received": 2677527,
+     "retrans": 0
+    },
+    "netem": {},
+    "checks": {
+     "R4": "",
+     "R6": "",
+     "R1": "",
+     "R5": "",
+     "K1": "",
+     "K2": "TCP_NOTSENT_LOWAT in client before is 0, not 32768; TCP_NOTSENT_LOWAT in server before is 0, not 32768; TCP_NOTSENT_LOWAT in client after is 0, not 32768; TCP_NOTSENT_LOWAT in server after is 0, not 32768"
+    }
+   }
+  },
+  {
+   "config": "0",
+   "role": "control, the defaults",
+   "sampled": false,
+   "round": 1,
+   "knobs_before": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    }
+   },
+   "knobs_after": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 3383,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 1935,
+     "lowat": 0
+    }
+   },
+   "tx_dropped": {
+    "client": 0,
+    "server": 0
+   },
+   "run": {
+    "series": "loss",
+    "path": "tunnel",
+    "direction": "fwd",
+    "loss": 1.0,
+    "index": 1,
+    "command": "iperf3 -c 10.10.20.2 -t 5 -J",
+    "raw": "iperf3-loss-tunnel-fwd-loss1-01.json",
+    "error": "",
+    "mbit": 6.31553278457881,
+    "payload": 4194304,
+    "retransmits": 0,
+    "rtt_mean_ms": 201.847,
+    "rtt_max_ms": 317.039,
+    "zero_seconds": 0,
+    "intervals": 5,
+    "receiver_end": 5.313001,
+    "wall": 5.9618764799961355,
+    "ticks_client": 15,
+    "ticks_server": 20,
+    "vm_ticks": 32,
+    "quiet": 0.0,
+    "tun": {
+     "rx_bytes": 98470,
+     "tx_bytes": 4700656,
+     "rx_packets": 1934,
+     "tx_packets": 3382
+    },
+    "eth": {
+     "rx_bytes": 163624,
+     "tx_bytes": 4988452,
+     "rx_packets": 786,
+     "tx_packets": 3317
+    },
+    "outer": {
+     "acked": 4718502,
+     "received": 110113,
+     "retrans": 35
+    },
+    "netem": {
+     "bytes": 5099438,
+     "packets": 4071,
+     "drops": 44,
+     "c0_packets": 788,
+     "c0_drops": 9,
+     "s0_packets": 3283,
+     "s0_drops": 35
+    },
+    "checks": {
+     "R4": "",
+     "R6": "",
+     "R1": "",
+     "R3": "",
+     "K1": "",
+     "K2": ""
+    }
+   }
+  },
+  {
+   "config": "0",
+   "role": "control, the defaults",
+   "sampled": false,
+   "round": 1,
+   "knobs_before": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 3383,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 1935,
+     "lowat": 0
+    }
+   },
+   "knobs_after": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 3383,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 1935,
+     "lowat": 0
+    }
+   },
+   "tx_dropped": {
+    "client": 0,
+    "server": 0
+   },
+   "run": {
+    "series": "loss",
+    "path": "baseline",
+    "direction": "fwd",
+    "loss": 1.0,
+    "index": 1,
+    "command": "iperf3 -c 203.0.113.2 -t 5 -J",
+    "raw": "iperf3-loss-baseline-fwd-loss1-01.json",
+    "error": "",
+    "mbit": 6.260703424777493,
+    "payload": 3932160,
+    "retransmits": 28,
+    "rtt_mean_ms": 21.173,
+    "rtt_max_ms": 22.064,
+    "zero_seconds": 0,
+    "intervals": 5,
+    "receiver_end": 5.02456,
+    "wall": 6.236740558000747,
+    "ticks_client": 0,
+    "ticks_server": 0,
+    "vm_ticks": 23,
+    "quiet": 0.0,
+    "tun": {
+     "rx_bytes": 0,
+     "tx_bytes": 0,
+     "rx_packets": 0,
+     "tx_packets": 0
+    },
+    "eth": {
+     "rx_bytes": 64329,
+     "tx_bytes": 4255045,
+     "rx_packets": 938,
+     "tx_packets": 2834
+    },
+    "outer": {
+     "acked": 25,
+     "received": 25,
+     "retrans": 0
+    },
+    "netem": {
+     "bytes": 4276916,
+     "packets": 3743,
+     "drops": 41,
+     "c0_packets": 938,
+     "c0_drops": 12,
+     "s0_packets": 2805,
+     "s0_drops": 29
+    },
+    "checks": {
+     "R4": "",
+     "R6": "",
+     "R2": "",
+     "R3": "",
+     "K1": "",
+     "K2": ""
+    }
+   }
+  },
+  {
+   "config": "A64",
+   "role": "A: tun queue of 64 packets",
+   "sampled": false,
+   "round": 1,
+   "knobs_before": {
+    "client": {
+     "txqlen": 64,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    }
+   },
+   "knobs_after": {
+    "client": {
+     "txqlen": 64,
+     "tx_dropped": 101,
+     "tx_packets": 3629,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 1968,
+     "lowat": 0
+    }
+   },
+   "tx_dropped": {
+    "client": 101,
+    "server": 0
+   },
+   "run": {
+    "series": "loss",
+    "path": "tunnel",
+    "direction": "fwd",
+    "loss": 1.0,
+    "index": 1,
+    "command": "iperf3 -c 10.10.20.2 -t 5 -J",
+    "raw": "iperf3-loss-tunnel-fwd-loss1-01.json",
+    "error": "",
+    "mbit": 7.442971814937272,
+    "payload": 4718592,
+    "retransmits": 101,
+    "rtt_mean_ms": 127.371,
+    "rtt_max_ms": 220.454,
+    "zero_seconds": 0,
+    "intervals": 5,
+    "receiver_end": 5.071729,
+    "wall": 5.534048266999889,
+    "ticks_client": 14,
+    "ticks_server": 20,
+    "vm_ticks": 39,
+    "quiet": 0.0,
+    "tun": {
+     "rx_bytes": 103468,
+     "tx_bytes": 5052605,
+     "rx_packets": 1963,
+     "tx_packets": 3628
+    },
+    "eth": {
+     "rx_bytes": 179339,
+     "tx_bytes": 5358654,
+     "rx_packets": 942,
+     "tx_packets": 3648
+    },
+    "outer": {
+     "acked": 5073543,
+     "received": 115758,
+     "retrans": 32
+    },
+    "netem": {
+     "bytes": 5492743,
+     "packets": 4564,
+     "drops": 43,
+     "c0_packets": 946,
+     "c0_drops": 11,
+     "s0_packets": 3618,
+     "s0_drops": 32
+    },
+    "checks": {
+     "R4": "",
+     "R6": "",
+     "R1": "",
+     "R3": "",
+     "K1": "",
+     "K2": ""
+    }
+   }
+  },
+  {
+   "config": "B32k",
+   "role": "B: not-sent limit of 32 KiB",
+   "sampled": false,
+   "round": 1,
+   "knobs_before": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    }
+   },
+   "knobs_after": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 3479,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 2153,
+     "lowat": 0
+    }
+   },
+   "tx_dropped": {
+    "client": 0,
+    "server": 0
+   },
+   "run": {
+    "series": "loss",
+    "path": "tunnel",
+    "direction": "fwd",
+    "loss": 1.0,
+    "index": 1,
+    "command": "iperf3 -c 10.10.20.2 -t 5 -J",
+    "raw": "iperf3-loss-tunnel-fwd-loss1-01.json",
+    "error": "",
+    "mbit": 6.020002066803688,
+    "payload": 4194304,
+    "retransmits": 0,
+    "rtt_mean_ms": 451.772,
+    "rtt_max_ms": 705.772,
+    "zero_seconds": 1,
+    "intervals": 5,
+    "receiver_end": 5.573824,
+    "wall": 6.180702354002278,
+    "ticks_client": 16,
+    "ticks_server": 20,
+    "vm_ticks": 19,
+    "quiet": 0.0,
+    "tun": {
+     "rx_bytes": 108438,
+     "tx_bytes": 4836363,
+     "rx_packets": 2152,
+     "tx_packets": 3478
+    },
+    "eth": {
+     "rx_bytes": 174304,
+     "tx_bytes": 5135693,
+     "rx_packets": 787,
+     "tx_packets": 3421
+    },
+    "outer": {
+     "acked": 4854607,
+     "received": 120603,
+     "retrans": 38
+    },
+    "netem": {
+     "bytes": 5252817,
+     "packets": 4173,
+     "drops": 48,
+     "c0_packets": 789,
+     "c0_drops": 10,
+     "s0_packets": 3384,
+     "s0_drops": 38
+    },
+    "checks": {
+     "R4": "",
+     "R6": "",
+     "R1": "",
+     "R3": "",
+     "K1": "",
+     "K2": "TCP_NOTSENT_LOWAT in client before is 0, not 32768; TCP_NOTSENT_LOWAT in server before is 0, not 32768; TCP_NOTSENT_LOWAT in client after is 0, not 32768; TCP_NOTSENT_LOWAT in server after is 0, not 32768"
+    }
+   }
+  },
+  {
+   "config": "0",
+   "role": "control, the defaults",
+   "sampled": true,
+   "round": 1,
+   "knobs_before": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    }
+   },
+   "knobs_after": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 3391,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 1875,
+     "lowat": 0
+    }
+   },
+   "tx_dropped": {
+    "client": 0,
+    "server": 0
+   },
+   "run": {
+    "series": "loss",
+    "path": "tunnel",
+    "direction": "fwd",
+    "loss": 1.0,
+    "index": 1,
+    "command": "iperf3 -c 10.10.20.2 -t 5 -J",
+    "raw": "iperf3-loss-tunnel-fwd-loss1-01.json",
+    "error": "",
+    "mbit": 6.32867613095291,
+    "payload": 4194304,
+    "retransmits": 0,
+    "rtt_mean_ms": 180.859,
+    "rtt_max_ms": 249.171,
+    "zero_seconds": 0,
+    "intervals": 5,
+    "receiver_end": 5.301967,
+    "wall": 5.717893911991268,
+    "ticks_client": 14,
+    "ticks_server": 19,
+    "vm_ticks": 68,
+    "quiet": 0.019801980198019802,
+    "tun": {
+     "rx_bytes": 95553,
+     "tx_bytes": 4715540,
+     "rx_packets": 1874,
+     "tx_packets": 3390
+    },
+    "eth": {
+     "rx_bytes": 157755,
+     "tx_bytes": 4989130,
+     "rx_packets": 749,
+     "tx_packets": 3316
+    },
+    "outer": {
+     "acked": 4733894,
+     "received": 107082,
+     "retrans": 25
+    },
+    "netem": {
+     "bytes": 5109321,
+     "packets": 4042,
+     "drops": 28,
+     "c0_packets": 750,
+     "c0_drops": 3,
+     "s0_packets": 3292,
+     "s0_drops": 25
+    },
+    "checks": {
+     "R4": "",
+     "R6": "",
+     "R1": "",
+     "R3": "",
+     "K1": "",
+     "K2": ""
+    }
+   },
+   "sampler": {
+    "samples": 6,
+    "send_q_median": 87604.0,
+    "send_q_max": 126156.0,
+    "notsent_median": 64436.0,
+    "notsent_max": 111496.0,
+    "unacked_median": 10.0,
+    "unacked_max": 22.0,
+    "cwnd_median": 10.0,
+    "cwnd_max": 22.0,
+    "rto_ms_median": 224.0,
+    "rto_ms_max": 224.0,
+    "rtt_ms_median": 20.9495,
+    "rtt_ms_max": 22.295,
+    "sndbuf_median": 156672.0,
+    "sndbuf_max": 208896.0,
+    "server_recv_q_median": 0.0,
+    "server_recv_q_max": 0.0,
+    "tun0_qdisc_packets_median": 0.0,
+    "tun0_qdisc_packets_max": 0.0,
+    "tun0_tx_dropped_median": 0.0,
+    "tun0_tx_dropped_max": 0.0,
+    "tx_dropped_growth": 0.0,
+    "send_q_median_seconds": 0.11073911596965788,
+    "raw": "0/sampled/sampler-loss1-01.tsv"
+   }
+  },
+  {
+   "config": "A64",
+   "role": "A: tun queue of 64 packets",
+   "sampled": true,
+   "round": 1,
+   "knobs_before": {
+    "client": {
+     "txqlen": 64,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    }
+   },
+   "knobs_after": {
+    "client": {
+     "txqlen": 64,
+     "tx_dropped": 6,
+     "tx_packets": 3096,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 2022,
+     "lowat": 0
+    }
+   },
+   "tx_dropped": {
+    "client": 6,
+    "server": 0
+   },
+   "run": {
+    "series": "loss",
+    "path": "tunnel",
+    "direction": "fwd",
+    "loss": 1.0,
+    "index": 1,
+    "command": "iperf3 -c 10.10.20.2 -t 5 -J",
+    "raw": "iperf3-loss-tunnel-fwd-loss1-01.json",
+    "error": "",
+    "mbit": 6.086554574859195,
+    "payload": 3932160,
+    "retransmits": 6,
+    "rtt_mean_ms": 190.591,
+    "rtt_max_ms": 222.328,
+    "zero_seconds": 0,
+    "intervals": 5,
+    "receiver_end": 5.168323,
+    "wall": 5.439599153993186,
+    "ticks_client": 13,
+    "ticks_server": 18,
+    "vm_ticks": 66,
+    "quiet": 0.02,
+    "tun": {
+     "rx_bytes": 105452,
+     "tx_bytes": 4306397,
+     "rx_packets": 2021,
+     "tx_packets": 3095
+    },
+    "eth": {
+     "rx_bytes": 173254,
+     "tx_bytes": 4565198,
+     "rx_packets": 821,
+     "tx_packets": 3047
+    },
+    "outer": {
+     "acked": 4324262,
+     "received": 117576,
+     "retrans": 28
+    },
+    "netem": {
+     "bytes": 4697537,
+     "packets": 3841,
+     "drops": 37,
+     "c0_packets": 821,
+     "c0_drops": 9,
+     "s0_packets": 3020,
+     "s0_drops": 28
+    },
+    "checks": {
+     "R4": "",
+     "R6": "",
+     "R1": "",
+     "R3": "",
+     "K1": "",
+     "K2": ""
+    }
+   },
+   "sampler": {
+    "samples": 6,
+    "send_q_median": 132192.0,
+    "send_q_max": 152160.0,
+    "notsent_median": 119160.0,
+    "notsent_max": 140265.0,
+    "unacked_median": 9.0,
+    "unacked_max": 16.0,
+    "cwnd_median": 10.0,
+    "cwnd_max": 16.0,
+    "rto_ms_median": 224.0,
+    "rto_ms_max": 224.0,
+    "rtt_ms_median": 21.0325,
+    "rtt_ms_max": 21.225,
+    "sndbuf_median": 252416.0,
+    "sndbuf_max": 252416.0,
+    "server_recv_q_median": 0.0,
+    "server_recv_q_max": 0.0,
+    "tun0_qdisc_packets_median": 0.0,
+    "tun0_qdisc_packets_max": 0.0,
+    "tun0_tx_dropped_median": 6.0,
+    "tun0_tx_dropped_max": 6.0,
+    "tx_dropped_growth": 6.0,
+    "send_q_median_seconds": 0.1737495305419922,
+    "raw": "A64/sampled/sampler-loss1-01.tsv"
+   }
+  },
+  {
+   "config": "B32k",
+   "role": "B: not-sent limit of 32 KiB",
+   "sampled": true,
+   "round": 1,
+   "knobs_before": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    }
+   },
+   "knobs_after": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 3330,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 1905,
+     "lowat": 0
+    }
+   },
+   "tx_dropped": {
+    "client": 0,
+    "server": 0
+   },
+   "run": {
+    "series": "loss",
+    "path": "tunnel",
+    "direction": "fwd",
+    "loss": 1.0,
+    "index": 1,
+    "command": "iperf3 -c 10.10.20.2 -t 5 -J",
+    "raw": "iperf3-loss-tunnel-fwd-loss1-01.json",
+    "error": "",
+    "mbit": 5.983048751038102,
+    "payload": 4063232,
+    "retransmits": 0,
+    "rtt_mean_ms": 332.906,
+    "rtt_max_ms": 466.796,
+    "zero_seconds": 0,
+    "intervals": 5,
+    "receiver_end": 5.432992,
+    "wall": 6.00400876099593,
+    "ticks_client": 14,
+    "ticks_server": 19,
+    "vm_ticks": 70,
+    "quiet": 0.02,
+    "tun": {
+     "rx_bytes": 96467,
+     "tx_bytes": 4629104,
+     "rx_packets": 1904,
+     "tx_packets": 3329
+    },
+    "eth": {
+     "rx_bytes": 170389,
+     "tx_bytes": 4913027,
+     "rx_packets": 913,
+     "tx_packets": 3266
+    },
+    "outer": {
+     "acked": 4648727,
+     "received": 108416,
+     "retrans": 35
+    },
+    "netem": {
+     "bytes": 5032648,
+     "packets": 4146,
+     "drops": 41,
+     "c0_packets": 915,
+     "c0_drops": 6,
+     "s0_packets": 3231,
+     "s0_drops": 35
+    },
+    "checks": {
+     "R4": "",
+     "R6": "",
+     "R1": "",
+     "R3": "",
+     "K1": "",
+     "K2": "TCP_NOTSENT_LOWAT in client before is 0, not 32768; TCP_NOTSENT_LOWAT in server before is 0, not 32768; TCP_NOTSENT_LOWAT in client after is 0, not 32768; TCP_NOTSENT_LOWAT in server after is 0, not 32768"
+    }
+   },
+   "sampler": {
+    "samples": 7,
+    "send_q_median": 178247.0,
+    "send_q_max": 310669.0,
+    "notsent_median": 165215.0,
+    "notsent_max": 294741.0,
+    "unacked_median": 11.0,
+    "unacked_max": 17.0,
+    "cwnd_median": 9.0,
+    "cwnd_max": 17.0,
+    "rto_ms_median": 224.0,
+    "rto_ms_max": 224.0,
+    "rtt_ms_median": 21.476,
+    "rtt_ms_max": 23.148,
+    "sndbuf_median": 574464.0,
+    "sndbuf_max": 574464.0,
+    "server_recv_q_median": 0.0,
+    "server_recv_q_max": 0.0,
+    "tun0_qdisc_packets_median": 0.0,
+    "tun0_qdisc_packets_max": 0.0,
+    "tun0_tx_dropped_median": 0.0,
+    "tun0_tx_dropped_max": 0.0,
+    "tx_dropped_growth": 0.0,
+    "send_q_median_seconds": 0.23833601552261843,
+    "raw": "B32k/sampled/sampler-loss1-01.tsv"
+   }
+  },
+  {
+   "config": "0",
+   "role": "control, the defaults",
+   "sampled": false,
+   "round": 1,
+   "knobs_before": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    }
+   },
+   "knobs_after": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 666,
+     "tx_packets": 142110,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 49644,
+     "lowat": 0
+    }
+   },
+   "tx_dropped": {
+    "client": 666,
+    "server": 0
+   },
+   "run": {
+    "series": "loss",
+    "path": "tunnel",
+    "direction": "fwd",
+    "loss": 0.0,
+    "index": 1,
+    "command": "iperf3 -c 10.10.20.2 -t 5 -J",
+    "raw": "iperf3-loss-tunnel-fwd-loss0-01.json",
+    "error": "",
+    "mbit": 301.8329498639813,
+    "payload": 189923328,
+    "retransmits": 666,
+    "rtt_mean_ms": 24.999,
+    "rtt_max_ms": 27.362,
+    "zero_seconds": 0,
+    "intervals": 5,
+    "receiver_end": 5.033866,
+    "wall": 5.1922176929947454,
+    "ticks_client": 248,
+    "ticks_server": 261,
+    "vm_ticks": 527,
+    "quiet": 0.0,
+    "tun": {
+     "rx_bytes": 2587934,
+     "tx_bytes": 198924579,
+     "rx_packets": 49643,
+     "tx_packets": 142109
+    },
+    "eth": {
+     "rx_bytes": 3543003,
+     "tx_bytes": 209372336,
+     "rx_packets": 11642,
+     "tx_packets": 147304
+    },
+    "outer": {
+     "acked": 199650260,
+     "received": 2774252,
+     "retrans": 0
+    },
+    "netem": {
+     "bytes": 212915625,
+     "packets": 158948,
+     "drops": 0,
+     "c0_packets": 11643,
+     "c0_drops": 0,
+     "s0_packets": 147305,
+     "s0_drops": 0
+    },
+    "checks": {
+     "R4": "",
+     "R6": "",
+     "R1": "",
+     "R3": "",
+     "K1": "",
+     "K2": ""
+    }
+   }
+  },
+  {
+   "config": "A64",
+   "role": "A: tun queue of 64 packets",
+   "sampled": false,
+   "round": 1,
+   "knobs_before": {
+    "client": {
+     "txqlen": 64,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    }
+   },
+   "knobs_after": {
+    "client": {
+     "txqlen": 64,
+     "tx_dropped": 28,
+     "tx_packets": 9221,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 4536,
+     "lowat": 0
+    }
+   },
+   "tx_dropped": {
+    "client": 28,
+    "server": 0
+   },
+   "run": {
+    "series": "loss",
+    "path": "tunnel",
+    "direction": "fwd",
+    "loss": 0.0,
+    "index": 1,
+    "command": "iperf3 -c 10.10.20.2 -t 5 -J",
+    "raw": "iperf3-loss-tunnel-fwd-loss0-01.json",
+    "error": "",
+    "mbit": 19.62501826788949,
+    "payload": 12320768,
+    "retransmits": 28,
+    "rtt_mean_ms": 23.616,
+    "rtt_max_ms": 26.79,
+    "zero_seconds": 0,
+    "intervals": 5,
+    "receiver_end": 5.022474,
+    "wall": 5.175131652998971,
+    "ticks_client": 28,
+    "ticks_server": 29,
+    "vm_ticks": 47,
+    "quiet": 0.0,
+    "tun": {
+     "rx_bytes": 236321,
+     "tx_bytes": 12882919,
+     "rx_packets": 4535,
+     "tx_packets": 9220
+    },
+    "eth": {
+     "rx_bytes": 312098,
+     "tx_bytes": 13559249,
+     "rx_packets": 860,
+     "tx_packets": 9518
+    },
+    "outer": {
+     "acked": 12931061,
+     "received": 255415,
+     "retrans": 0
+    },
+    "netem": {
+     "bytes": 13871765,
+     "packets": 10382,
+     "drops": 0,
+     "c0_packets": 862,
+     "c0_drops": 0,
+     "s0_packets": 9520,
+     "s0_drops": 0
+    },
+    "checks": {
+     "R4": "",
+     "R6": "",
+     "R1": "",
+     "R3": "",
+     "K1": "",
+     "K2": ""
+    }
+   }
+  },
+  {
+   "config": "B32k",
+   "role": "B: not-sent limit of 32 KiB",
+   "sampled": false,
+   "round": 1,
+   "knobs_before": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 0,
+     "lowat": 0
+    }
+   },
+   "knobs_after": {
+    "client": {
+     "txqlen": 500,
+     "tx_dropped": 782,
+     "tx_packets": 178299,
+     "lowat": 0
+    },
+    "server": {
+     "txqlen": 500,
+     "tx_dropped": 0,
+     "tx_packets": 66424,
+     "lowat": 0
+    }
+   },
+   "tx_dropped": {
+    "client": 782,
+    "server": 0
+   },
+   "run": {
+    "series": "loss",
+    "path": "tunnel",
+    "direction": "fwd",
+    "loss": 0.0,
+    "index": 1,
+    "command": "iperf3 -c 10.10.20.2 -t 5 -J",
+    "raw": "iperf3-loss-tunnel-fwd-loss0-01.json",
+    "error": "",
+    "mbit": 380.35334749663366,
+    "payload": 239075328,
+    "retransmits": 782,
+    "rtt_mean_ms": 27.86,
+    "rtt_max_ms": 34.406,
+    "zero_seconds": 0,
+    "intervals": 5,
+    "receiver_end": 5.028489,
+    "wall": 5.18031846897793,
+    "ticks_client": 315,
+    "ticks_server": 325,
+    "vm_ticks": 657,
+    "quiet": 0.0,
+    "tun": {
+     "rx_bytes": 3466017,
+     "tx_bytes": 249589433,
+     "rx_packets": 66423,
+     "tx_packets": 178298
+    },
+    "eth": {
+     "rx_bytes": 4619676,
+     "tx_bytes": 262694731,
+     "rx_packets": 13754,
+     "tx_packets": 184799
+    },
+    "outer": {
+     "acked": 250497997,
+     "received": 3710001,
+     "retrans": 0
+    },
+    "netem": {
+     "bytes": 267314759,
+     "packets": 198556,
+     "drops": 0,
+     "c0_packets": 13756,
+     "c0_drops": 0,
+     "s0_packets": 184800,
+     "s0_drops": 0
+    },
+    "checks": {
+     "R4": "",
+     "R6": "",
+     "R1": "",
+     "R3": "",
+     "K1": "",
+     "K2": "TCP_NOTSENT_LOWAT in client before is 0, not 32768; TCP_NOTSENT_LOWAT in server before is 0, not 32768; TCP_NOTSENT_LOWAT in client after is 0, not 32768; TCP_NOTSENT_LOWAT in server after is 0, not 32768"
+    }
+   }
+  }
+ ]
+}

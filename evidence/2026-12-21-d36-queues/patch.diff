@@ -1,0 +1,21 @@
+--- a/src/busvpn/link.py
++++ b/src/busvpn/link.py
+@@ -21,6 +21,7 @@
+ """
+ 
+ import logging
++import os
+ import signal
+ import socket
+ import ssl
+@@ -81,6 +82,10 @@
+         # Without it the kernel holds back a small write until the previous one is
+         # acknowledged, and every ping would wait for that.
+         sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
++        # D36 experiment, not product code: limit the data that is written and not yet sent.
++        lowat = os.environ.get("BUSVPN_D36_NOTSENT_LOWAT")
++        if lowat:
++            sock.setsockopt(socket.IPPROTO_TCP, socket.TCP_NOTSENT_LOWAT, int(lowat))
+         self._sock = sock
+         self._decoder = FrameDecoder()
+         self._out = bytearray()  # frames not yet accepted by the socket

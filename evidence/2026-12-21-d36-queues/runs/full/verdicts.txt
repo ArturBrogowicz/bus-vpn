@@ -1,0 +1,317 @@
+D36 queues. Namespace lab, lab figures and not network figures.
+date    2026-12-21T16:38:30+01:00
+commit  66b074a, tree clean; the evidence directory has uncommitted files
+tools   kernel 6.12.122+deb13-amd64; Python 3.13.5; iperf 3.18 (cJSON 1.7.15); ss utility, iproute2-6.15.0
+host    2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory, load average 0.34 at the start, tcp_congestion_control cubic
+mode    Full run.
+plan    plain 5 runs of 10 s; loss 1 % 5 runs and 0 % 3 runs of 40 s; baseline 3 runs; sampled round yes; configurations 0, A64, B32k, A64+B32k, A256+B32k, L5000
+
+The programs under test
+  patched copy of src/ in /tmp/t20-7op0_53w/copy: patching file src/busvpn/link.py
+PASS  K3a src/ and its patched copy differ in exactly the lines of patch.diff
+PASS  L1  cold start; netem-lab check says 'lab ok: WAN works, LAN is private'
+
+Without the tunnel
+PASS  C0  before the client starts, `iperf3 -c 10.10.20.2` fails with a timeout (expected, the packets are dropped): 'unable to connect to server - server may have stopped running or use a different port, firewall issue, etc.: Connection timed out'
+
+Knob A on a live device
+  tun device nobody reads, 6000 packets pushed in, then emptied (txqueuelen of the device, packets it held, tx_dropped):
+    set  None  txqueuelen   500  held   500  tx_dropped  5500  (sent 6000)
+    set    64  txqueuelen    64  held    64  tx_dropped  5936  (sent 6000)
+    set    16  txqueuelen    16  held    16  tx_dropped  5984  (sent 6000)
+    set   500  txqueuelen   500  held   500  tx_dropped  5500  (sent 6000)
+    set  5000  txqueuelen  5000  held  5000  tx_dropped  1000  (sent 6000)
+PASS  P1  the length of the queue of a live tun device follows `ip link set txqueuelen`: default -> held 500, 64 -> held 64, 16 -> held 16, 500 -> held 500, 5000 -> held 5000
+PASS  K3b with the environment of the programs, busvpn.link is imported from /tmp/t20-7op0_53w/copy/src/busvpn/link.py
+
+
+Plain: no netem, 5 rounds of 10 s
+  [0] control, the defaults
+  throughput tunnel fwd #1                       572.5 Mbit/s  retransmits 103  cpu client  62 % server  84 %
+      [0] tx_dropped client +103 server +0; txqueuelen 500, lowat 0/0; cpu client 62 % server 84 %
+  [A64] A: tun queue of 64 packets
+  throughput tunnel fwd #1                       330.6 Mbit/s  retransmits 3991  cpu client  46 % server  59 %
+      [A64] tx_dropped client +3991 server +0; txqueuelen 64, lowat 0/0; cpu client 46 % server 59 %
+  [B32k] B: not-sent limit of 32 KiB
+  throughput tunnel fwd #1                       588.1 Mbit/s  retransmits 53  cpu client  64 % server  84 %
+      [B32k] tx_dropped client +53 server +0; txqueuelen 500, lowat 32768/32768; cpu client 64 % server 84 %
+  [A64+B32k] A and B together
+  throughput tunnel fwd #1                       323.6 Mbit/s  retransmits 3849  cpu client  45 % server  59 %
+      [A64+B32k] tx_dropped client +3849 server +0; txqueuelen 64, lowat 32768/32768; cpu client 45 % server 59 %
+  [A256+B32k] A and B together, longer queue
+  throughput tunnel fwd #1                       492.6 Mbit/s  retransmits 201  cpu client  55 % server  75 %
+      [A256+B32k] tx_dropped client +201 server +0; txqueuelen 256, lowat 32768/32768; cpu client 55 % server 75 %
+  [L5000] negative control, a long tun queue of 5000 packets
+  throughput tunnel fwd #1                       602.4 Mbit/s  retransmits 0  cpu client  66 % server  94 %
+      [L5000] tx_dropped client +0 server +0; txqueuelen 5000, lowat 0/0; cpu client 66 % server 94 %
+  [A64] A: tun queue of 64 packets
+  throughput tunnel fwd #2                       319.8 Mbit/s  retransmits 3533  cpu client  46 % server  59 %
+      [A64] tx_dropped client +3533 server +0; txqueuelen 64, lowat 0/0; cpu client 46 % server 59 %
+  [B32k] B: not-sent limit of 32 KiB
+  throughput tunnel fwd #2                       543.9 Mbit/s  retransmits 46  cpu client  62 % server  83 %
+      [B32k] tx_dropped client +46 server +0; txqueuelen 500, lowat 32768/32768; cpu client 62 % server 83 %
+  [A64+B32k] A and B together
+  throughput tunnel fwd #2                       325.4 Mbit/s  retransmits 4074  cpu client  45 % server  60 %
+      [A64+B32k] tx_dropped client +4074 server +0; txqueuelen 64, lowat 32768/32768; cpu client 45 % server 60 %
+  [A256+B32k] A and B together, longer queue
+  throughput tunnel fwd #2                       487.3 Mbit/s  retransmits 333  cpu client  56 % server  76 %
+      [A256+B32k] tx_dropped client +333 server +0; txqueuelen 256, lowat 32768/32768; cpu client 56 % server 76 %
+  [L5000] negative control, a long tun queue of 5000 packets
+  throughput tunnel fwd #2                       597.3 Mbit/s  retransmits 0  cpu client  65 % server  91 %
+      [L5000] tx_dropped client +0 server +0; txqueuelen 5000, lowat 0/0; cpu client 65 % server 91 %
+  [0] control, the defaults
+  throughput tunnel fwd #2                       551.0 Mbit/s  retransmits 183  cpu client  62 % server  84 %
+      [0] tx_dropped client +183 server +0; txqueuelen 500, lowat 0/0; cpu client 62 % server 84 %
+  [B32k] B: not-sent limit of 32 KiB
+  throughput tunnel fwd #3                       548.9 Mbit/s  retransmits 88  cpu client  62 % server  83 %
+      [B32k] tx_dropped client +88 server +0; txqueuelen 500, lowat 32768/32768; cpu client 62 % server 83 %
+  [A64+B32k] A and B together
+  throughput tunnel fwd #3                       319.4 Mbit/s  retransmits 3493  cpu client  45 % server  59 %
+      [A64+B32k] tx_dropped client +3504 server +0; txqueuelen 64, lowat 32768/32768; cpu client 45 % server 59 %
+  [A256+B32k] A and B together, longer queue
+  throughput tunnel fwd #3                       492.1 Mbit/s  retransmits 77  cpu client  57 % server  76 %
+      [A256+B32k] tx_dropped client +77 server +0; txqueuelen 256, lowat 32768/32768; cpu client 57 % server 76 %
+  [L5000] negative control, a long tun queue of 5000 packets
+  throughput tunnel fwd #3                       584.6 Mbit/s  retransmits 0  cpu client  66 % server  93 %
+      [L5000] tx_dropped client +0 server +0; txqueuelen 5000, lowat 0/0; cpu client 66 % server 93 %
+  [0] control, the defaults
+  throughput tunnel fwd #3                       532.0 Mbit/s  retransmits 84  cpu client  62 % server  83 %
+      [0] tx_dropped client +84 server +0; txqueuelen 500, lowat 0/0; cpu client 62 % server 83 %
+  [A64] A: tun queue of 64 packets
+  throughput tunnel fwd #3                       318.9 Mbit/s  retransmits 3015  cpu client  45 % server  60 %
+      [A64] tx_dropped client +3015 server +0; txqueuelen 64, lowat 0/0; cpu client 45 % server 60 %
+  [A64+B32k] A and B together
+  throughput tunnel fwd #4                       318.6 Mbit/s  retransmits 3222  cpu client  45 % server  60 %
+      [A64+B32k] tx_dropped client +3232 server +0; txqueuelen 64, lowat 32768/32768; cpu client 45 % server 60 %
+  [A256+B32k] A and B together, longer queue
+  throughput tunnel fwd #4                       465.0 Mbit/s  retransmits 35  cpu client  57 % server  76 %
+      [A256+B32k] tx_dropped client +35 server +0; txqueuelen 256, lowat 32768/32768; cpu client 57 % server 76 %
+  [L5000] negative control, a long tun queue of 5000 packets
+  throughput tunnel fwd #4                       502.0 Mbit/s  retransmits 0  cpu client  64 % server  94 %
+      [L5000] tx_dropped client +0 server +0; txqueuelen 5000, lowat 0/0; cpu client 64 % server 94 %
+  [0] control, the defaults
+  throughput tunnel fwd #4                       492.0 Mbit/s  retransmits 225  cpu client  63 % server  82 %
+      [0] tx_dropped client +225 server +0; txqueuelen 500, lowat 0/0; cpu client 63 % server 82 %
+  [A64] A: tun queue of 64 packets
+  throughput tunnel fwd #4                       313.9 Mbit/s  retransmits 3269  cpu client  45 % server  60 %
+      [A64] tx_dropped client +3272 server +0; txqueuelen 64, lowat 0/0; cpu client 45 % server 60 %
+  [B32k] B: not-sent limit of 32 KiB
+  throughput tunnel fwd #4                       544.2 Mbit/s  retransmits 76  cpu client  63 % server  83 %
+      [B32k] tx_dropped client +76 server +0; txqueuelen 500, lowat 32768/32768; cpu client 63 % server 83 %
+  [A256+B32k] A and B together, longer queue
+  throughput tunnel fwd #5                       482.9 Mbit/s  retransmits 68  cpu client  56 % server  76 %
+      [A256+B32k] tx_dropped client +68 server +0; txqueuelen 256, lowat 32768/32768; cpu client 56 % server 76 %
+  [L5000] negative control, a long tun queue of 5000 packets
+  throughput tunnel fwd #5                       578.6 Mbit/s  retransmits 0  cpu client  65 % server  94 %
+      [L5000] tx_dropped client +0 server +0; txqueuelen 5000, lowat 0/0; cpu client 65 % server 94 %
+  [0] control, the defaults
+  throughput tunnel fwd #5                       512.8 Mbit/s  retransmits 82  cpu client  61 % server  81 %
+      [0] tx_dropped client +82 server +0; txqueuelen 500, lowat 0/0; cpu client 61 % server 81 %
+  [A64] A: tun queue of 64 packets
+  throughput tunnel fwd #5                       310.4 Mbit/s  retransmits 3371  cpu client  45 % server  59 %
+      [A64] tx_dropped client +3371 server +0; txqueuelen 64, lowat 0/0; cpu client 45 % server 59 %
+  [B32k] B: not-sent limit of 32 KiB
+  throughput tunnel fwd #5                       511.1 Mbit/s  retransmits 71  cpu client  61 % server  82 %
+      [B32k] tx_dropped client +71 server +0; txqueuelen 500, lowat 32768/32768; cpu client 61 % server 82 %
+  [A64+B32k] A and B together
+  throughput tunnel fwd #5                       314.1 Mbit/s  retransmits 3061  cpu client  45 % server  60 %
+      [A64+B32k] tx_dropped client +3061 server +0; txqueuelen 64, lowat 32768/32768; cpu client 45 % server 60 %
+
+Loss 1 %: 5 rounds of 40 s (baseline in the first 3)
+  [0] control, the defaults
+  loss tunnel fwd loss 1 % #1                      5.5 Mbit/s  retransmits 409  inner rtt 1053 ms, 17 s without data
+      [0] tx_dropped client +409 server +0; txqueuelen 500, lowat 0/0; cpu client 2 % server 3 %
+  loss baseline fwd loss 1 % #1                    6.2 Mbit/s  retransmits 202  inner rtt 22 ms, 0 s without data
+      [0] tx_dropped client +0 server +0; txqueuelen 500, lowat 0/0; cpu client 0 % server 0 %
+  [A64] A: tun queue of 64 packets
+  loss tunnel fwd loss 1 % #1                      5.5 Mbit/s  retransmits 290  inner rtt 523 ms, 13 s without data
+      [A64] tx_dropped client +290 server +0; txqueuelen 64, lowat 0/0; cpu client 2 % server 3 %
+  [B32k] B: not-sent limit of 32 KiB
+  loss tunnel fwd loss 1 % #1                      5.6 Mbit/s  retransmits 214  inner rtt 909 ms, 16 s without data
+      [B32k] tx_dropped client +233 server +0; txqueuelen 500, lowat 32768/32768; cpu client 3 % server 4 %
+  [A64+B32k] A and B together
+  loss tunnel fwd loss 1 % #1                      6.4 Mbit/s  retransmits 95  inner rtt 235 ms, 0 s without data
+      [A64+B32k] tx_dropped client +95 server +0; txqueuelen 64, lowat 32768/32768; cpu client 3 % server 4 %
+  [A256+B32k] A and B together, longer queue
+  loss tunnel fwd loss 1 % #1                      5.0 Mbit/s  retransmits 88  inner rtt 569 ms, 14 s without data
+      [A256+B32k] tx_dropped client +146 server +0; txqueuelen 256, lowat 32768/32768; cpu client 3 % server 3 %
+  [L5000] negative control, a long tun queue of 5000 packets
+  loss tunnel fwd loss 1 % #1                      5.4 Mbit/s  retransmits 0  inner rtt 2458 ms, 16 s without data
+      [L5000] tx_dropped client +0 server +0; txqueuelen 5000, lowat 0/0; cpu client 2 % server 3 %
+  [A64] A: tun queue of 64 packets
+  loss tunnel fwd loss 1 % #2                      5.3 Mbit/s  retransmits 62  inner rtt 374 ms, 5 s without data
+      [A64] tx_dropped client +62 server +0; txqueuelen 64, lowat 0/0; cpu client 2 % server 3 %
+  [B32k] B: not-sent limit of 32 KiB
+  loss tunnel fwd loss 1 % #2                      5.5 Mbit/s  retransmits 284  inner rtt 828 ms, 16 s without data
+      [B32k] tx_dropped client +284 server +0; txqueuelen 500, lowat 32768/32768; cpu client 2 % server 3 %
+  [A64+B32k] A and B together
+  loss tunnel fwd loss 1 % #2                      5.7 Mbit/s  retransmits 81  inner rtt 271 ms, 1 s without data
+      [A64+B32k] tx_dropped client +81 server +0; txqueuelen 64, lowat 32768/32768; cpu client 2 % server 3 %
+  [A256+B32k] A and B together, longer queue
+  loss tunnel fwd loss 1 % #2                      5.5 Mbit/s  retransmits 89  inner rtt 541 ms, 13 s without data
+      [A256+B32k] tx_dropped client +89 server +0; txqueuelen 256, lowat 32768/32768; cpu client 3 % server 3 %
+  [L5000] negative control, a long tun queue of 5000 packets
+  loss tunnel fwd loss 1 % #2                      5.8 Mbit/s  retransmits 0  inner rtt 2469 ms, 18 s without data
+      [L5000] tx_dropped client +0 server +0; txqueuelen 5000, lowat 0/0; cpu client 3 % server 4 %
+  [0] control, the defaults
+  loss tunnel fwd loss 1 % #2                      4.9 Mbit/s  retransmits 375  inner rtt 994 ms, 17 s without data
+      [0] tx_dropped client +397 server +0; txqueuelen 500, lowat 0/0; cpu client 3 % server 3 %
+  loss baseline fwd loss 1 % #2                    5.7 Mbit/s  retransmits 194  inner rtt 24 ms, 0 s without data
+      [0] tx_dropped client +0 server +0; txqueuelen 500, lowat 0/0; cpu client 0 % server 0 %
+  [B32k] B: not-sent limit of 32 KiB
+  loss tunnel fwd loss 1 % #3                      5.4 Mbit/s  retransmits 288  inner rtt 869 ms, 15 s without data
+      [B32k] tx_dropped client +312 server +0; txqueuelen 500, lowat 32768/32768; cpu client 3 % server 3 %
+  [A64+B32k] A and B together
+  loss tunnel fwd loss 1 % #3                      5.9 Mbit/s  retransmits 105  inner rtt 263 ms, 1 s without data
+      [A64+B32k] tx_dropped client +105 server +0; txqueuelen 64, lowat 32768/32768; cpu client 3 % server 3 %
+  [A256+B32k] A and B together, longer queue
+  loss tunnel fwd loss 1 % #3                      5.5 Mbit/s  retransmits 115  inner rtt 553 ms, 13 s without data
+      [A256+B32k] tx_dropped client +115 server +0; txqueuelen 256, lowat 32768/32768; cpu client 2 % server 3 %
+  [L5000] negative control, a long tun queue of 5000 packets
+  loss tunnel fwd loss 1 % #3                      5.9 Mbit/s  retransmits 0  inner rtt 2384 ms, 16 s without data
+      [L5000] tx_dropped client +0 server +0; txqueuelen 5000, lowat 0/0; cpu client 2 % server 3 %
+  [0] control, the defaults
+  loss tunnel fwd loss 1 % #3                      5.6 Mbit/s  retransmits 308  inner rtt 816 ms, 15 s without data
+      [0] tx_dropped client +308 server +0; txqueuelen 500, lowat 0/0; cpu client 2 % server 3 %
+  loss baseline fwd loss 1 % #3                    6.4 Mbit/s  retransmits 192  inner rtt 22 ms, 0 s without data
+      [0] tx_dropped client +0 server +0; txqueuelen 500, lowat 0/0; cpu client 0 % server 0 %
+  [A64] A: tun queue of 64 packets
+  loss tunnel fwd loss 1 % #3                      5.7 Mbit/s  retransmits 94  inner rtt 493 ms, 9 s without data
+      [A64] tx_dropped client +94 server +0; txqueuelen 64, lowat 0/0; cpu client 2 % server 3 %
+  [A64+B32k] A and B together
+  loss tunnel fwd loss 1 % #4                      5.9 Mbit/s  retransmits 35  inner rtt 275 ms, 1 s without data
+      [A64+B32k] tx_dropped client +35 server +0; txqueuelen 64, lowat 32768/32768; cpu client 2 % server 3 %
+  [A256+B32k] A and B together, longer queue
+  loss tunnel fwd loss 1 % #4                      5.9 Mbit/s  retransmits 50  inner rtt 583 ms, 13 s without data
+      [A256+B32k] tx_dropped client +50 server +0; txqueuelen 256, lowat 32768/32768; cpu client 2 % server 3 %
+  [L5000] negative control, a long tun queue of 5000 packets
+  loss tunnel fwd loss 1 % #4                      6.1 Mbit/s  retransmits 0  inner rtt 2288 ms, 15 s without data
+      [L5000] tx_dropped client +0 server +0; txqueuelen 5000, lowat 0/0; cpu client 2 % server 3 %
+  [0] control, the defaults
+  loss tunnel fwd loss 1 % #4                      5.6 Mbit/s  retransmits 267  inner rtt 1061 ms, 17 s without data
+      [0] tx_dropped client +267 server +0; txqueuelen 500, lowat 0/0; cpu client 2 % server 3 %
+  [A64] A: tun queue of 64 packets
+  loss tunnel fwd loss 1 % #4                      5.2 Mbit/s  retransmits 81  inner rtt 362 ms, 7 s without data
+      [A64] tx_dropped client +81 server +0; txqueuelen 64, lowat 0/0; cpu client 2 % server 3 %
+  [B32k] B: not-sent limit of 32 KiB
+  loss tunnel fwd loss 1 % #4                      5.8 Mbit/s  retransmits 216  inner rtt 826 ms, 14 s without data
+      [B32k] tx_dropped client +236 server +0; txqueuelen 500, lowat 32768/32768; cpu client 2 % server 3 %
+  [A256+B32k] A and B together, longer queue
+  loss tunnel fwd loss 1 % #5                      5.6 Mbit/s  retransmits 100  inner rtt 646 ms, 17 s without data
+      [A256+B32k] tx_dropped client +100 server +0; txqueuelen 256, lowat 32768/32768; cpu client 2 % server 3 %
+  [L5000] negative control, a long tun queue of 5000 packets
+  loss tunnel fwd loss 1 % #5                      5.8 Mbit/s  retransmits 0  inner rtt 2364 ms, 16 s without data
+      [L5000] tx_dropped client +0 server +0; txqueuelen 5000, lowat 0/0; cpu client 2 % server 3 %
+  [0] control, the defaults
+  loss tunnel fwd loss 1 % #5                      5.7 Mbit/s  retransmits 518  inner rtt 1251 ms, 19 s without data
+      [0] tx_dropped client +518 server +0; txqueuelen 500, lowat 0/0; cpu client 2 % server 3 %
+  [A64] A: tun queue of 64 packets
+  loss tunnel fwd loss 1 % #5                      5.7 Mbit/s  retransmits 278  inner rtt 479 ms, 12 s without data
+      [A64] tx_dropped client +278 server +0; txqueuelen 64, lowat 0/0; cpu client 2 % server 3 %
+  [B32k] B: not-sent limit of 32 KiB
+  loss tunnel fwd loss 1 % #5                      5.5 Mbit/s  retransmits 289  inner rtt 892 ms, 16 s without data
+      [B32k] tx_dropped client +289 server +0; txqueuelen 500, lowat 32768/32768; cpu client 2 % server 3 %
+  [A64+B32k] A and B together
+  loss tunnel fwd loss 1 % #5                      6.0 Mbit/s  retransmits 194  inner rtt 253 ms, 1 s without data
+      [A64+B32k] tx_dropped client +194 server +0; txqueuelen 64, lowat 32768/32768; cpu client 3 % server 3 %
+
+Loss 1 %, sampled round (client and server namespace read once a second)
+  [0] control, the defaults
+  loss tunnel fwd loss 1 % #1                      5.9 Mbit/s  retransmits 388  inner rtt 1145 ms, 16 s without data
+      sampled: send queue median 385 kB, largest 390 kB; not sent largest 376 kB; tun0 tx_dropped +388
+      [0] tx_dropped client +388 server +0; txqueuelen 500, lowat 0/0; cpu client 2 % server 3 %
+  [A64] A: tun queue of 64 packets
+  loss tunnel fwd loss 1 % #1                      6.1 Mbit/s  retransmits 244  inner rtt 584 ms, 14 s without data
+      sampled: send queue median 424 kB, largest 425 kB; not sent largest 416 kB; tun0 tx_dropped +244
+      [A64] tx_dropped client +244 server +0; txqueuelen 64, lowat 0/0; cpu client 2 % server 3 %
+  [B32k] B: not-sent limit of 32 KiB
+  loss tunnel fwd loss 1 % #1                      5.9 Mbit/s  retransmits 236  inner rtt 800 ms, 14 s without data
+      sampled: send queue median 49 kB, largest 84 kB; not sent largest 33 kB; tun0 tx_dropped +236
+      [B32k] tx_dropped client +236 server +0; txqueuelen 500, lowat 32768/32768; cpu client 3 % server 3 %
+  [A64+B32k] A and B together
+  loss tunnel fwd loss 1 % #1                      5.8 Mbit/s  retransmits 183  inner rtt 260 ms, 1 s without data
+      sampled: send queue median 51 kB, largest 118 kB; not sent largest 34 kB; tun0 tx_dropped +183
+      [A64+B32k] tx_dropped client +183 server +0; txqueuelen 64, lowat 32768/32768; cpu client 2 % server 3 %
+  [A256+B32k] A and B together, longer queue
+  loss tunnel fwd loss 1 % #1                      5.5 Mbit/s  retransmits 145  inner rtt 614 ms, 14 s without data
+      sampled: send queue median 49 kB, largest 71 kB; not sent largest 34 kB; tun0 tx_dropped +145
+      [A256+B32k] tx_dropped client +145 server +0; txqueuelen 256, lowat 32768/32768; cpu client 2 % server 3 %
+  [L5000] negative control, a long tun queue of 5000 packets
+  loss tunnel fwd loss 1 % #1                      5.7 Mbit/s  retransmits 0  inner rtt 2586 ms, 16 s without data
+      sampled: send queue median 225 kB, largest 232 kB; not sent largest 215 kB; tun0 tx_dropped +0
+      [L5000] tx_dropped client +0 server +0; txqueuelen 5000, lowat 0/0; cpu client 2 % server 3 %
+
+Loss 0 %: 3 rounds of 40 s
+  [0] control, the defaults
+  loss tunnel fwd loss 0 % #1                    318.1 Mbit/s  retransmits 2701  inner rtt 24 ms, 0 s without data
+      [0] tx_dropped client +2701 server +0; txqueuelen 500, lowat 0/0; cpu client 50 % server 53 %
+  [A64] A: tun queue of 64 packets
+  loss tunnel fwd loss 0 % #1                     18.9 Mbit/s  retransmits 240  inner rtt 24 ms, 0 s without data
+      [A64] tx_dropped client +240 server +0; txqueuelen 64, lowat 0/0; cpu client 5 % server 5 %
+  [B32k] B: not-sent limit of 32 KiB
+  loss tunnel fwd loss 0 % #1                    293.6 Mbit/s  retransmits 430  inner rtt 24 ms, 0 s without data
+      [B32k] tx_dropped client +430 server +0; txqueuelen 500, lowat 32768/32768; cpu client 46 % server 48 %
+  [A64+B32k] A and B together
+  loss tunnel fwd loss 0 % #1                     19.2 Mbit/s  retransmits 175  inner rtt 24 ms, 0 s without data
+      [A64+B32k] tx_dropped client +175 server +0; txqueuelen 64, lowat 32768/32768; cpu client 5 % server 5 %
+  [A256+B32k] A and B together, longer queue
+  loss tunnel fwd loss 0 % #1                     85.5 Mbit/s  retransmits 58  inner rtt 26 ms, 0 s without data
+      [A256+B32k] tx_dropped client +58 server +0; txqueuelen 256, lowat 32768/32768; cpu client 15 % server 17 %
+  [L5000] negative control, a long tun queue of 5000 packets
+  loss tunnel fwd loss 0 % #1                    492.2 Mbit/s  retransmits 0  inner rtt 51 ms, 0 s without data
+      [L5000] tx_dropped client +0 server +0; txqueuelen 5000, lowat 0/0; cpu client 77 % server 78 %
+  [A64] A: tun queue of 64 packets
+  loss tunnel fwd loss 0 % #2                     17.8 Mbit/s  retransmits 294  inner rtt 26 ms, 0 s without data
+      [A64] tx_dropped client +294 server +0; txqueuelen 64, lowat 0/0; cpu client 5 % server 5 %
+  [B32k] B: not-sent limit of 32 KiB
+  loss tunnel fwd loss 0 % #2                    215.1 Mbit/s  retransmits 943  inner rtt 26 ms, 0 s without data
+      [B32k] tx_dropped client +943 server +0; txqueuelen 500, lowat 32768/32768; cpu client 33 % server 35 %
+  [A64+B32k] A and B together
+  loss tunnel fwd loss 0 % #2                     18.4 Mbit/s  retransmits 218  inner rtt 24 ms, 0 s without data
+      [A64+B32k] tx_dropped client +218 server +0; txqueuelen 64, lowat 32768/32768; cpu client 5 % server 5 %
+  [A256+B32k] A and B together, longer queue
+  loss tunnel fwd loss 0 % #2                     81.2 Mbit/s  retransmits 236  inner rtt 26 ms, 0 s without data
+      [A256+B32k] tx_dropped client +236 server +0; txqueuelen 256, lowat 32768/32768; cpu client 15 % server 16 %
+  [L5000] negative control, a long tun queue of 5000 packets
+  loss tunnel fwd loss 0 % #2                    488.1 Mbit/s  retransmits 0  inner rtt 49 ms, 0 s without data
+      [L5000] tx_dropped client +0 server +0; txqueuelen 5000, lowat 0/0; cpu client 76 % server 76 %
+  [0] control, the defaults
+  loss tunnel fwd loss 0 % #2                    316.5 Mbit/s  retransmits 1803  inner rtt 25 ms, 0 s without data
+      [0] tx_dropped client +1803 server +0; txqueuelen 500, lowat 0/0; cpu client 51 % server 53 %
+  [B32k] B: not-sent limit of 32 KiB
+  loss tunnel fwd loss 0 % #3                    321.0 Mbit/s  retransmits 561  inner rtt 25 ms, 0 s without data
+      [B32k] tx_dropped client +561 server +0; txqueuelen 500, lowat 32768/32768; cpu client 51 % server 53 %
+  [A64+B32k] A and B together
+  loss tunnel fwd loss 0 % #3                     19.1 Mbit/s  retransmits 117  inner rtt 23 ms, 0 s without data
+      [A64+B32k] tx_dropped client +117 server +0; txqueuelen 64, lowat 32768/32768; cpu client 5 % server 5 %
+  [A256+B32k] A and B together, longer queue
+  loss tunnel fwd loss 0 % #3                     86.0 Mbit/s  retransmits 248  inner rtt 26 ms, 0 s without data
+      [A256+B32k] tx_dropped client +248 server +0; txqueuelen 256, lowat 32768/32768; cpu client 16 % server 17 %
+  [L5000] negative control, a long tun queue of 5000 packets
+  loss tunnel fwd loss 0 % #3                    493.5 Mbit/s  retransmits 0  inner rtt 51 ms, 0 s without data
+      [L5000] tx_dropped client +0 server +0; txqueuelen 5000, lowat 0/0; cpu client 78 % server 79 %
+  [0] control, the defaults
+  loss tunnel fwd loss 0 % #3                    310.2 Mbit/s  retransmits 2074  inner rtt 25 ms, 0 s without data
+      [0] tx_dropped client +2074 server +0; txqueuelen 500, lowat 0/0; cpu client 49 % server 52 %
+  [A64] A: tun queue of 64 packets
+  loss tunnel fwd loss 0 % #3                     18.8 Mbit/s  retransmits 208  inner rtt 24 ms, 0 s without data
+      [A64] tx_dropped client +208 server +0; txqueuelen 64, lowat 0/0; cpu client 5 % server 5 %
+
+PASS  R1  every tunnel run went through the tunnel (84 runs): tun0 and the connection to port 8443 carried at least the iperf3 payload
+PASS  R2  every baseline run stayed out of the tunnel (3 runs): tun0 did not move
+PASS  R3  the loss took effect in every loss run (57 runs): each netem qdisc dropped within its band, none dropped at 0 %
+PASS  R4  no run failed silently: every iperf3 run gave a result (87 runs)
+PASS  R5  the CPU time belongs to the programs (30 runs of the plain series)
+PASS  R6  the VM was quiet before every run (87 runs, at most 3.0% busy)
+PASS  K1  txqueuelen of tun0 in both namespaces was as configured before and after every run (87 runs)
+PASS  K2  TCP_NOTSENT_LOWAT of both outer sockets, read from the kernel, was as configured before and after every run (87 runs)
+PASS  E1  ss shows the limit of knob B: not sent stayed at or below the limit plus one record in every sampled run with it (6 sampled runs), and the control reached 376492 bytes
+PASS  X1  the long queue (txqueuelen 5000) is not better than the default at 1 % loss: inner mean round trip 2384 (2288 to 2469) ms against 1053 (816 to 1251) ms
+
+PASS  C1  the throwaway PKI and the patched copy are deleted
+PASS  C2  no namespace left (ip netns list is empty)
+PASS  C3  the real system is unchanged (ip -br link, ip route, ip_forward, tcp_no_metrics_save)
+PASS  C4  the units busvpn-server and busvpn-lan of T21 are still inactive and the namespace busvpn-lan does not exist
+
+RESULT: PASS, 19 of 19 checks (2780 s)
+kept in /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-d36-queues/runs/full

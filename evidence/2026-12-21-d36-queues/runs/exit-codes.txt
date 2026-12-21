@@ -1,0 +1,5 @@
+break knob-a-not-applied: exit code 1, namespaces after: [], leftover t20-* dirs: 0
+break knob-b-not-applied: exit code 1, namespaces after: [], leftover t20-* dirs: 0
+break unpatched-copy: exit code 1, namespaces after: [], leftover t20-* dirs: 0
+selftest: exit code 0
+done

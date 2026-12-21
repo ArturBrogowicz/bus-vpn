@@ -1,0 +1,8 @@
+ok   X1, the long queue is worse (expected PASS): PASS
+ok   X1, the long queue is the same (expected PASS): PASS
+ok   X1, the long queue is better (expected FAIL): FAIL
+ok   E1, limit held, control above it (expected PASS): PASS
+ok   E1, the limit was exceeded (expected FAIL): FAIL
+ok   E1, the control stayed below the limit too (expected FAIL): FAIL
+ok   E1, no sampled run at all (expected FAIL): FAIL
+selftest: all as expected

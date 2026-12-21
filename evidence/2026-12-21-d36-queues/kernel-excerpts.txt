@@ -1,0 +1,127 @@
+Excerpts of the Linux kernel source that D36 relies on. Upstream stable tag v6.12.122 (the version of the kernel
+series that runs on this VM, 6.12.122+deb13; Debian's own patches were not read), fetched from
+https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git/plain/<path>?h=v6.12.122
+md5 of the files as fetched: 3d6ec34c866d17d93c977f346695f17d  tun.c 722300692a1da28b5e56f6837618964c  tcp.c 725dc466249116c453ed7b8d10baadd2  tcp_ipv4.c d9722dddb218aa2acd7a53bf3777f1a2  sock.h fa546db36f8a8de2a21bb590a4e5ad73  ip-sysctl.rst 089b91b98c508a239d519b75ebd0b67e  tcp.h 
+
+== drivers/net/tun.c: the default length, the drop when the ring is full, the resize on a change
+-- tun.c:2399 (tun_setup)
+	dev->tx_queue_len = TUN_READQ_SIZE;
+-- include/uapi/linux/if_tun.h:25
+#define TUN_READQ_SIZE	500
+-- tun.c:1142-1151 and 1165-1167 (tun_net_xmit)
+	 * for indefinite time.
+	 */
+	skb_orphan(skb);
+
+	nf_reset_ct(skb);
+
+	if (ptr_ring_produce(&tfile->tx_ring, skb)) {
+		drop_reason = SKB_DROP_REASON_FULL_RING;
+		goto drop;
+	}
+	...
+drop:
+	dev_core_stats_tx_dropped_inc(dev);
+	skb_tx_error(skb);
+-- tun.c:3772-3796 (tun_queue_resize) and 3809-3813 (tun_device_event)
+static int tun_queue_resize(struct tun_struct *tun)
+{
+	struct net_device *dev = tun->dev;
+	struct tun_file *tfile;
+	struct ptr_ring **rings;
+	int n = tun->numqueues + tun->numdisabled;
+	int ret, i;
+
+	rings = kmalloc_array(n, sizeof(*rings), GFP_KERNEL);
+	if (!rings)
+		return -ENOMEM;
+
+	for (i = 0; i < tun->numqueues; i++) {
+		tfile = rtnl_dereference(tun->tfiles[i]);
+		rings[i] = &tfile->tx_ring;
+	}
+	list_for_each_entry(tfile, &tun->disabled, next)
+		rings[i++] = &tfile->tx_ring;
+
+	ret = ptr_ring_resize_multiple_bh(rings, n,
+					  dev->tx_queue_len, GFP_KERNEL,
+					  tun_ptr_free);
+
+	kfree(rings);
+	return ret;
+	...
+	switch (event) {
+	case NETDEV_CHANGE_TX_QUEUE_LEN:
+		if (tun_queue_resize(tun))
+			return NOTIFY_BAD;
+		break;
+
+== Documentation/networking/ip-sysctl.rst:1046-1057
+tcp_notsent_lowat - UNSIGNED INTEGER
+	A TCP socket can control the amount of unsent bytes in its write queue,
+	thanks to TCP_NOTSENT_LOWAT socket option. poll()/select()/epoll()
+	reports POLLOUT events if the amount of unsent bytes is below a per
+	socket value, and if the write queue is not full. sendmsg() will
+	also not add new buffers if the limit is hit.
+
+	This global variable controls the amount of unsent data for
+	sockets not using TCP_NOTSENT_LOWAT. For these sockets, a change
+	to the global variable has immediate effect.
+
+	Default: UINT_MAX (0xFFFFFFFF)
+
+== net/ipv4/tcp_ipv4.c:3482-3489 (the test that poll and sendmsg share)
+bool tcp_stream_memory_free(const struct sock *sk, int wake)
+{
+	const struct tcp_sock *tp = tcp_sk(sk);
+	u32 notsent_bytes = READ_ONCE(tp->write_seq) -
+			    READ_ONCE(tp->snd_nxt);
+
+	return (notsent_bytes << wake) < tcp_notsent_lowat(tp);
+}
+== include/net/sock.h:1376-1395 (wake is 0 for sendmsg, 1 for poll)
+static inline bool __sk_stream_memory_free(const struct sock *sk, int wake)
+{
+	if (READ_ONCE(sk->sk_wmem_queued) >= READ_ONCE(sk->sk_sndbuf))
+		return false;
+
+	return sk->sk_prot->stream_memory_free ?
+		INDIRECT_CALL_INET_1(sk->sk_prot->stream_memory_free,
+				     tcp_stream_memory_free, sk, wake) : true;
+}
+
+static inline bool sk_stream_memory_free(const struct sock *sk)
+{
+	return __sk_stream_memory_free(sk, 0);
+}
+
+static inline bool __sk_stream_is_writeable(const struct sock *sk, int wake)
+{
+	return sk_stream_wspace(sk) >= sk_stream_min_wspace(sk) &&
+	       __sk_stream_memory_free(sk, wake);
+}
+== net/ipv4/tcp.c:1161-1163 (sendmsg: no new buffer when the limit is reached)
+new_segment:
+			if (!sk_stream_memory_free(sk))
+				goto wait_for_space;
+== net/ipv4/tcp.c:580 (tcp_poll: writable only below the limit, with wake=1)
+		if (!(shutdown & SEND_SHUTDOWN)) {
+			if (__sk_stream_is_writeable(sk, 1)) {
+				mask |= EPOLLOUT | EPOLLWRNORM;
+== net/ipv4/tcp.c:4034-4037 (setsockopt) and 4564-4566 (getsockopt: the per-socket value, 0 if not set)
+	case TCP_NOTSENT_LOWAT:
+		WRITE_ONCE(tp->notsent_lowat, val);
+		READ_ONCE(sk->sk_write_space)(sk);
+		break;
+	case TCP_NOTSENT_LOWAT:
+		val = READ_ONCE(tp->notsent_lowat);
+		break;
+== include/net/tcp.h:2261-2268 (a 0 per socket means: use the sysctl)
+static inline u32 tcp_notsent_lowat(const struct tcp_sock *tp)
+{
+	struct net *net = sock_net((struct sock *)tp);
+	u32 val;
+
+	val = READ_ONCE(tp->notsent_lowat);
+
+	return val ?: READ_ONCE(net->ipv4.sysctl_tcp_notsent_lowat);

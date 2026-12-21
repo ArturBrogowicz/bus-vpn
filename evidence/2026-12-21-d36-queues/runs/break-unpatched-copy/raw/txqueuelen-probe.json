@@ -1,0 +1,42 @@
+[
+ {
+  "set": null,
+  "txqlen": 500,
+  "sent": 6000,
+  "held": 500,
+  "tx_dropped": 5500,
+  "sendto_refused": 0
+ },
+ {
+  "set": 64,
+  "txqlen": 64,
+  "sent": 6000,
+  "held": 64,
+  "tx_dropped": 5936,
+  "sendto_refused": 0
+ },
+ {
+  "set": 16,
+  "txqlen": 16,
+  "sent": 6000,
+  "held": 16,
+  "tx_dropped": 5984,
+  "sendto_refused": 0
+ },
+ {
+  "set": 500,
+  "txqlen": 500,
+  "sent": 6000,
+  "held": 500,
+  "tx_dropped": 5500,
+  "sendto_refused": 0
+ },
+ {
+  "set": 5000,
+  "txqlen": 5000,
+  "sent": 6000,
+  "held": 5000,
+  "tx_dropped": 1000,
+  "sendto_refused": 0
+ }
+]

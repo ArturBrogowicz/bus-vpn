@@ -1,0 +1,20 @@
+$ ip -d link show dev tun0   (in client)
+7: tun0: <POINTOPOINT,MULTICAST,NOARP,UP,LOWER_UP> mtu 1400 qdisc fq_codel state UNKNOWN mode DEFAULT group default qlen 500
+    link/none  promiscuity 0 allmulti 0 minmtu 68 maxmtu 65535 
+    tun type tun pi off vnet_hdr off persist off addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
+$ ss -tinm state established '( dport = :8443 )'   (in client)
+Recv-Q Send-Q Local Address:Port  Peer Address:Port
+0      0       198.51.100.2:37008  203.0.113.2:8443
+	 skmem:(r0,rb131072,t0,tb87040,f0,w0,o0,bl0,d0) cubic wscale:7,7 rto:224 rtt:21.445/4.699 ato:40 mss:1448 pmtu:1500 rcvmss:1448 advmss:1448 cwnd:10 bytes_sent:2364 bytes_acked:2365 bytes_received:2553 segs_out:8 segs_in:6 data_segs_out:3 data_segs_in:3 send 5401725bps lastsnd:204 lastrcv:180 lastack:180 pacing_rate 10803384bps delivery_rate 1086832bps delivered:4 app_limited busy:44ms rcv_space:14480 rcv_ssthresh:69880 minrtt:21.305 snd_wnd:69888 rcv_wnd:69888
+$ tr '\0' '\n' < /proc/1589168/environ | grep -E 'PYTHONPATH|BUSVPN_D36_NOTSENT_LOWAT'
+PYTHONPATH=/tmp/t20-h9mrgyzd/copy/src
+$ ip -d link show dev tun0   (in server)
+7: tun0: <POINTOPOINT,MULTICAST,NOARP,UP,LOWER_UP> mtu 1400 qdisc fq_codel state UNKNOWN mode DEFAULT group default qlen 500
+    link/none  promiscuity 0 allmulti 0 minmtu 68 maxmtu 65535 
+    tun type tun pi off vnet_hdr off persist off addrgenmode eui64 numtxqueues 1 numrxqueues 1 gso_max_size 65536 gso_max_segs 65535 tso_max_size 65536 tso_max_segs 65535 gro_max_size 65536 gso_ipv4_max_size 65536 gro_ipv4_max_size 65536 
+$ ss -tinm state established '( sport = :8443 )'   (in server)
+Recv-Q Send-Q Local Address:Port Peer Address:Port 
+0      37       203.0.113.2:8443 198.51.100.2:37008
+	 skmem:(r0,rb131072,t0,tb87040,f3099,w997,o0,bl0,d0) cubic wscale:7,7 rto:224 rtt:20.958/5.998 ato:44 mss:1448 pmtu:1500 rcvmss:1448 advmss:1448 cwnd:10 bytes_sent:2590 bytes_retrans:37 bytes_acked:2516 bytes_received:2364 segs_out:6 segs_in:7 data_segs_out:4 data_segs_in:3 send 5527245bps lastsnd:8 lastrcv:240 lastack:240 pacing_rate 11054024bps delivery_rate 1113680bps delivered:3 app_limited busy:264ms unacked:1 retrans:0/1 rcv_rtt:23 rcv_space:14480 rcv_ssthresh:69880 minrtt:20.789 snd_wnd:69888 rcv_wnd:69888
+$ tr '\0' '\n' < /proc/1589163/environ | grep -E 'PYTHONPATH|BUSVPN_D36_NOTSENT_LOWAT'
+PYTHONPATH=/tmp/t20-h9mrgyzd/copy/src

@@ -372,3 +372,10 @@ Raw material for Presentation II. One entry per problem that took real effort: s
 - **Solution:** Keep the connection open for a moment, `(sleep 1.5) | openssl s_client ...`, and it ends with `alert certificate revoked`. Or read the server log. The demo script must not grep for `CONNECTION ESTABLISHED`.
 - **Lesson:** In TLS 1.3 "my handshake is done" on the client does not mean "the server accepted me". The same fact makes the refusal invisible on the wire (T19).
 
+## 2026-12-21: One queue length cannot serve both loss and no loss (D36)
+
+- **Symptom:** Under loss the connection inside the tunnel waited about 1 s per round trip. Without loss, at 20 ms, the tunnel reached only 316 Mbit/s, although the programs were not busy.
+- **Cause:** The tun driver's own ring, `txqueuelen`, is 500 packets by default and is the only real queue in front of the program. The qdisc of `tun0` stays empty. At 600 Mbit/s and 20 ms the ring is shorter than the bandwidth-delay product, so it drops and the inner TCP slows down. At 5.6 Mbit/s under loss the same ring holds about 1 s of data, and that second is added to every round trip.
+- **Solution:** None adopted. 64 packets cut the round trip to 0.48 s (0.26 s with `TCP_NOTSENT_LOWAT` 32 KiB) but throughput without loss fell to 19 Mbit/s. 5000 packets gave 492 Mbit/s and 2.4 s of round trip. The trade-off is documented with numbers. A queue limited in time rather than in packets (AQM, as CoDel does) would be the remedy, outside the project's scope.
+- **Lesson:** "TCP over TCP" in our tunnel is mostly bufferbloat: loss turns into delay in the queues in front of a slow outer connection. A buffer size is a trade-off between throughput and delay. Measure both before changing it. A short pilot run (n = 1, 3 to 5 s) pointed the wrong way, and the full series corrected it.
+
