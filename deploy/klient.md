@@ -14,6 +14,7 @@ Znaczniki jak w `deploy/virtualbox.md`: **[serwer]** to `BUS-server`, **[klient]
 | `/opt/busvpn/` | `venv/` (projekt, nieedytowalny, i `python-pytun` w wersji z serwera), `uninstall-client.sh` | root:root, 0755 |
 | `/etc/busvpn/` | `client.toml`, `ca.crt`, `client.chain.crt` | root:root, 0644 |
 | `/etc/busvpn/client.key` | klucz prywatny klienta | root:root, 0600 |
+| `/etc/busvpn/demo/` | tylko po rozdziale 6: trzy dodatkowe tożsamości do pokazu na żywo (`NAZWA.chain.crt` 0644, `NAZWA.key` 0600) | root:root, 0755 |
 
 Żadnej usługi, autostartu ani wpisu w systemie poza tym. Klient działa tylko wtedy, gdy uruchomisz go ręcznie, i potrzebuje roota (urządzenie `tun0`, trasy). Nie ma kluczy CA, listy CRL ani niczego z `pki/bad/`: klient nie czyta CRL, sprawdza serwer po nazwie `vpn.bus.lab` i łańcuchu do root CA.
 
@@ -221,4 +222,121 @@ sudo /opt/busvpn/uninstall-client.sh
 ls /opt/busvpn /etc/busvpn
 ```
 
-Oczekiwane: `removed  /opt/busvpn`, `removed  /etc/busvpn`, `uninstalled: ...`, lista pakietów, które zostają (`sudo apt-get remove ...` wykonujesz sam, jeśli chcesz); `ls` pisze dwa razy `No such file or directory`. Skrypt kasuje się razem z `/opt/busvpn`; uruchomiony drugi raz z innej kopii (z repozytorium albo z paczki) pisze `absent` dla obu katalogów i kończy się kodem 0. Odmawia, gdy klient jeszcze działa (zatrzymaj go Ctrl+C), i na serwerze (tam `deploy/undeploy-server.sh`). Nie dotyka sieci, NetworkManagera ani plików poza `/opt/busvpn` i `/etc/busvpn`.
+Oczekiwane: `removed  /opt/busvpn`, `removed  /etc/busvpn` (razem z `/etc/busvpn/demo/` z rozdziału 6), `uninstalled: ...`, lista pakietów, które zostają (`sudo apt-get remove ...` wykonujesz sam, jeśli chcesz); `ls` pisze dwa razy `No such file or directory`. Skrypt kasuje się razem z `/opt/busvpn`; uruchomiony drugi raz z innej kopii (z repozytorium albo z paczki) pisze `absent` dla obu katalogów i kończy się kodem 0. Odmawia, gdy klient jeszcze działa (zatrzymaj go Ctrl+C), i na serwerze (tam `deploy/undeploy-server.sh`). Nie dotyka sieci, NetworkManagera ani plików poza `/opt/busvpn` i `/etc/busvpn`.
+
+## 6. Tożsamości do pokazu na żywo (T24a, D38)
+
+Pokaz na żywo oprócz własnego certyfikatu `bus-client` używa trzech dodatkowych tożsamości. Leżą w `/etc/busvpn/demo/` i są używane z opcjami `--cert` i `--key`, które zastępują `cert` i `key` z `/etc/busvpn/client.toml`. Instalacja niczego nie uruchamia i nie zmienia sieci klienta (jak w rozdziale 2). Wymaga zakończonej instalacji z rozdziału 2 i odmawia na serwerze.
+
+| Nazwa | Skąd | Co pokazuje | Co pisze klient (kod wyjścia 4) |
+| :- | :- | :- | :- |
+| `demo-revoke` | wystawiony przez `scripts/pki/issue.sh pki demo-revoke` | łączy się, potem jest unieważniany na żywo przez `deploy/publish-crl.sh demo-revoke` na serwerze: otwarta sesja się kończy, a następna próba jest odrzucona | `The peer refused our certificate: it has been revoked.` |
+| `expired` | `pki/bad/expired` | odrzucony: certyfikat wygasł | `... it has expired or is not valid yet` |
+| `rogue-ca` | `pki/bad/rogue-ca` | odrzucony: certyfikat wystawiło obce CA | `... the peer does not trust the CA that issued it ...` |
+
+Pliki na kliencie: katalog `/etc/busvpn/demo/` (root:root, 0755), w nim dla każdej nazwy `NAZWA.chain.crt` (root, 0644) i `NAZWA.key` (root, 0600). Nie ma w nim klucza CA ani listy CRL. Zdania klienta pochodzą z testów w laboratorium namespace (`tests/integration/test_identity.py`); na dwóch maszynach nie były jeszcze sprawdzane.
+
+6.1. **[serwer]** Zrób paczkę:
+
+```
+cd /home/beton/VPN-TLS-server/bus-vpn
+```
+
+```
+deploy/demo-bundle.sh
+```
+
+Oczekiwane: `demo-revoke: kept, serial=...` (certyfikat jest ważny i zostaje) albo `demo-revoke: re-issued (the old one was revoked), serial=...` (był unieważniony lub brakowało go, więc wystawiono nowy), potem `expired:  refused, certificate has expired`, `rogue-ca: refused, self-signed certificate in certificate chain`, plik `/home/beton/busvpn-bundles/busvpn-demo.tar` (tryb 600, 8 wpisów) i gotowe polecenie `scp`. Skrypt sprawdza przed zapakowaniem: klucz pasuje do certyfikatu, żaden certyfikat nie jest certyfikatem CA (więc żaden klucz nie jest kluczem CA), `demo-revoke` przechodzi weryfikację z głównym CA i aktualną CRL, a `expired` i `rogue-ca` są odrzucone dokładnie z tych powodów, które pokaz ma pokazać (zła tożsamość, która nagle by przechodziła, nic by nie pokazała). Przy błędzie nie zostawia paczki, a jeśli zły jest `expired` lub `rogue-ca`, nie zmienia też PKI.
+
+6.2. **[klient]** Pobierz i zainstaluj. Jak w 2.2: `umask 077` w tym terminalu, i zostań w nim do końca.
+
+```
+umask 077
+```
+
+```
+mkdir ~/busvpn-demo-bundle && cd ~/busvpn-demo-bundle
+```
+
+```
+scp beton@192.168.56.10:/home/beton/busvpn-bundles/busvpn-demo.tar .
+```
+
+```
+tar -xf busvpn-demo.tar && cd busvpn-demo
+```
+
+```
+sudo ./install-demo.sh
+```
+
+Oczekiwane: kilka sekund, bez `apt` i bez internetu. Bloki `/etc/busvpn/demo` (sześć linii `new  /etc/busvpn/demo/... (644 root:root)` lub `(600 root:root)`), `checks` z trzema liniami `... certificate and key are accepted by the client` i na końcu `installed, nothing started`, trzy gotowe polecenia startu i polecenia usunięcia paczki. Skrypt najpierw sprawdza, a dopiero potem zmienia: odmawia na serwerze, bez instalacji klienta, przy certyfikacie `demo-revoke`, który teraz nie jest ważny (spóźniony zegar klienta: `date -u`, jak w rozdziale 4), i gdy `expired` lub `rogue-ca` przechodziłyby weryfikację. Można go uruchomić ponownie w każdej chwili: kończy w tym samym stanie.
+
+6.3. **[klient]** Sprawdź pliki:
+
+```
+sudo ls -ld /etc/busvpn/demo && sudo ls -l /etc/busvpn/demo
+```
+
+Oczekiwane: katalog `drwxr-xr-x root root`; trzy pliki `*.chain.crt` z `-rw-r--r-- root root` i trzy `*.key` z `-rw------- root root`.
+
+6.4. **[klient]** Uruchomienie z daną tożsamością (to samo polecenie co zawsze, z dwiema opcjami więcej; `NAZWA` to `demo-revoke`, `expired` albo `rogue-ca`):
+
+```
+sudo /opt/busvpn/venv/bin/busvpn client --config /etc/busvpn/client.toml --cert /etc/busvpn/demo/NAZWA.chain.crt --key /etc/busvpn/demo/NAZWA.key
+```
+
+`expired` i `rogue-ca` kończą się zdaniem z tabeli wyżej i kodem 4 (`echo $?`), a `tun0` nigdy nie powstaje (`ip -br link show tun0` pisze `Device "tun0" does not exist.`). `demo-revoke` łączy się jak `bus-client` (`session started: 'demo-revoke' ...` w `journalctl` serwera); serwer obsługuje jednego klienta naraz, więc `bus-client` musi być wtedy zatrzymany.
+
+6.5. **[klient]** Usuń paczkę, bo ma w sobie klucze prywatne:
+
+```
+cd ~ && rm -rf ~/busvpn-demo-bundle
+```
+
+```
+ls ~/busvpn-demo-bundle
+```
+
+Oczekiwane: `No such file or directory`.
+
+### Po przebiegu: przywrócenie `demo-revoke`
+
+Pokaz próbujemy dwa razy i dajemy raz. Po każdym przebiegu `demo-revoke` jest unieważniony, więc przed następnym potrzebny jest nowy. Dwa polecenia na serwerze i jedno na kliencie:
+
+6.6. **[serwer]** Nowy certyfikat i nowa paczka (to samo polecenie co w 6.1):
+
+```
+cd /home/beton/VPN-TLS-server/bus-vpn && deploy/demo-bundle.sh
+```
+
+Oczekiwane: `demo-revoke: re-issued (the old one was revoked), serial=...`, a w liniach `issue.sh:` numer seryjny unieważnionego certyfikatu. Stary certyfikat i klucz trafiają do `pki/clients/revoked/`.
+
+6.7. **[klient]** Pobierz i zainstaluj jak w 6.2 (`mkdir`, `scp`, `tar`, `sudo ./install-demo.sh`), potem usuń paczkę jak w 6.5. Instalacja wymienia `demo-revoke.chain.crt` i `demo-revoke.key`; pozostałe cztery pliki są `unchanged`.
+
+6.8. **[serwer]** Niczego więcej nie trzeba: ani restartu serwera, ani nowej CRL. Nowy certyfikat ma nowy numer seryjny, a CRL w `/etc/busvpn/crls.pem` wymienia tylko numery unieważnionych wcześniej certyfikatów, więc nowego nie odrzuca. Sprawdzenie: numer seryjny nowego certyfikatu nie występuje na liście unieważnionych.
+
+```
+openssl x509 -in /home/beton/VPN-TLS-server/bus-vpn/pki/clients/demo-revoke.chain.crt -noout -serial
+```
+
+```
+awk '/BEGIN X509 CRL/{n++} n==2' /etc/busvpn/crls.pem | openssl crl -noout -text | grep 'Serial Number'
+```
+
+Oczekiwane: pierwsze polecenie pisze `serial=...`, drugie wypisuje numery unieważnionych certyfikatów (m.in. `bad/revoked` i poprzednie `demo-revoke`); numeru z pierwszego polecenia na tej liście nie ma. Pewniejszy dowód to pierwsze połączenie z nowym `demo-revoke` (6.4): w `journalctl -u busvpn-server.service -n 5 --no-pager` jest `session started: 'demo-revoke'`.
+
+Po ostatniej próbie **[serwer]** usuń paczkę: `rm ~/busvpn-bundles/busvpn-demo.tar` (klucze zostają w `pki/`, tam jest ich miejsce).
+
+### Gdy coś nie działa (rozdział 6)
+
+| Komunikat | Przyczyna | Co zrobić |
+| :- | :- | :- |
+| `install-demo.sh: ... exists, so this is the server VM` | Skrypt uruchomiony na serwerze | Instalacja jest na `BUS-client` |
+| `install-demo.sh: ... is missing, so the client is not installed on this machine` | Brak instalacji z rozdziału 2 | `sudo ./install-client.sh` z paczki klienta, potem jeszcze raz |
+| `the certificate of demo-revoke is not good now: ... not yet valid` | Zegar klienta spóźnia się o ponad dobę | `date -u` na obu maszynach, poprawka jak w rozdziale 4 |
+| `the certificate of demo-revoke is not good now: unable to get local issuer certificate` | Klient ufa innemu głównemu CA niż PKI paczki | `sha256sum /etc/busvpn/ca.crt` na obu maszynach musi dać to samo |
+| `demo-bundle.sh: expired: openssl says 'ok', ...` albo to samo dla `rogue-ca` | Zestaw `pki/bad/` został zmieniony: zła tożsamość przechodzi weryfikację, więc pokaz niczego by nie pokazał | `scripts/pki/check.sh pki` pokaże, co się zmieniło; nie osłabiaj sprawdzeń, tylko przywróć zestaw `bad/` |
+| `demo-bundle.sh: demo-revoke: openssl says 'CRL has expired'` | Skończyła się ważność CRL (30 dni od ostatniego unieważnienia; wygasła CRL odrzuca też wszystkich klientów serwera) | Odnów ją i skopiuj do `/etc/busvpn` według `deploy/server.md` (`scripts/pki/refresh-crl.sh`, potrzebne hasło root CA), potem uruchom `deploy/demo-bundle.sh` jeszcze raz |
+
+Cofnięcie na kliencie: `sudo rm -rf /etc/busvpn/demo` usuwa tylko tożsamości pokazu; `sudo /opt/busvpn/uninstall-client.sh` usuwa je razem z całą instalacją (rozdział 5). Instalacja z tego rozdziału nie zmienia nic poza `/etc/busvpn/demo/`.

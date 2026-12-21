@@ -3,8 +3,9 @@
 #
 #   sudo /opt/busvpn/uninstall-client.sh        (install-client.sh puts a copy there)
 #
-# Removes /opt/busvpn (also this script) and /etc/busvpn, and nothing else. The Debian packages
-# stay, and the script lists them, so that they can be removed by hand. Safe to run twice and
+# Removes /opt/busvpn (also this script) and /etc/busvpn, with the demo/ directory that
+# install-demo.sh makes in it, and nothing else. The Debian packages stay, and the script lists
+# them, so that they can be removed by hand. Safe to run twice and
 # after an installation that stopped half way: every step first looks whether there is anything
 # to remove. Refuses while a client is running, because its configuration would disappear under
 # it; stop it with Ctrl+C first.
@@ -19,7 +20,7 @@ PACKAGES=(python3-venv curl tcpdump tshark iperf3 wireshark)
 say() { echo "  $*"; }
 trap 'echo "uninstall-client.sh: stopped at line $LINENO. Run it again" >&2' ERR
 
-case ${1:-} in -h | --help) sed -n '2,10p' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help) sed -n '2,11p' "$0"; exit 0 ;; esac
 (($# == 0)) || { echo "usage: ${0##*/}" >&2; exit 64; }
 [[ $EUID -eq 0 ]] || { echo "run as root: sudo ${0}" >&2; exit 77; }
 
