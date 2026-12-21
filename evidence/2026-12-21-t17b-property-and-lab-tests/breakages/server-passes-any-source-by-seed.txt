@@ -1,0 +1,25 @@
+copy: /tmp/scratch/break-q7F1BC/copies/server-passes-any-source (server-passes-any-source), hypothesis database in a fresh directory per run
+test_frames_of_any_kind_after_the_login seed 1: 1 failed, 68 deselected in 3.24s
+test_frames_of_any_kind_after_the_login seed 2: 1 failed, 68 deselected in 3.90s
+test_frames_of_any_kind_after_the_login seed 3: 1 failed, 68 deselected in 3.14s
+test_frames_of_any_kind_after_the_login seed 4: 1 failed, 68 deselected in 3.13s
+test_frames_of_any_kind_after_the_login seed 5: 1 failed, 68 deselected in 3.52s
+test_frames_of_any_kind_after_the_login seed 6: 1 failed, 68 deselected in 3.48s
+test_frames_of_any_kind_after_the_login seed 7: 1 failed, 68 deselected in 3.22s
+test_frames_of_any_kind_after_the_login seed 8: 1 failed, 68 deselected in 3.13s
+test_frames_of_any_kind_after_the_login seed 9: 1 failed, 68 deselected in 4.76s
+test_frames_of_any_kind_after_the_login seed 10: 1 failed, 68 deselected in 3.14s
+test_frames_of_any_kind_after_the_login seed 11: 1 failed, 68 deselected in 3.39s
+test_frames_of_any_kind_after_the_login seed 12: 1 failed, 68 deselected in 4.60s
+test_arbitrary_bytes_after_the_login seed 1: 1 failed, 68 deselected in 6.34s
+test_arbitrary_bytes_after_the_login seed 2: 1 failed, 68 deselected in 7.40s
+test_arbitrary_bytes_after_the_login seed 3: 1 failed, 68 deselected in 8.65s
+test_arbitrary_bytes_after_the_login seed 4: 1 failed, 68 deselected in 7.26s
+test_arbitrary_bytes_after_the_login seed 5: 1 failed, 68 deselected in 7.71s
+test_arbitrary_bytes_after_the_login seed 6: 1 failed, 68 deselected in 11.35s
+test_arbitrary_bytes_after_the_login seed 7: 1 failed, 68 deselected in 8.07s
+test_arbitrary_bytes_after_the_login seed 8: 1 passed, 68 deselected in 4.96s
+test_arbitrary_bytes_after_the_login seed 9: 1 failed, 68 deselected in 7.93s
+test_arbitrary_bytes_after_the_login seed 10: 1 passed, 68 deselected in 5.15s
+test_arbitrary_bytes_after_the_login seed 11: 1 failed, 68 deselected in 8.90s
+test_arbitrary_bytes_after_the_login seed 12: 1 failed, 68 deselected in 33.34s

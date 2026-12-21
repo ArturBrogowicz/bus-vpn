@@ -1,0 +1,12 @@
+.................                                                        [100%]
+============================= slowest 5 durations ==============================
+21.48s call     tests/integration/test_load.py::test_iperf3_in_both_directions_does_not_stall
+11.41s call     tests/integration/test_load.py::test_mixed_traffic_in_both_directions_keeps_replies_coming
+9.32s call     tests/integration/test_load.py::test_a_peer_that_stops_reading_does_not_make_the_sender_grow
+3.65s call     tests/integration/test_tunnel.py::test_ping_crosses_the_tunnel_and_only_then
+2.84s setup    tests/integration/test_lifecycle.py::test_connected_client_has_the_tunnel_on_link_and_the_default_route_untouched
+17 passed in 87.65s (0:01:27)
+
+real	1m27.912s
+user	0m34.414s
+sys	0m41.279s

@@ -238,3 +238,38 @@ Raw material for Presentation II. One entry per problem that took real effort: s
 - **Cause:** When a network device comes up, Linux sends IPv6 packets of its own on it (a router solicitation, "is there a router here?"). Our VPN carries IPv4 only (D29), so the packet was dropped and reported.
 - **Solution:** Both programs switch IPv6 off on their own `tun0` before it comes up (D34). With the switch written right after `up()` instead, one packet still left in 5 of 5 runs, in the same millisecond as `up()`. A capture started on `tun0` cannot see it either, because `tcpdump -i tun0` can only start once the device exists; `tcpdump -i any` from before the start can.
 - **Lesson:** "Before" and "right after" are different when the kernel acts in the same millisecond. To prove that something never happens, start watching before it can happen.
+
+## 2026-12-21: A zero proves nothing until the same check has once shown more than zero (T17a)
+
+- **Symptom:** The first version of the leak test counted "TLS records" on the WAN before the cut as a control and found none, although the tunnel was carrying pings.
+- **Cause:** In TLS 1.3 an encrypted record hides its real type. tshark 4.4 leaves the field `tls.record.content_type` empty for it, and the field `tls.app_data` is the one that matches.
+- **Solution:** Every "nothing leaked" check now has a positive control on the same capture: the encrypted traffic before the cut, the client's connection attempts during it, the pings that did enter tun0, and after the client has ended the plaintext pings of F1 with the same filter.
+- **Lesson:** A test that looks for something forbidden must also be shown to see something allowed, or a wrong filter makes it pass for ever.
+
+## 2026-12-21: A property test proves only what its generator produces (T17b)
+
+- **Symptom:** Two property tests passed although a rule they were meant to guard was removed. Random bytes after the login never formed a valid frame with a sound IPv4 packet from a wrong source, so a server without the source check stayed green in 2 of 12 seeds. On the client side a server that sends a second WELCOME after the login was caught in only 1 of 3 seeds (a deliberate breakage).
+- **Cause:** The generators made the interesting case rarely or by chance, and the guard against an empty test counted "a violation of any kind", so a run without the one case passed.
+- **Solution:** For the packet rules the frames-based test builds structurally valid frames and packets with wrong addresses on purpose (red in 12 of 12 seeds). The oracle names the kind of violation, and every kind must appear in every run (required from 2026-12-21 on).
+- **Lesson:** Count each case a property test is supposed to cover, and break each rule once to see which test turns red.
+
+## 2026-12-21: Injecting a failure into a script that sets its own PATH (T17b)
+
+- **Symptom:** To test the order of steps in `deploy/server-net.sh` (F7), one `nft` call had to fail. A fake `nft` placed first in PATH was never called.
+- **Cause:** The script sets its own PATH, which is right for a script run as root.
+- **Solution:** Bash looks for a function before it searches PATH, and takes exported functions from the environment. `env 'BASH_FUNC_nft%%=() { ... }' server-net.sh down` makes the one call fail and passes every other call to the real `nft`. The script itself stays unchanged.
+- **Lesson:** Inject a fault at the level where the program looks for its tools, not where a test would like it to look.
+
+## 2026-12-21: One slow ping breaks an average (T17b)
+
+- **Symptom:** The check "the line has a round trip of 80 ms" failed once: 5 pings, one of them 216 ms, mean 108 ms. The broken copy then went red for the wrong reason.
+- **Cause:** The VM has 2 processors and other tests were running; a reply can be held up, never sped up.
+- **Solution:** 7 pings; the smallest must be 79 to 85 ms and the median at most 95 ms.
+- **Lesson:** On a busy machine, describe a delay by its minimum and median, not by its mean.
+
+## 2026-12-21: A failing property test that waits for something that never happens (T17b)
+
+- **Symptom:** With a broken copy, one property test took 194 s to turn red.
+- **Cause:** Each failing example waited the full 5 s limit for an end that the broken program never produced, and hypothesis tried about 40 examples while shrinking the failure.
+- **Solution:** Every hostile stream ends with one known good packet. If it reaches the device, the program went past the point where it had to stop, and the example fails at once. Red runs now take 4 to 17 s.
+- **Lesson:** Detect "went too far" by something the program does, not by waiting for a timeout.

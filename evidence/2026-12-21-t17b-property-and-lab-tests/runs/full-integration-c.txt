@@ -1,0 +1,12 @@
+.....................                                                    [100%]
+============================= slowest 5 durations ==============================
+33.26s call     tests/integration/test_reconnect.py::test_a_wan_cut_ends_both_sessions_nothing_leaks_and_the_tunnel_returns_after_the_repair
+17.29s call     tests/integration/test_reconnect.py::test_a_place_taken_during_the_cut_makes_the_client_busy_when_the_line_is_back
+16.85s call     tests/integration/test_reconnect.py::test_a_certificate_revoked_during_the_cut_is_a_final_answer_when_the_line_is_back
+7.18s call     tests/integration/test_reconnect.py::test_a_server_killed_with_sigkill_and_started_again_gets_the_client_back
+3.36s call     tests/integration/test_flood.py::test_a_real_client_on_a_slow_line_logs_in_every_time_during_a_flood_from_one_address
+21 passed in 123.74s (0:02:03)
+
+real	2m4.002s
+user	0m14.620s
+sys	0m6.100s

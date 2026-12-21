@@ -1,0 +1,31 @@
+server-passes-any-source: ok; exit 1, 2 failed, 67 deselected in 8.10s [9 s], copy /tmp/scratch/break-lRnqh2/copies/server-passes-any-source
+    tests/unit/test_server.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+    tests/unit/test_server.py::test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+server-frames-after-close-are-handled: ok; exit 1, 2 failed, 67 deselected in 14.50s [15 s], copy /tmp/scratch/break-lRnqh2/copies/server-frames-after-close-are-handled
+    tests/unit/test_server.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+    tests/unit/test_server.py::test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+server-loop-does-not-survive-a-protocol-violation: ok; exit 1, 2 failed, 67 deselected in 4.04s [4 s], copy /tmp/scratch/break-lRnqh2/copies/server-loop-does-not-survive-a-protocol-violation
+    tests/unit/test_server.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+    tests/unit/test_server.py::test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+client-passes-any-source: ok; exit 1, 1 failed, 1 passed, 155 deselected in 11.83s [12 s], copy /tmp/scratch/break-lRnqh2/copies/client-passes-any-source
+    tests/unit/test_client.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason
+client-protocol-violation-is-not-final: ok; exit 1, 2 failed, 155 deselected in 6.94s [7 s], copy /tmp/scratch/break-lRnqh2/copies/client-protocol-violation-is-not-final
+    tests/unit/test_client.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason
+    tests/unit/test_client.py::test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason
+client-frames-after-close-are-handled: ok; exit 1, 2 failed, 155 deselected in 19.58s [20 s], copy /tmp/scratch/break-lRnqh2/copies/client-frames-after-close-are-handled
+    tests/unit/test_client.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason
+    tests/unit/test_client.py::test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason
+order-up-swapped: ok; exit 1, 1 failed, 3 passed in 7.78s [8 s], copy /tmp/scratch/break-q7F1BC/copies/order-up-swapped
+    tests/integration/test_gateway_order.py::test_an_up_whose_rules_cannot_be_loaded_leaves_forwarding_as_it_was
+order-down-swapped: ok; exit 1, 2 failed, 2 passed in 7.85s [8 s], copy /tmp/scratch/break-q7F1BC/copies/order-down-swapped
+    tests/integration/test_gateway_order.py::test_a_down_whose_table_cannot_be_deleted_has_put_forwarding_back_first[0]
+    tests/integration/test_gateway_order.py::test_a_down_that_stops_right_after_the_table_is_gone_leaves_forwarding_off
+down-writes-0-and-not-the-saved-value: ok; exit 1, 1 failed, 3 passed in 7.83s [8 s], copy /tmp/scratch/break-q7F1BC/copies/down-writes-0-and-not-the-saved-value
+    tests/integration/test_gateway_order.py::test_a_down_whose_table_cannot_be_deleted_has_put_forwarding_back_first[1]
+eviction-closes-the-oldest-of-all: ok; exit 1, 1 failed in 6.89s [7 s], copy /tmp/scratch/break-q7F1BC/copies/eviction-closes-the-oldest-of-all
+    tests/integration/test_flood.py::test_a_real_client_on_a_slow_line_logs_in_every_time_during_a_flood_from_one_address
+eviction-is-the-old-method-verbatim: ok; exit 1, 1 failed in 6.94s [7 s], copy /tmp/scratch/break-q7F1BC/copies/eviction-is-the-old-method-verbatim
+    tests/integration/test_flood.py::test_a_real_client_on_a_slow_line_logs_in_every_time_during_a_flood_from_one_address
+welcome-after-login-ignored: ok; exit 1, 2 failed, 224 deselected in 6.81s [7 s], copy /tmp/scratch/break-lRnqh2/copies/welcome-after-login-ignored
+    tests/unit/test_server.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+    tests/unit/test_client.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason

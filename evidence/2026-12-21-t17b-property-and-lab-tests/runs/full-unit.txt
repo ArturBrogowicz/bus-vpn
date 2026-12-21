@@ -1,0 +1,30 @@
+........................................................................ [  7%]
+........................................................................ [ 14%]
+........................................................................ [ 22%]
+........................................................................ [ 29%]
+........................................................................ [ 36%]
+........................................................................ [ 44%]
+........................................................................ [ 51%]
+........................................................................ [ 59%]
+........................................................................ [ 66%]
+........................................................................ [ 73%]
+........................................................................ [ 81%]
+........................................................................ [ 88%]
+........................................................................ [ 96%]
+.......................................                                  [100%]
+============================= slowest 10 durations =============================
+5.70s call     tests/unit/test_client.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason
+4.70s call     tests/unit/test_client.py::test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason
+3.37s call     tests/unit/test_server.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+2.89s call     tests/unit/test_server.py::test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+2.06s call     tests/unit/test_server.py::test_with_v_every_line_is_written_and_nothing_is_left_out
+2.03s call     tests/unit/test_client.py::test_client2_that_took_the_place_during_the_interruption_ends_the_program_with_code_4
+1.87s call     tests/unit/test_server.py::test_a_peer_that_sends_keepalives_but_never_reads_keeps_its_session_and_gets_no_more_output
+1.85s call     tests/unit/test_client.py::test_a_client_that_was_frozen_for_a_minute_reads_the_waiting_keepalives_before_it_judges
+1.75s setup    tests/unit/test_client.py::test_a_valid_certificate_logs_in_and_the_device_gets_the_address_of_welcome
+1.62s call     tests/unit/test_server.py::test_a_client_that_sends_data_now_and_then_is_never_dead
+975 passed in 92.30s (0:01:32)
+
+real	1m32.808s
+user	0m17.661s
+sys	0m4.331s

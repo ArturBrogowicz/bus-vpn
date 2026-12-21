@@ -49,12 +49,15 @@ def server_hello_choice(pcap: Pcap) -> tuple[str, str]:
     return group, cipher
 
 
-def foreign_traffic(pcap: Pcap, client: str, server: str, port: int) -> list[list[str]]:
+def foreign_traffic(
+    pcap: Pcap, client: str, server: str, port: int, until: float | None = None
+) -> list[list[str]]:
     """The frames that are neither the TCP connection between the two addresses on `port`, nor the
     housekeeping that every interface does by itself (ARP, IPv6 neighbour and router discovery on
-    the link, which never leaves it). What is left would be traffic that bypasses the tunnel."""
+    the link, which never leaves it). What is left would be traffic that bypasses the tunnel.
+    `until`: only frames captured up to that time (seconds since the epoch)."""
     rows = pcap.rows(
-        "",
+        "" if until is None else f"frame.time_epoch <= {until:.6f}",
         "frame.number",
         "eth.type",
         "ip.src",
@@ -95,3 +98,28 @@ def echo_requests(pcap: Pcap, source: str, destination: str) -> int:
         if (src.split(",")[0], dst.split(",")[0], kind.split(",")[0]) == (source, destination, "8"):
             count += 1
     return count
+
+
+# A packet with one of these addresses on the WAN is a leak: the two networks exist only behind the
+# server and inside the tunnel, and what leaves the client for them must be inside TLS.
+PRIVATE = "(ip.addr==10.10.10.0/24 || ip.addr==10.10.20.0/24)"
+# What the TLS records of the tunnel are for an observer: encrypted application data. In TLS 1.3 the
+# records of the handshake after ServerHello look the same, so this means "TLS traffic".
+TLS_DATA = "tls.app_data"
+
+
+def count_between(pcap: Pcap, display_filter: str, start: float | None, end: float | None) -> int:
+    """How many frames match the filter and were captured from `start` until `end` (seconds since
+    the epoch, time.time() of the same machine); None leaves that side open."""
+    parts = [f"({display_filter})"]
+    if start is not None:
+        parts.append(f"frame.time_epoch >= {start:.6f}")
+    if end is not None:
+        parts.append(f"frame.time_epoch <= {end:.6f}")
+    return pcap.count(" && ".join(parts))
+
+
+def private_frames(pcap: Pcap, start: float | None = None, end: float | None = None) -> int:
+    """Frames that name an address of the tunnel or of the LAN (also quoted in an ICMP error).
+    Zero means nothing without a positive control: the same filter on a capture of tun0."""
+    return count_between(pcap, PRIVATE, start, end)

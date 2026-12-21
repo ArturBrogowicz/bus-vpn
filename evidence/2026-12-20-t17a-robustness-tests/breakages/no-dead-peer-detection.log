@@ -1,0 +1,57 @@
+busvpn from: /tmp/scratch/brk/copies/no-dead-peer-detection/src/busvpn/__init__.py
+FFF                                                                      [100%]
+=================================== FAILURES ===================================
+timed out after 20 s waiting for "session of '[^']*' ended: " in the log of busvpn server
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-633/lab0/00-busvpn-server.log
+2026-12-20 23:40:36,559 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:40:36,559 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:40:36,817 INFO session started: 'client1' from 198.51.100.2:53488, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+------------------------ tcpdump wan/c0, still running -------------------------
+/tmp/pytest-of-beton/pytest-633/lab0/01-tcpdump-wan-c0.log
+tcpdump: listening on c0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+------------------------ tcpdump wan/s0, still running -------------------------
+/tmp/pytest-of-beton/pytest-633/lab0/02-tcpdump-wan-s0.log
+tcpdump: listening on s0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-633/lab0/03-busvpn-client.log
+2026-12-20 23:40:36,819 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:40:36,820 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:40:36,824 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:40:36,824 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+---------------------- tcpdump client/tun0, still running ----------------------
+/tmp/pytest-of-beton/pytest-633/lab0/04-tcpdump-client-tun0.log
+tcpdump: listening on tun0, link-type RAW (Raw IP), snapshot length 262144 bytes
+/tmp/scratch/brk/copies/no-dead-peer-detection/tests/integration/harness.py:138: Failed: timed out after 20 s waiting for "session of '[^']*' ended: " in the log of busvpn server
+timed out after 20 s waiting for "session of '[^']*' ended: " in the log of busvpn server
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-633/lab1/00-busvpn-server.log
+2026-12-20 23:41:00,661 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:41:00,662 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:41:00,859 INFO session started: 'client1' from 198.51.100.2:44326, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-633/lab1/01-busvpn-client.log
+2026-12-20 23:41:00,862 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:41:00,863 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:41:00,867 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:41:00,867 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+/tmp/scratch/brk/copies/no-dead-peer-detection/tests/integration/harness.py:138: Failed: timed out after 20 s waiting for "session of '[^']*' ended: " in the log of busvpn server
+timed out after 20 s waiting for "session of '[^']*' ended: " in the log of busvpn server
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-633/lab2/00-busvpn-server.log
+2026-12-20 23:41:23,062 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:41:23,063 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:41:23,218 INFO session started: 'client1' from 198.51.100.2:47116, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-633/lab2/01-busvpn-client.log
+2026-12-20 23:41:23,221 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:41:23,222 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:41:23,227 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:41:23,227 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+/tmp/scratch/brk/copies/no-dead-peer-detection/tests/integration/harness.py:138: Failed: timed out after 20 s waiting for "session of '[^']*' ended: " in the log of busvpn server
+=========================== short test summary info ============================
+FAILED tests/integration/test_reconnect.py::test_a_wan_cut_ends_both_sessions_nothing_leaks_and_the_tunnel_returns_after_the_repair
+FAILED tests/integration/test_reconnect.py::test_a_certificate_revoked_during_the_cut_is_a_final_answer_when_the_line_is_back
+FAILED tests/integration/test_reconnect.py::test_a_place_taken_during_the_cut_makes_the_client_busy_when_the_line_is_back
+3 failed, 2 deselected in 71.34s (0:01:11)
+

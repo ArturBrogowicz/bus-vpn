@@ -1,0 +1,48 @@
+backoff-never-retries: exit 1, 4 failed, 1 passed in 108.58s (0:01:48) [109 s], copy /tmp/scratch/brk/copies/backoff-never-retries
+    tests/integration/test_reconnect.py::test_a_wan_cut_ends_both_sessions_nothing_leaks_and_the_tunnel_returns_after_the_repair
+    tests/integration/test_reconnect.py::test_a_server_killed_with_sigkill_and_started_again_gets_the_client_back
+    tests/integration/test_reconnect.py::test_a_certificate_revoked_during_the_cut_is_a_final_answer_when_the_line_is_back
+    tests/integration/test_reconnect.py::test_a_place_taken_during_the_cut_makes_the_client_busy_when_the_line_is_back
+busy-is-not-final: exit 1, 2 failed, 5 passed in 100.13s (0:01:40) [100 s], copy /tmp/scratch/brk/copies/busy-is-not-final
+    tests/integration/test_reconnect.py::test_a_place_taken_during_the_cut_makes_the_client_busy_when_the_line_is_back
+    tests/integration/test_sessions.py::test_another_name_is_told_busy_and_the_first_session_goes_on
+refusal-is-not-final: exit 1, 1 failed, 4 deselected in 29.96s [30 s], copy /tmp/scratch/brk/copies/refusal-is-not-final
+    tests/integration/test_reconnect.py::test_a_certificate_revoked_during_the_cut_is_a_final_answer_when_the_line_is_back
+every-end-is-code-4: exit 1, 1 failed, 4 deselected in 3.90s [4 s], copy /tmp/scratch/brk/copies/every-end-is-code-4
+    tests/integration/test_reconnect.py::test_the_first_attempt_without_a_server_ends_with_code_3_and_changes_nothing
+no-dead-peer-detection: exit 1, 3 failed, 2 deselected in 71.34s (0:01:11) [72 s], copy /tmp/scratch/brk/copies/no-dead-peer-detection
+    tests/integration/test_reconnect.py::test_a_wan_cut_ends_both_sessions_nothing_leaks_and_the_tunnel_returns_after_the_repair
+    tests/integration/test_reconnect.py::test_a_certificate_revoked_during_the_cut_is_a_final_answer_when_the_line_is_back
+    tests/integration/test_reconnect.py::test_a_place_taken_during_the_cut_makes_the_client_busy_when_the_line_is_back
+route-watch-poll-does-nothing: exit 1, 11 failed in 65.21s (0:01:05) [65 s], copy /tmp/scratch/brk/copies/route-watch-poll-does-nothing
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[host-route]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[two-halves-of-the-lan]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[part-of-the-tunnel-network]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[policy-rule-to-another-table]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[our-route-deleted]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[tun0-set-down]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[rule-that-makes-the-check-fail]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[pause-between-attempts]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[connect-that-waits]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[tls-handshake]
+    tests/integration/test_route_watch.py::test_changes_that_leave_the_private_networks_in_the_tunnel_do_not_end_the_client
+wait-does-not-watch-the-routes: exit 1, 3 failed, 8 passed in 40.39s [41 s], copy /tmp/scratch/brk/copies/wait-does-not-watch-the-routes
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[pause-between-attempts]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[connect-that-waits]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[tls-handshake]
+every-route-change-ends-the-client: exit 1, 11 failed in 29.88s [30 s], copy /tmp/scratch/brk/copies/every-route-change-ends-the-client
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[host-route]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[two-halves-of-the-lan]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[part-of-the-tunnel-network]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[policy-rule-to-another-table]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[our-route-deleted]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[tun0-set-down]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[rule-that-makes-the-check-fail]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[pause-between-attempts]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[connect-that-waits]
+    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[tls-handshake]
+    tests/integration/test_route_watch.py::test_changes_that_leave_the_private_networks_in_the_tunnel_do_not_end_the_client
+routes-dropped-while-interrupted: exit 1, 1 failed, 4 deselected in 31.79s [32 s], copy /tmp/scratch/brk/copies/routes-dropped-while-interrupted
+    tests/integration/test_reconnect.py::test_a_wan_cut_ends_both_sessions_nothing_leaks_and_the_tunnel_returns_after_the_repair
+routes-dropped-and-only-the-capture-looks: exit 1, 1 failed, 4 deselected in 36.26s [37 s], copy /tmp/scratch/brk/copies/routes-dropped-and-only-the-capture-looks
+    tests/integration/test_reconnect.py::test_a_wan_cut_ends_both_sessions_nothing_leaks_and_the_tunnel_returns_after_the_repair

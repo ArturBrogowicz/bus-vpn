@@ -1,0 +1,12 @@
+.........................                                                [100%]
+============================= slowest 5 durations ==============================
+6.28s call     tests/integration/test_detours.py::test_the_server_answers_ping_through_the_tunnel_and_nothing_else
+5.54s call     tests/integration/test_detours.py::test_the_wan_cannot_reach_the_private_networks_through_the_server
+4.22s call     tests/integration/test_encryption.py::test_marker_is_seen_inside_the_tunnel_and_not_on_the_wan
+4.03s call     tests/integration/test_access.py::test_the_page_is_readable_inside_the_tunnel_and_the_wan_addresses_stay_outside
+3.12s call     tests/integration/test_detours.py::test_the_lan_cannot_open_a_connection_to_the_client
+25 passed in 89.20s (0:01:29)
+
+real	1m29.452s
+user	0m19.265s
+sys	0m7.781s

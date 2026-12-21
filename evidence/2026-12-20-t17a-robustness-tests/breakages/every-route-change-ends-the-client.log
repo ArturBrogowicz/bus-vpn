@@ -1,0 +1,259 @@
+busvpn from: /tmp/scratch/brk/copies/every-route-change-ends-the-client/src/busvpn/__init__.py
+FFFFFFFFFFF                                                              [100%]
+=================================== FAILURES ===================================
+E   AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+    assert None
+     +  where None = <function search at 0x7f1979ccf060>('cannot route 10\\.10\\.20\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.20\\.2/32 on eth0', 'busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now')
+     +    where <function search at 0x7f1979ccf060> = re.search
+     +    and   'cannot route 10\\.10\\.20\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.20\\.2/32 on eth0' = Redirect(inject=(('route', 'add', '10.10.20.2/32', 'via', '198.51.100.1'),), undo=(('route', 'del', '10.10.20.2/32'),)...ce='cannot route 10\\.10\\.20\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.20\\.2/32 on eth0').sentence
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-636/lab0/00-busvpn-server.log
+2026-12-20 23:43:34,257 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:43:34,257 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:43:34,463 INFO session started: 'client1' from 198.51.100.2:34050, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 23:43:34,860 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 2 packets, 168 bytes, dropped: none; from client: 2 packets, 168 bytes, dropped: none; lasted 0 s
+-------------------------- busvpn client, exit code 1 --------------------------
+/tmp/pytest-of-beton/pytest-636/lab0/01-busvpn-client.log
+2026-12-20 23:43:34,466 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:43:34,468 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:43:34,473 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:43:34,473 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:43:34,860 INFO session ended: to server: 2 packets, 168 bytes, dropped: none; from server: 2 packets, 168 bytes, dropped: none; lasted 0 s
+2026-12-20 23:43:34,884 INFO closed TUN device tun0
+busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+/tmp/scratch/brk/copies/every-route-change-ends-the-client/tests/integration/test_route_watch.py:153: AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+E   AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+    assert None
+     +  where None = <function search at 0x7f1979ccf060>('cannot route 10\\.10\\.20\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.20\\.(?:0|128)/25 on eth0', 'busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now')
+     +    where <function search at 0x7f1979ccf060> = re.search
+     +    and   'cannot route 10\\.10\\.20\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.20\\.(?:0|128)/25 on eth0' = Redirect(inject=(('route', 'add', '10.10.20.0/25', 'via', '198.51.100.1'), ('route', 'add', '10.10.20.128/25', 'via', ...ot route 10\\.10\\.20\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.20\\.(?:0|128)/25 on eth0').sentence
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-636/lab1/00-busvpn-server.log
+2026-12-20 23:43:36,402 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:43:36,402 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:43:36,607 INFO session started: 'client1' from 198.51.100.2:34064, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 23:43:36,983 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 2 packets, 168 bytes, dropped: none; from client: 2 packets, 168 bytes, dropped: none; lasted 0 s
+-------------------------- busvpn client, exit code 1 --------------------------
+/tmp/pytest-of-beton/pytest-636/lab1/01-busvpn-client.log
+2026-12-20 23:43:36,609 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:43:36,611 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:43:36,615 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:43:36,615 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:43:36,982 INFO session ended: to server: 2 packets, 168 bytes, dropped: none; from server: 2 packets, 168 bytes, dropped: none; lasted 0 s
+2026-12-20 23:43:37,005 INFO closed TUN device tun0
+busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+/tmp/scratch/brk/copies/every-route-change-ends-the-client/tests/integration/test_route_watch.py:153: AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+E   AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+    assert None
+     +  where None = <function search at 0x7f1979ccf060>('cannot route 10\\.10\\.10\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.10\\.0/25 on eth0', 'busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now')
+     +    where <function search at 0x7f1979ccf060> = re.search
+     +    and   'cannot route 10\\.10\\.10\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.10\\.0/25 on eth0' = Redirect(inject=(('route', 'add', '10.10.10.0/25', 'via', '198.51.100.1'),), undo=(('route', 'del', '10.10.10.0/25'),)...ce='cannot route 10\\.10\\.10\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.10\\.0/25 on eth0').sentence
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-636/lab2/00-busvpn-server.log
+2026-12-20 23:43:38,480 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:43:38,481 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:43:38,688 INFO session started: 'client1' from 198.51.100.2:34078, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 23:43:39,014 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 2 packets, 168 bytes, dropped: none; from client: 2 packets, 168 bytes, dropped: none; lasted 0 s
+-------------------------- busvpn client, exit code 1 --------------------------
+/tmp/pytest-of-beton/pytest-636/lab2/01-busvpn-client.log
+2026-12-20 23:43:38,690 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:43:38,692 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:43:38,696 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:43:38,696 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:43:39,014 INFO session ended: to server: 2 packets, 168 bytes, dropped: none; from server: 2 packets, 168 bytes, dropped: none; lasted 0 s
+2026-12-20 23:43:39,033 INFO closed TUN device tun0
+busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+/tmp/scratch/brk/copies/every-route-change-ends-the-client/tests/integration/test_route_watch.py:153: AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+E   AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+    assert None
+     +  where None = <function search at 0x7f1979ccf060>('the kernel would send packets for 10\\.10\\.20\\.1 through eth0, not through tun0: a policy rule or another VPN overrides our route', 'busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now')
+     +    where <function search at 0x7f1979ccf060> = re.search
+     +    and   'the kernel would send packets for 10\\.10\\.20\\.1 through eth0, not through tun0: a policy rule or another VPN overrides our route' = Redirect(inject=(('route', 'add', '10.10.20.0/24', 'via', '198.51.100.1', 'table', '100'), ('rule', 'add', 'to', '10.1...ld send packets for 10\\.10\\.20\\.1 through eth0, not through tun0: a policy rule or another VPN overrides our route').sentence
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-636/lab3/00-busvpn-server.log
+2026-12-20 23:43:40,534 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:43:40,535 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:43:40,742 INFO session started: 'client1' from 198.51.100.2:34092, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 23:43:41,125 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 2 packets, 168 bytes, dropped: none; from client: 2 packets, 168 bytes, dropped: none; lasted 0 s
+-------------------------- busvpn client, exit code 1 --------------------------
+/tmp/pytest-of-beton/pytest-636/lab3/01-busvpn-client.log
+2026-12-20 23:43:40,744 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:43:40,746 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:43:40,750 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:43:40,750 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:43:41,124 INFO session ended: to server: 2 packets, 168 bytes, dropped: none; from server: 2 packets, 168 bytes, dropped: none; lasted 0 s
+2026-12-20 23:43:41,132 INFO closed TUN device tun0
+busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+/tmp/scratch/brk/copies/every-route-change-ends-the-client/tests/integration/test_route_watch.py:153: AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+E   AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+    assert None
+     +  where None = <function search at 0x7f1979ccf060>('the kernel would send packets for 10\\.10\\.20\\.1 through eth0, not through tun0: .*or our route is gone', 'busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now')
+     +    where <function search at 0x7f1979ccf060> = re.search
+     +    and   'the kernel would send packets for 10\\.10\\.20\\.1 through eth0, not through tun0: .*or our route is gone' = Redirect(inject=(('route', 'del', '10.10.20.0/24', 'dev', 'tun0'),), undo=(), sentence='the kernel would send packets for 10\\.10\\.20\\.1 through eth0, not through tun0: .*or our route is gone').sentence
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-636/lab4/00-busvpn-server.log
+2026-12-20 23:43:42,598 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:43:42,598 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:43:42,817 INFO session started: 'client1' from 198.51.100.2:52658, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 23:43:43,145 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 2 packets, 168 bytes, dropped: none; from client: 2 packets, 168 bytes, dropped: none; lasted 0 s
+-------------------------- busvpn client, exit code 1 --------------------------
+/tmp/pytest-of-beton/pytest-636/lab4/01-busvpn-client.log
+2026-12-20 23:43:42,819 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:43:42,821 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:43:42,825 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:43:42,825 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:43:43,144 INFO session ended: to server: 2 packets, 168 bytes, dropped: none; from server: 2 packets, 168 bytes, dropped: none; lasted 0 s
+2026-12-20 23:43:43,153 INFO closed TUN device tun0
+busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+/tmp/scratch/brk/copies/every-route-change-ends-the-client/tests/integration/test_route_watch.py:153: AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+E   AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+    assert None
+     +  where None = <function search at 0x7f1979ccf060>('the kernel would send packets for 10\\.10\\.10\\.1 through eth0, not through tun0: .*or our route is gone', 'busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now')
+     +    where <function search at 0x7f1979ccf060> = re.search
+     +    and   'the kernel would send packets for 10\\.10\\.10\\.1 through eth0, not through tun0: .*or our route is gone' = Redirect(inject=(('link', 'set', 'tun0', 'down'),), undo=(), sentence='the kernel would send packets for 10\\.10\\.10\\.1 through eth0, not through tun0: .*or our route is gone').sentence
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-636/lab5/00-busvpn-server.log
+2026-12-20 23:43:44,635 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:43:44,635 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:43:44,839 INFO session started: 'client1' from 198.51.100.2:52670, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 23:43:45,217 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 2 packets, 168 bytes, dropped: none; from client: 2 packets, 168 bytes, dropped: none; lasted 0 s
+-------------------------- busvpn client, exit code 1 --------------------------
+/tmp/pytest-of-beton/pytest-636/lab5/01-busvpn-client.log
+2026-12-20 23:43:44,841 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:43:44,843 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:43:44,848 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:43:44,848 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:43:45,216 INFO session ended: to server: 2 packets, 168 bytes, dropped: none; from server: 2 packets, 168 bytes, dropped: none; lasted 0 s
+2026-12-20 23:43:45,237 INFO closed TUN device tun0
+busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+/tmp/scratch/brk/copies/every-route-change-ends-the-client/tests/integration/test_route_watch.py:153: AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+E   AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+    assert None
+     +  where None = <function search at 0x7f1979ccf060>("'/usr/sbin/ip -j -4 route get 10\\.10\\.20\\.1' failed: RTNETLINK answers: Permission denied", 'busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now')
+     +    where <function search at 0x7f1979ccf060> = re.search
+     +    and   "'/usr/sbin/ip -j -4 route get 10\\.10\\.20\\.1' failed: RTNETLINK answers: Permission denied" = Redirect(inject=(('rule', 'add', 'to', '10.10.20.0/24', 'prohibit', 'priority', '100'),), undo=(('rule', 'del', 'to', ...ty', '100'),), sentence="'/usr/sbin/ip -j -4 route get 10\\.10\\.20\\.1' failed: RTNETLINK answers: Permission denied").sentence
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-636/lab6/00-busvpn-server.log
+2026-12-20 23:43:46,740 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:43:46,741 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:43:46,948 INFO session started: 'client1' from 198.51.100.2:52684, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 23:43:47,454 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 2 packets, 168 bytes, dropped: none; from client: 2 packets, 168 bytes, dropped: none; lasted 1 s
+-------------------------- busvpn client, exit code 1 --------------------------
+/tmp/pytest-of-beton/pytest-636/lab6/01-busvpn-client.log
+2026-12-20 23:43:46,950 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:43:46,952 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:43:46,956 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:43:46,956 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:43:47,454 INFO session ended: to server: 2 packets, 168 bytes, dropped: none; from server: 2 packets, 168 bytes, dropped: none; lasted 1 s
+2026-12-20 23:43:47,457 INFO closed TUN device tun0
+busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+/tmp/scratch/brk/copies/every-route-change-ends-the-client/tests/integration/test_route_watch.py:153: AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+E   AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+    assert None
+     +  where None = <function search at 0x7f1979ccf060>('cannot route 10\\.10\\.20\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.20\\.2/32 on eth0', 'busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now')
+     +    where <function search at 0x7f1979ccf060> = re.search
+     +    and   'cannot route 10\\.10\\.20\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.20\\.2/32 on eth0' = Redirect(inject=(('route', 'add', '10.10.20.2/32', 'via', '198.51.100.1'),), undo=(('route', 'del', '10.10.20.2/32'),)...ce='cannot route 10\\.10\\.20\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.20\\.2/32 on eth0').sentence
+------------------------- busvpn server, exit code -9 --------------------------
+/tmp/pytest-of-beton/pytest-636/lab7/00-busvpn-server.log
+2026-12-20 23:43:48,931 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:43:48,931 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:43:49,099 INFO session started: 'client1' from 198.51.100.2:52688, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+-------------------------- busvpn client, exit code 1 --------------------------
+/tmp/pytest-of-beton/pytest-636/lab7/01-busvpn-client.log
+2026-12-20 23:43:49,102 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:43:49,104 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:43:49,108 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:43:49,108 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:43:49,403 INFO session ended: to server: 2 packets, 168 bytes, dropped: none; from server: 2 packets, 168 bytes, dropped: none; lasted 0 s
+2026-12-20 23:43:49,403 WARNING the connection ended: connection lost: the peer ended the connection while reading, no CLOSE frame. Traffic for the tunnel is held back, not sent in the clear: tun0 and its routes stay
+2026-12-20 23:43:49,403 INFO next attempt in 1 s
+2026-12-20 23:43:50,405 WARNING attempt 1 failed: cannot reach the server 203.0.113.2:8443: Connection refused
+2026-12-20 23:43:50,405 INFO next attempt in 2 s
+2026-12-20 23:43:50,488 INFO closed TUN device tun0
+busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+/tmp/scratch/brk/copies/every-route-change-ends-the-client/tests/integration/test_route_watch.py:249: AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+E   AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+    assert None
+     +  where None = <function search at 0x7f1979ccf060>('cannot route 10\\.10\\.20\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.20\\.2/32 on eth0', 'busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now')
+     +    where <function search at 0x7f1979ccf060> = re.search
+     +    and   'cannot route 10\\.10\\.20\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.20\\.2/32 on eth0' = Redirect(inject=(('route', 'add', '10.10.20.2/32', 'via', '198.51.100.1'),), undo=(('route', 'del', '10.10.20.2/32'),)...ce='cannot route 10\\.10\\.20\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.20\\.2/32 on eth0').sentence
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-636/lab8/00-busvpn-server.log
+2026-12-20 23:43:51,759 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:43:51,759 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:43:51,934 INFO session started: 'client1' from 198.51.100.2:52714, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+-------------------------- busvpn client, exit code 1 --------------------------
+/tmp/pytest-of-beton/pytest-636/lab8/01-busvpn-client.log
+2026-12-20 23:43:51,936 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:43:51,938 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:43:51,942 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:43:51,942 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:43:52,265 INFO session ended: to server: 2 packets, 168 bytes, dropped: none; from server: 2 packets, 168 bytes, dropped: none; lasted 0 s
+2026-12-20 23:43:52,265 WARNING the connection ended: connection lost: reset by the peer while reading. Traffic for the tunnel is held back, not sent in the clear: tun0 and its routes stay
+2026-12-20 23:43:52,265 INFO next attempt in 1 s
+2026-12-20 23:43:53,328 INFO closed TUN device tun0
+busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+/tmp/scratch/brk/copies/every-route-change-ends-the-client/tests/integration/test_route_watch.py:249: AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+E   AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+    assert None
+     +  where None = <function search at 0x7f1979ccf060>('cannot route 10\\.10\\.20\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.20\\.2/32 on eth0', 'busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now')
+     +    where <function search at 0x7f1979ccf060> = re.search
+     +    and   'cannot route 10\\.10\\.20\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.20\\.2/32 on eth0' = Redirect(inject=(('route', 'add', '10.10.20.2/32', 'via', '198.51.100.1'),), undo=(('route', 'del', '10.10.20.2/32'),)...ce='cannot route 10\\.10\\.20\\.0/24 into the tunnel: this machine already has a route to 10\\.10\\.20\\.2/32 on eth0').sentence
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-636/lab9/00-busvpn-server.log
+2026-12-20 23:43:54,807 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:43:54,807 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:43:54,976 INFO session started: 'client1' from 198.51.100.2:39954, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+-------------------------- busvpn client, exit code 1 --------------------------
+/tmp/pytest-of-beton/pytest-636/lab9/01-busvpn-client.log
+2026-12-20 23:43:54,978 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:43:54,980 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:43:54,984 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:43:54,984 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:43:55,313 INFO session ended: to server: 2 packets, 168 bytes, dropped: none; from server: 2 packets, 168 bytes, dropped: none; lasted 0 s
+2026-12-20 23:43:55,313 WARNING the connection ended: connection lost: reset by the peer while reading. Traffic for the tunnel is held back, not sent in the clear: tun0 and its routes stay
+2026-12-20 23:43:55,313 INFO next attempt in 1 s
+2026-12-20 23:43:56,405 INFO closed TUN device tun0
+busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+/tmp/scratch/brk/copies/every-route-change-ends-the-client/tests/integration/test_route_watch.py:249: AssertionError: busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+E   AssertionError: the client ended after an unrelated network
+      --- log of busvpn client (/tmp/pytest-of-beton/pytest-636/lab10/01-busvpn-client.log) ---
+      2026-12-20 23:43:58,087 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+      2026-12-20 23:43:58,088 INFO route added: 10.10.20.0/24 dev tun0
+      2026-12-20 23:43:58,092 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+      2026-12-20 23:43:58,092 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+      2026-12-20 23:43:58,394 INFO session ended: to server: 2 packets, 168 bytes, dropped: none; from server: 2 packets, 168 bytes, dropped: none; lasted 0 s
+      2026-12-20 23:43:58,405 INFO closed TUN device tun0
+      busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+    assert False
+     +  where False = <busvpn client pid=790562 in client>.alive
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-636/lab10/00-busvpn-server.log
+2026-12-20 23:43:57,923 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:43:57,924 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:43:58,084 INFO session started: 'client1' from 198.51.100.2:39976, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 23:43:58,395 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 2 packets, 168 bytes, dropped: none; from client: 2 packets, 168 bytes, dropped: none; lasted 0 s
+-------------------------- busvpn client, exit code 1 --------------------------
+/tmp/pytest-of-beton/pytest-636/lab10/01-busvpn-client.log
+2026-12-20 23:43:58,087 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:43:58,088 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:43:58,092 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:43:58,092 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:43:58,394 INFO session ended: to server: 2 packets, 168 bytes, dropped: none; from server: 2 packets, 168 bytes, dropped: none; lasted 0 s
+2026-12-20 23:43:58,405 INFO closed TUN device tun0
+busvpn: error: a route changed. The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now
+/tmp/scratch/brk/copies/every-route-change-ends-the-client/tests/integration/test_route_watch.py:287: AssertionError: the client ended after an unrelated network
+=========================== short test summary info ============================
+FAILED tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[host-route]
+FAILED tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[two-halves-of-the-lan]
+FAILED tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[part-of-the-tunnel-network]
+FAILED tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[policy-rule-to-another-table]
+FAILED tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[our-route-deleted]
+FAILED tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[tun0-set-down]
+FAILED tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[rule-that-makes-the-check-fail]
+FAILED tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[pause-between-attempts]
+FAILED tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[connect-that-waits]
+FAILED tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[tls-handshake]
+FAILED tests/integration/test_route_watch.py::test_changes_that_leave_the_private_networks_in_the_tunnel_do_not_end_the_client
+11 failed in 29.88s
+

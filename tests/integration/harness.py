@@ -32,6 +32,16 @@ a capture in wire.py, an example in test_tunnel.py.
   belong to the node.
 * Breakages on a copy of the project: the copy needs PYTHONPATH for pytest, and ROOT_ENV passes it
   on to the programs, which sudo would otherwise strip. Check that `busvpn.__file__` is in the copy.
+* Interruptions (T17a): `lab.cut(CUT_WAN)` drops everything that the devices send (netem, loss
+  100 %) and `lab.repair(...)` undoes it. Nothing is reset and no ICMP error comes back, the TCP
+  connections just stop, as when a cable is pulled. CUT_CLIENT cuts the client's own link only,
+  so that a client in node `wan` still reaches the server. Both return the time (time.time()), for
+  a capture window or for `tools.logged_at()`. The qdiscs go with the namespace. `lab.routing()`
+  is net_state() plus the policy rules.
+* A flood and a slow line (T17b): `lab.flood(rate=140, seconds=30)` starts flood.py in node `wan`
+  (203.0.113.1): silent TCP connections at that rate to the server, for that long or until
+  `stop()`; `peer_result()` then reads its count. `lab.delay(40)` adds 40 ms to each direction of
+  the client's line (about 80 ms round trip); the qdiscs go with the namespace.
 * What root writes is root-owned. Hand root a file that your user opened (`start(stdout=...)`),
   and start Python through ROOT_ENV (no .pyc files in src/), and nothing root-owned is left behind.
 """
@@ -80,6 +90,7 @@ ROOT_ENV = [
 ]
 SERVER_NET = ROOT / "deploy" / "server-net.sh"
 PEER = Path(__file__).with_name("peer.py")
+FLOOD = Path(__file__).with_name("flood.py")
 
 # The addresses of the lab and of the tunnel (README.md, "Adresacja").
 CLIENT_WAN = "198.51.100.2"
@@ -98,6 +109,12 @@ RULE_REPLIES = "replies of the LAN to the client"
 RULE_FORWARD_DROP = "everything else that would be forwarded"
 RULE_SERVER_DROP = "tunnel: everything else to the server"
 RULE_TUNNEL_ADDRESS = "tunnel address only through the tunnel"
+
+# Where the line of the lab can be cut (Lab.cut): (node, device) pairs, and what the device sends is
+# dropped. The router's two devices cut the WAN in the middle. The router's device towards the
+# client and the client's own cut that client off and leave the server reachable from the router.
+CUT_WAN = (("wan", "c0"), ("wan", "s0"))
+CUT_CLIENT = (("wan", "c0"), ("client", "eth0"))
 
 # What a program logs when it can be used, and when a session of the server is over. If a message
 # of the product changes, this is the place to follow it.
@@ -570,11 +587,54 @@ class Lab:
         command = [*ROOT_ENV, sys.executable, "-B", str(PEER), mode, json.dumps(values)]
         return self.start(node, f"peer {mode}", command)
 
+    def flood(self, rate: int, seconds: int, *, node: str = "wan", **settings: object) -> Program:
+        """flood.py in a node (default: the WAN router, 203.0.113.1, which is not the client's
+        address): `rate` silent connections per second to the server for `seconds`, or until it is
+        stopped with SIGINT. The result is on its last line, for peer_result()."""
+        values = {"server": SERVER_WAN, "port": PORT, "rate": rate, "seconds": seconds, **settings}
+        command = [*ROOT_ENV, sys.executable, "-B", str(FLOOD), json.dumps(values)]
+        return self.start(node, f"flood {rate}/s", command)
+
+    def delay(self, milliseconds: int) -> None:
+        """Delay everything that crosses the client's line by this much in each direction, so
+        that the round trip grows by twice as much. On the client's own device and on the
+        router's device towards it, so that the server's side of the WAN stays fast."""
+        for node, device in (("client", "eth0"), ("wan", "c0")):
+            self.run(
+                node,
+                "tc",
+                "qdisc",
+                "add",
+                "dev",
+                device,
+                "root",
+                "netem",
+                "delay",
+                f"{milliseconds}ms",
+            )
+
     def capture(self, node: str, interface: str) -> Capture:
         return Capture(self, node, interface, PORT)
 
     def watch_links(self, node: str) -> LinkWatch:
         return LinkWatch(self, node)
+
+    # -- interruptions of the line
+
+    def cut(self, links: Sequence[tuple[str, str]]) -> float:
+        """Drop everything that each (node, device) sends. Returns time.time() from when it holds
+        on all of them: no packet that was sent after that time got through."""
+        for node, device in links:
+            self.run(node, "tc", "qdisc", "add", "dev", device, "root", "netem", "loss", "100%")
+        return time.time()
+
+    def repair(self, links: Sequence[tuple[str, str]]) -> float:
+        """Undo cut(). Returns time.time() from before the first device was repaired: the line was
+        cut at least until then."""
+        start = time.time()
+        for node, device in links:
+            self.run(node, "tc", "qdisc", "del", "dev", device, "root")
+        return start
 
     # -- what the kernel says
 
@@ -600,6 +660,23 @@ class Lab:
         process is gone, such as removing its tun0."""
         deadline = time.monotonic() + timeout
         while (state := self.net_state(node)) != expected and time.monotonic() < deadline:
+            time.sleep(0.1)
+        return state
+
+    def routing(self, node: str) -> dict[str, Any]:
+        """Everything that decides where the packets of a node go: net_state() and the policy rules.
+        The part that the client's route watch looks at (D33)."""
+        state = self.net_state(node)
+        state["rules"] = json.loads(self.run(node, "ip", "-j", "-4", "rule").stdout)
+        return state
+
+    def wait_for_routing(
+        self, node: str, expected: dict[str, Any], timeout: float = 5.0
+    ) -> dict[str, Any]:
+        """wait_for_state() for routing(): the last state seen, which equals `expected` if the
+        kernel got there in time."""
+        deadline = time.monotonic() + timeout
+        while (state := self.routing(node)) != expected and time.monotonic() < deadline:
             time.sleep(0.1)
         return state
 

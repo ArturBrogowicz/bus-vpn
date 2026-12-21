@@ -1,0 +1,48 @@
+welcome-after-login-ignored: src/busvpn/link.py line 335 'raise FramingError("WELCOME frame after login")' replaced by 'pass'
+Each line: one pytest run of the frames test on the broken copy, a fresh hypothesis database, --hypothesis-seed=N, two runs in parallel on the 2-CPU VM.
+
+BEFORE the change of the helpers (tests as reviewed; copy <scratch>/welcome-c7gam7/before)
+server-before seed 1: 1 passed, 68 deselected in 5.43s [6 s wall]
+server-before seed 2: 1 passed, 68 deselected in 5.82s [7 s wall]
+server-before seed 3: 1 passed, 68 deselected in 5.71s [7 s wall]
+server-before seed 4: 1 passed, 68 deselected in 5.30s [6 s wall]
+server-before seed 5: 1 passed, 68 deselected in 5.56s [6 s wall]
+client-before seed 1: 1 passed, 156 deselected in 8.41s [9 s wall]
+client-before seed 2: 1 failed, 156 deselected in 194.57s (0:03:14) [196 s wall]
+client-before seed 3: 1 passed, 156 deselected in 8.06s [9 s wall]
+client-before seed 4: 1 passed, 156 deselected in 8.07s [9 s wall]
+client-before seed 5: 1 passed, 156 deselected in 8.07s [9 s wall]
+
+AFTER (copy <scratch>/welcome-c7gam7/after)
+server-after seed 1: 1 failed, 68 deselected in 6.24s [7 s wall]
+server-after seed 2: 1 failed, 68 deselected in 4.20s [5 s wall]
+server-after seed 3: 1 failed, 68 deselected in 3.84s [5 s wall]
+server-after seed 4: 1 failed, 68 deselected in 3.28s [4 s wall]
+server-after seed 5: 1 failed, 68 deselected in 8.87s [10 s wall]
+client-after seed 1: 1 failed, 156 deselected in 11.52s [13 s wall]
+client-after seed 2: 1 failed, 156 deselected in 5.44s [6 s wall]
+client-after seed 3: 1 failed, 156 deselected in 4.82s [6 s wall]
+client-after seed 4: 1 failed, 156 deselected in 3.95s [5 s wall]
+client-after seed 5: 1 failed, 156 deselected in 11.76s [13 s wall]
+
+AFTER, more seeds (same copy)
+server-after-more seed 6: 1 failed, 68 deselected in 3.78s [5 s wall]
+server-after-more seed 7: 1 failed, 68 deselected in 4.68s [6 s wall]
+server-after-more seed 8: 1 failed, 68 deselected in 4.53s [5 s wall]
+server-after-more seed 9: 1 failed, 68 deselected in 4.79s [6 s wall]
+server-after-more seed 10: 1 failed, 68 deselected in 3.88s [5 s wall]
+server-after-more seed 11: 1 failed, 68 deselected in 4.76s [6 s wall]
+server-after-more seed 12: 1 failed, 68 deselected in 3.31s [4 s wall]
+server-after-more seed 13: 1 failed, 68 deselected in 5.40s [6 s wall]
+server-after-more seed 14: 1 failed, 68 deselected in 3.42s [4 s wall]
+server-after-more seed 15: 1 failed, 68 deselected in 4.72s [6 s wall]
+client-after-more seed 6: 1 failed, 156 deselected in 5.00s [6 s wall]
+client-after-more seed 7: 1 failed, 156 deselected in 5.66s [7 s wall]
+client-after-more seed 8: 1 failed, 156 deselected in 8.73s [10 s wall]
+client-after-more seed 9: 1 failed, 156 deselected in 5.73s [7 s wall]
+client-after-more seed 10: 1 failed, 156 deselected in 4.90s [6 s wall]
+client-after-more seed 11: 1 failed, 156 deselected in 7.88s [9 s wall]
+client-after-more seed 12: 1 failed, 156 deselected in 4.32s [5 s wall]
+client-after-more seed 13: 1 failed, 156 deselected in 7.45s [8 s wall]
+client-after-more seed 14: 1 failed, 156 deselected in 3.99s [5 s wall]
+client-after-more seed 15: 1 failed, 156 deselected in 5.99s [7 s wall]

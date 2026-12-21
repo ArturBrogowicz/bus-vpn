@@ -1,0 +1,15 @@
+busvpn from: /tmp/scratch/break-q7F1BC/copies/down-writes-0-and-not-the-saved-value/src/busvpn/__init__.py
+..F.                                                                     [100%]
+=================================== FAILURES ===================================
+__ test_a_down_whose_table_cannot_be_deleted_has_put_forwarding_back_first[1] __
+tests/integration/test_gateway_order.py:113: in test_a_down_whose_table_cannot_be_deleted_has_put_forwarding_back_first
+    assert forwarding(lab) == was, (
+E   AssertionError: the table could not be deleted and forwarding is 0, not the 1 that it was before up
+E   assert '0' == '1'
+E     
+E     - 1
+E     + 0
+=========================== short test summary info ============================
+FAILED tests/integration/test_gateway_order.py::test_a_down_whose_table_cannot_be_deleted_has_put_forwarding_back_first[1]
+1 failed, 3 passed in 7.83s
+

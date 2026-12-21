@@ -1,0 +1,22 @@
+.....                                                                    [100%]
+==================================== PASSES ====================================
+_ test_a_real_client_on_a_slow_line_logs_in_every_time_during_a_flood_from_one_address _
+----------------------------- Captured stdout call -----------------------------
+round trip min/median/max 81.0/81.6/83.5 ms; baseline login 0.35 s, limit 2.75 s; logins [0.35, 0.35, 0.35] s; flood {'opened': 190, 'failed': 0, 'held_up': 0, 'seconds': 1.359, 'rate': 139.8, 'closed_by_server': 182, 'closed_young': 182, 'oldest_closed': 0.062, 'still_open': 8}
+============================== slowest durations ===============================
+3.36s call     tests/integration/test_flood.py::test_a_real_client_on_a_slow_line_logs_in_every_time_during_a_flood_from_one_address
+2.85s setup    tests/integration/test_gateway_order.py::test_an_up_whose_rules_cannot_be_loaded_leaves_forwarding_as_it_was
+1.10s setup    tests/integration/test_gateway_order.py::test_a_down_whose_table_cannot_be_deleted_has_put_forwarding_back_first[0]
+1.09s setup    tests/integration/test_flood.py::test_a_real_client_on_a_slow_line_logs_in_every_time_during_a_flood_from_one_address
+1.09s setup    tests/integration/test_gateway_order.py::test_a_down_whose_table_cannot_be_deleted_has_put_forwarding_back_first[1]
+1.09s setup    tests/integration/test_gateway_order.py::test_a_down_that_stops_right_after_the_table_is_gone_leaves_forwarding_off
+0.28s teardown tests/integration/test_flood.py::test_a_real_client_on_a_slow_line_logs_in_every_time_during_a_flood_from_one_address
+0.27s call     tests/integration/test_gateway_order.py::test_a_down_whose_table_cannot_be_deleted_has_put_forwarding_back_first[0]
+0.25s call     tests/integration/test_gateway_order.py::test_a_down_whose_table_cannot_be_deleted_has_put_forwarding_back_first[1]
+0.24s call     tests/integration/test_gateway_order.py::test_an_up_whose_rules_cannot_be_loaded_leaves_forwarding_as_it_was
+0.16s call     tests/integration/test_gateway_order.py::test_a_down_that_stops_right_after_the_table_is_gone_leaves_forwarding_off
+0.04s teardown tests/integration/test_gateway_order.py::test_a_down_whose_table_cannot_be_deleted_has_put_forwarding_back_first[1]
+0.04s teardown tests/integration/test_gateway_order.py::test_an_up_whose_rules_cannot_be_loaded_leaves_forwarding_as_it_was
+0.04s teardown tests/integration/test_gateway_order.py::test_a_down_whose_table_cannot_be_deleted_has_put_forwarding_back_first[0]
+0.04s teardown tests/integration/test_gateway_order.py::test_a_down_that_stops_right_after_the_table_is_gone_leaves_forwarding_off
+5 passed in 12.63s

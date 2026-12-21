@@ -1,0 +1,117 @@
+busvpn from: /tmp/scratch/brk/copies/backoff-never-retries/src/busvpn/__init__.py
+FFFF.                                                                    [100%]
+=================================== FAILURES ===================================
+timed out after 15 s waiting for 'attempt 1 failed: cannot reach the server 203\\.0\\.113\\.2:8443: timed out' in the log of busvpn client
+----------------------------- Captured stdout call -----------------------------
+the server ended the session 15.0 s after the cut
+the client ended the session 15.0 s after the cut
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-629/lab0/00-busvpn-server.log
+2026-12-20 23:36:32,928 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:36:32,929 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:36:33,186 INFO session started: 'client1' from 198.51.100.2:37464, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 23:36:49,202 INFO session of 'client1' ended: connection lost: nothing has arrived from the client for 15 s, the network or the client is probably down. to client: 6 packets, 504 bytes, dropped: none; from client: 6 packets, 504 bytes, dropped: none; lasted 16 s
+------------------------ tcpdump wan/c0, still running -------------------------
+/tmp/pytest-of-beton/pytest-629/lab0/01-tcpdump-wan-c0.log
+tcpdump: listening on c0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+------------------------ tcpdump wan/s0, still running -------------------------
+/tmp/pytest-of-beton/pytest-629/lab0/02-tcpdump-wan-s0.log
+tcpdump: listening on s0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-629/lab0/03-busvpn-client.log
+2026-12-20 23:36:33,188 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:36:33,190 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:36:33,195 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:36:33,196 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:36:49,201 INFO session ended: to server: 9 packets, 756 bytes, dropped: none; from server: 6 packets, 504 bytes, dropped: none; lasted 16 s
+2026-12-20 23:36:49,201 WARNING the connection ended: connection lost: nothing has arrived from the server for 15 s, the network or the server is probably down. Traffic for the tunnel is held back, not sent in the clear: tun0 and its routes stay
+2026-12-20 23:36:49,201 INFO next attempt in 100000 s
+---------------------- tcpdump client/tun0, still running ----------------------
+/tmp/pytest-of-beton/pytest-629/lab0/04-tcpdump-client-tun0.log
+tcpdump: listening on tun0, link-type RAW (Raw IP), snapshot length 262144 bytes
+/tmp/scratch/brk/copies/backoff-never-retries/tests/integration/harness.py:138: Failed: timed out after 15 s waiting for 'attempt 1 failed: cannot reach the server 203\\.0\\.113\\.2:8443: timed out' in the log of busvpn client
+timed out after 10 s waiting for 'attempt 1 failed: cannot reach the server 203\\.0\\.113\\.2:8443: Connection refused' in the log of busvpn client
+------------------------- busvpn server, exit code -9 --------------------------
+/tmp/pytest-of-beton/pytest-629/lab1/00-busvpn-server.log
+2026-12-20 23:37:08,051 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:37:08,052 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:37:08,252 INFO session started: 'client1' from 198.51.100.2:55876, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+------------------------ tcpdump wan/c0, still running -------------------------
+/tmp/pytest-of-beton/pytest-629/lab1/01-tcpdump-wan-c0.log
+tcpdump: listening on c0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-629/lab1/02-busvpn-client.log
+2026-12-20 23:37:08,254 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:37:08,256 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:37:08,260 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:37:08,260 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:37:09,235 INFO session ended: to server: 6 packets, 504 bytes, dropped: none; from server: 6 packets, 504 bytes, dropped: none; lasted 1 s
+2026-12-20 23:37:09,235 WARNING the connection ended: connection lost: the peer ended the connection while reading, no CLOSE frame. Traffic for the tunnel is held back, not sent in the clear: tun0 and its routes stay
+2026-12-20 23:37:09,235 INFO next attempt in 100000 s
+---------------------- tcpdump client/tun0, still running ----------------------
+/tmp/pytest-of-beton/pytest-629/lab1/03-tcpdump-client-tun0.log
+tcpdump: listening on tun0, link-type RAW (Raw IP), snapshot length 262144 bytes
+/tmp/scratch/brk/copies/backoff-never-retries/tests/integration/harness.py:138: Failed: timed out after 10 s waiting for 'attempt 1 failed: cannot reach the server 203\\.0\\.113\\.2:8443: Connection refused' in the log of busvpn client
+busvpn client did not exit within 10 s
+--- log of busvpn client (/tmp/pytest-of-beton/pytest-629/lab2/01-busvpn-client.log) ---
+2026-12-20 23:37:21,144 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:37:21,146 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:37:21,150 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:37:21,150 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:37:36,574 INFO session ended: to server: 3 packets, 252 bytes, dropped: none; from server: 3 packets, 252 bytes, dropped: none; lasted 15 s
+2026-12-20 23:37:36,575 WARNING the connection ended: connection lost: nothing has arrived from the server for 15 s, the network or the server is probably down. Traffic for the tunnel is held back, not sent in the clear: tun0 and its routes stay
+2026-12-20 23:37:36,575 INFO next attempt in 100000 s
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-629/lab2/00-busvpn-server.log
+2026-12-20 23:37:20,939 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:37:20,940 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:37:21,142 INFO session started: 'client1' from 198.51.100.2:37252, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 23:37:36,576 INFO session of 'client1' ended: connection lost: nothing has arrived from the client for 15 s, the network or the client is probably down. to client: 3 packets, 252 bytes, dropped: none; from client: 3 packets, 252 bytes, dropped: none; lasted 15 s
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-629/lab2/01-busvpn-client.log
+2026-12-20 23:37:21,144 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:37:21,146 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:37:21,150 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:37:21,150 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:37:36,574 INFO session ended: to server: 3 packets, 252 bytes, dropped: none; from server: 3 packets, 252 bytes, dropped: none; lasted 15 s
+2026-12-20 23:37:36,575 WARNING the connection ended: connection lost: nothing has arrived from the server for 15 s, the network or the server is probably down. Traffic for the tunnel is held back, not sent in the clear: tun0 and its routes stay
+2026-12-20 23:37:36,575 INFO next attempt in 100000 s
+/tmp/scratch/brk/copies/backoff-never-retries/tests/integration/harness.py:260: Failed: busvpn client did not exit within 10 s
+busvpn client did not exit within 10 s
+--- log of busvpn client (/tmp/pytest-of-beton/pytest-629/lab3/01-busvpn-client.log) ---
+2026-12-20 23:37:48,549 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:37:48,550 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:37:48,555 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:37:48,555 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:38:04,044 INFO session ended: to server: 3 packets, 252 bytes, dropped: none; from server: 3 packets, 252 bytes, dropped: none; lasted 15 s
+2026-12-20 23:38:04,045 WARNING the connection ended: connection lost: nothing has arrived from the server for 15 s, the network or the server is probably down. Traffic for the tunnel is held back, not sent in the clear: tun0 and its routes stay
+2026-12-20 23:38:04,045 INFO next attempt in 100000 s
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-629/lab3/00-busvpn-server.log
+2026-12-20 23:37:48,391 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:37:48,392 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:37:48,546 INFO session started: 'client1' from 198.51.100.2:57906, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 23:38:04,039 INFO session of 'client1' ended: connection lost: nothing has arrived from the client for 15 s, the network or the client is probably down. to client: 3 packets, 252 bytes, dropped: none; from client: 3 packets, 252 bytes, dropped: none; lasted 15 s
+2026-12-20 23:38:04,179 INFO session started: 'client2' from 203.0.113.1:45512, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-629/lab3/01-busvpn-client.log
+2026-12-20 23:37:48,549 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:37:48,550 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:37:48,555 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:37:48,555 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:38:04,044 INFO session ended: to server: 3 packets, 252 bytes, dropped: none; from server: 3 packets, 252 bytes, dropped: none; lasted 15 s
+2026-12-20 23:38:04,045 WARNING the connection ended: connection lost: nothing has arrived from the server for 15 s, the network or the server is probably down. Traffic for the tunnel is held back, not sent in the clear: tun0 and its routes stay
+2026-12-20 23:38:04,045 INFO next attempt in 100000 s
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-629/lab3/02-busvpn-client.log
+2026-12-20 23:38:04,182 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:38:04,185 INFO watching the routes of 10.10.10.0/24: one that leads around tun0 ends the client
+2026-12-20 23:38:04,185 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: none
+/tmp/scratch/brk/copies/backoff-never-retries/tests/integration/harness.py:260: Failed: busvpn client did not exit within 10 s
+=========================== short test summary info ============================
+FAILED tests/integration/test_reconnect.py::test_a_wan_cut_ends_both_sessions_nothing_leaks_and_the_tunnel_returns_after_the_repair
+FAILED tests/integration/test_reconnect.py::test_a_server_killed_with_sigkill_and_started_again_gets_the_client_back
+FAILED tests/integration/test_reconnect.py::test_a_certificate_revoked_during_the_cut_is_a_final_answer_when_the_line_is_back
+FAILED tests/integration/test_reconnect.py::test_a_place_taken_during_the_cut_makes_the_client_busy_when_the_line_is_back
+4 failed, 1 passed in 108.58s (0:01:48)
+

@@ -1,0 +1,11 @@
+........................................................................ [ 45%]
+........................................................................ [ 91%]
+.............                                                            [100%]
+============================= slowest 6 durations ==============================
+5.79s call     tests/unit/test_client.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason
+5.11s call     tests/unit/test_client.py::test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason
+2.03s call     tests/unit/test_client.py::test_client2_that_took_the_place_during_the_interruption_ends_the_program_with_code_4
+1.85s call     tests/unit/test_client.py::test_a_client_that_was_frozen_for_a_minute_reads_the_waiting_keepalives_before_it_judges
+1.74s setup    tests/unit/test_client.py::test_a_valid_certificate_logs_in_and_the_device_gets_the_address_of_welcome
+1.58s call     tests/unit/test_client.py::test_a_hung_server_at_a_reconnect_costs_one_time_limit_and_then_the_row_goes_on
+157 passed in 55.53s

@@ -14,6 +14,7 @@ import struct
 import subprocess
 from collections.abc import Mapping
 from dataclasses import dataclass
+from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -77,6 +78,22 @@ def _dropped(text: str) -> dict[str, int]:
     return {reason: int(count) for reason, count in pairs}
 
 
+# ---- when something was logged ------------------------------------------------------------------
+
+_STAMP = r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d),(\d{3}) "
+
+
+def logged_at(program: Program, pattern: str) -> float:
+    """When the first line of the log that matches `pattern` was written, in seconds since the
+    epoch, by the time stamp that the program put on it (milliseconds). Polling a log with
+    wait_for() is only as exact as the polling; this is for a time that is part of the claim, such
+    as "both sides noticed the cut within 20 s"."""
+    match = re.search(_STAMP + rf".*(?:{pattern})", program.log, re.MULTILINE)
+    if match is None:
+        pytest.fail(program.failure_text(f"no line matches {pattern!r}"), pytrace=False)
+    return datetime.strptime(match[1], "%Y-%m-%d %H:%M:%S").timestamp() + int(match[2]) / 1000
+
+
 # ---- ping ---------------------------------------------------------------------------------------
 
 
@@ -102,6 +119,19 @@ class PingResult:
 
 _PING_COUNTS = re.compile(r"(\d+) packets transmitted, (\d+) received")
 _PING_REPLY = re.compile(r"^\[(\d+\.\d+)\] \d+ bytes from", re.MULTILINE)
+
+
+_PING_TIME = re.compile(r"^\[\d+\.\d+\] \d+ bytes from .* time=([\d.]+) ms", re.MULTILINE)
+
+
+def ping_rtt(result: PingResult) -> tuple[float, float, float]:
+    """(smallest, median, largest) round trip of a ping in milliseconds, from the replies. The
+    median and not the mean: one reply that a busy machine held up for 130 ms (seen in the lab)
+    would move the mean of five by 25 ms."""
+    times = sorted(float(milliseconds) for milliseconds in _PING_TIME.findall(result.output))
+    if not times:
+        pytest.fail(f"no round trip times in the output of ping:\n{result.output}", pytrace=False)
+    return times[0], times[len(times) // 2], times[-1]
 
 
 def ping_command(

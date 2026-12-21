@@ -1,0 +1,6 @@
+the property of test_framing.py holds for 30000 examples (94 s)
+maximal headers, 20 MB: buffer peak 1500 bytes (limit 1502), peak of traced memory 0.04 MiB
+
+real	1m36.413s
+user	1m36.170s
+sys	0m0.202s

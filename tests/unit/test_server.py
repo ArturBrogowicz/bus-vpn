@@ -7,7 +7,7 @@ descriptor (a pipe) so that the selector can watch it. No root is needed.
 Sections: 1 login and WELCOME, 2 packets, 3 one client after the other, 4 stale packets,
 5 limits on connections that have not logged in, 6 errors of one connection, 7 errors that end
 the program, 8 shutdown, 9 start, 10 keepalive and dead peer detection, 11 which connection is
-closed to make room (per address), 12 the log under a flood.
+closed to make room (per address), 12 the log under a flood, 13 arbitrary input after the login.
 """
 
 from __future__ import annotations
@@ -28,8 +28,10 @@ from dataclasses import dataclass, field, replace
 from ipaddress import IPv4Address, IPv4Interface, IPv4Network
 from typing import TYPE_CHECKING, Any
 
+import hostile_stream
 import pytest
 from freeze import Freezer
+from hypothesis import HealthCheck, given, settings
 
 from busvpn import server as server_module
 from busvpn import session as session_module
@@ -1668,3 +1670,186 @@ def test_a_session_that_starts_and_ends_in_the_middle_of_a_flood_is_written_in_f
     assert len(log_lines(caplog, "session started: 'client1'", logging.INFO)) == 1
     assert len(log_lines(caplog, "session of 'client1' ended", logging.INFO)) == 1
     assert len(stranger_lines(caplog)) <= 10  # the flood itself was limited all the time
+
+
+# ---- 13. arbitrary input after the login (T17b) ----------------------------------------------
+# R6, D02, D03, D29: "everything received from the network is untrusted, also after
+# authentication". Section 6 has examples. Here client1 logs in at the real Server and then sends
+# anything at all, one TLS record of it (hostile_stream.py). hostile_stream.reference() says what a
+# program that follows the rules does with those bytes; the examples are compared with it.
+#
+# Each example has a server of its own, so that nothing of one example is left for the next. The
+# fixtures of the test (the configuration, the PKI, the log) are only read by the examples, which
+# is why the health check about function-scoped fixtures is switched off. deadline=None because an
+# example takes two logins and a few threads, and the time depends on the machine; the waits in it
+# have their own limits.
+
+TO_SERVER = hostile_stream.TO_SERVER
+SENTINEL = ipv4_packet(CLIENT_IP, SERVER_IP, ident=0xBEEF)  # always passes: the last packet sent
+HOSTILE_EXAMPLES = settings(
+    max_examples=100, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
+)
+
+
+@contextlib.contextmanager
+def serving(config: ServerConfig) -> Iterator[Running]:
+    """A Server in a thread for the length of one example. The loop must not have raised."""
+    tun = FakeTun()
+    server = Server(config, tun)
+    failure: list[BaseException] = []
+
+    def run() -> None:
+        try:
+            server.run()
+        except BaseException as exc:  # shown by the assertion below
+            failure.append(exc)
+
+    running = Running(server, tun, threading.Thread(target=run, daemon=True), failure)
+    running.thread.start()
+    try:
+        yield running
+    finally:
+        running.stop()
+        tun.close()
+    assert failure == [], "run() raised"
+
+
+def log_in_as(name: str, port: int, pki: Pki) -> Client:
+    plain = socket.create_connection(("127.0.0.1", port), timeout=TIMEOUT)
+    try:
+        context = client_context(pki.ca, *pki.client(name))
+        client = Client(context.wrap_socket(plain, server_hostname=SERVER_NAME))
+        client.welcome()
+        return client
+    except BaseException:
+        plain.close()
+        raise
+
+
+def logged_since(caplog: pytest.LogCaptureFixture, mark: int, text: str) -> bool:
+    return any(text in r.getMessage() for r in caplog.records[mark:])
+
+
+def read_the_end(client: Client, tun: FakeTun) -> list[Frame]:
+    """What the server sends until it ends the connection. The stream always ends with SENTINEL,
+    which the server writes to the device if it reads it as a frame. When that has happened the
+    server did not end the session where it had to, and the wait is over at once and not after
+    TIMEOUT: that keeps a failing example, and every step that hypothesis then takes to shrink
+    it, short."""
+    decoder, frames, end = FrameDecoder(), [], time.monotonic() + TIMEOUT
+    client.sock.settimeout(0.05)
+    while time.monotonic() < end:
+        assert SENTINEL not in tun.written, (
+            "the server did not end the session where the stream ends it: the last packet of "
+            "the stream reached the device"
+        )
+        try:
+            chunk = client.sock.recv(4096)
+        except TimeoutError:
+            continue
+        except (ssl.SSLError, ConnectionError):  # an end without close_notify
+            return frames
+        if not chunk:
+            return frames
+        frames += decoder.feed(chunk)
+    pytest.fail(f"the server did not end the connection within {TIMEOUT:g} s")
+
+
+def serve_hostile_input(
+    config: ServerConfig,
+    pki: Pki,
+    caplog: pytest.LogCaptureFixture,
+    seen: hostile_stream.Seen,
+    stream: bytes,
+) -> None:
+    """One example: client1 logs in and sends `stream` and then one good packet. Afterwards the
+    session is over in the way that the reference says, nothing wrong reached the TUN device, the
+    loop is alive and client2 logs in and sends a packet that reaches the device."""
+    stream += hostile_stream.data_frame(SENTINEL)
+    want = hostile_stream.reference(stream, TO_SERVER)
+    mark = len(caplog.records)
+    with serving(config) as running:
+        tun = running.tun
+        client = log_in_as("client1", running.port, pki)
+        try:
+            client.send(stream)
+            if want.kind == "open":
+                if want.complete:  # the good packet at the end is read as a frame: it arrives
+                    wait_until(lambda: len(tun.written) >= len(want.written), "every packet")
+                    assert not logged_since(caplog, mark, "session of 'client1' ended"), (
+                        "the session ended, but nothing in the stream may end it"
+                    )
+                frames: list[Frame] = []
+            else:
+                frames = read_the_end(client, tun)
+        finally:
+            client.sock.close()  # for an open session this is the end
+        wait_until(lambda: logged_since(caplog, mark, "session of 'client1' ended"), "the end")
+
+        # What the server told the peer, and what it logged as the reason.
+        if want.kind == "violation":
+            assert frames == [(FrameType.CLOSE, bytes([CloseReason.PROTOCOL_ERROR]))]
+            assert logged_since(caplog, mark, "protocol violation")
+        elif want.kind == "close":
+            assert want.reason is not None
+            assert frames == [], "a peer that says goodbye gets nothing back"
+            assert logged_since(caplog, mark, f"the client ended it: {want.reason.name}")
+        # What reached the TUN device: only packets that the rules allow, in order, and all of
+        # them unless the stream was refused as a whole.
+        written = list(tun.written)
+        hostile_stream.assert_sound(TO_SERVER, written)
+        if want.violation == "framing":  # the decoder discards the frames of that read
+            assert written == []
+        else:  # for a WELCOME the frames in front of it were handled
+            assert written == want.written
+        assert [r for r in caplog.records[mark:] if r.levelno >= logging.ERROR] == [], (
+            "the server logged an error, for example an internal error of one connection"
+        )
+
+        # The place is free, the loop works: another client logs in and a packet of it passes.
+        second = log_in_as("client2", running.port, pki)
+        try:
+            ping = ipv4_packet(CLIENT_IP, LAN_IP, ident=0xCAFE)
+            second.send(encode(FrameType.DATA, ping))
+            wait_until(lambda: ping in tun.written, "the packet of the second client")
+        finally:
+            second.sock.close()
+        assert running.thread.is_alive()
+    seen.record(want, written)
+
+
+def test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server(
+    config: ServerConfig, pki_copy: Pki, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG, logger="busvpn")
+    seen = hostile_stream.Seen()
+    sources, destinations = [CLIENT_IP, CLIENT_IP, "10.10.10.3"], [SERVER_IP, LAN_IP, "10.10.20.9"]
+
+    @HOSTILE_EXAMPLES
+    @given(stream=hostile_stream.frame_streams(sources, destinations))
+    def examples(stream: bytes) -> None:
+        serve_hostile_input(config, pki_copy, caplog, seen, stream)
+
+    examples()
+    # The guard against a test that proves nothing: every way of ending was seen, among them both
+    # kinds of violation, and packets did reach the device. Each of them is far more frequent than
+    # one example in 100 (a second WELCOME: about one in five).
+    assert seen.count("violation-framing") and seen.count("violation-welcome"), seen
+    assert seen.count("close") and seen.count("open-complete"), seen
+    assert seen.packets_written >= 10, seen
+
+
+def test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server(
+    config: ServerConfig, pki_copy: Pki, caplog: pytest.LogCaptureFixture
+) -> None:
+    caplog.set_level(logging.DEBUG, logger="busvpn")
+    seen = hostile_stream.Seen()
+    sources, destinations = [CLIENT_IP, CLIENT_IP, "10.10.10.3"], [SERVER_IP, LAN_IP, "10.10.20.9"]
+
+    @HOSTILE_EXAMPLES
+    @given(stream=hostile_stream.raw_streams(sources, destinations))
+    def examples(stream: bytes) -> None:
+        serve_hostile_input(config, pki_copy, caplog, seen, stream)
+
+    examples()
+    assert seen.count("violation") and seen.count("open-cut"), seen  # a frame that is cut off

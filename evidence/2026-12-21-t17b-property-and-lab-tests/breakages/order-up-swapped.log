@@ -1,0 +1,15 @@
+busvpn from: /tmp/scratch/break-q7F1BC/copies/order-up-swapped/src/busvpn/__init__.py
+F...                                                                     [100%]
+=================================== FAILURES ===================================
+_____ test_an_up_whose_rules_cannot_be_loaded_leaves_forwarding_as_it_was ______
+tests/integration/test_gateway_order.py:85: in test_an_up_whose_rules_cannot_be_loaded_leaves_forwarding_as_it_was
+    assert state(lab) == ("0", False), (
+E   AssertionError: after an up that failed at loading the rules, forwarding is 1 and the table is not loaded
+E   assert ('1', False) == ('0', False)
+E     
+E     At index 0 diff: '1' != '0'
+E     Use -v to get more diff
+=========================== short test summary info ============================
+FAILED tests/integration/test_gateway_order.py::test_an_up_whose_rules_cannot_be_loaded_leaves_forwarding_as_it_was
+1 failed, 3 passed in 7.78s
+

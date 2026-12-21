@@ -1,0 +1,53 @@
+busvpn from: /tmp/scratch/break-q7F1BC/copies/eviction-closes-the-oldest-of-all/src/busvpn/__init__.py
+F                                                                        [100%]
+=================================== FAILURES ===================================
+_ test_a_real_client_on_a_slow_line_logs_in_every_time_during_a_flood_from_one_address _
+tests/integration/test_flood.py:125: in test_a_real_client_on_a_slow_line_logs_in_every_time_during_a_flood_from_one_address
+    assert not failed, (
+E   AssertionError: 3 of 3 logins failed during the flood (exit code [3, 3, 3]); the first:
+E     busvpn: error: connection lost: the peer ended the connection while reading, no CLOSE frame
+E     
+E   assert not [Login(ok=False, seconds=0.33870649337768555, exit_code=3, log='busvpn: error: connection lost: the peer ended the con...783, exit_code=3, log='busvpn: error: connection lost: the peer ended the connection while reading, no CLOSE frame\n')]
+----------------------------- Captured stdout call -----------------------------
+round trip min/median/max 80.2/81.0/87.0 ms; baseline login 0.36 s, limit 2.76 s; logins [0.34, 0.34, 0.32] s; flood {'opened': 152, 'failed': 0, 'held_up': 0, 'seconds': 1.087, 'rate': 139.9, 'closed_by_server': 144, 'closed_young': 144, 'oldest_closed': 0.063, 'still_open': 8}
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-748/lab0/00-busvpn-server.log
+2026-12-21 01:02:34,441 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-21 01:02:34,442 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-21 01:02:36,153 INFO session started: 'client1' from 198.51.100.2:35716, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 01:02:36,272 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 01:02:36,418 WARNING connection from 203.0.113.1:41748 closed: 8 handshakes are pending, this is the oldest of the 8 from 203.0.113.1, closed to make room
+2026-12-21 01:02:36,419 WARNING connection from 203.0.113.1:41760 closed: 8 handshakes are pending, this is the oldest of the 8 from 203.0.113.1, closed to make room
+2026-12-21 01:02:36,426 WARNING connection from 203.0.113.1:41768 closed: 8 handshakes are pending, this is the oldest of the 8 from 203.0.113.1, closed to make room
+2026-12-21 01:02:36,433 WARNING connection from 203.0.113.1:41780 closed: 8 handshakes are pending, this is the oldest of the 8 from 203.0.113.1, closed to make room
+2026-12-21 01:02:36,441 WARNING connection from 203.0.113.1:41786 closed: 8 handshakes are pending, this is the oldest of the 8 from 203.0.113.1, closed to make room
+2026-12-21 01:02:36,447 WARNING connection from 203.0.113.1:41802 closed: 8 handshakes are pending, this is the oldest of the 8 from 203.0.113.1, closed to make room
+2026-12-21 01:02:36,455 WARNING connection from 203.0.113.1:41816 closed: 8 handshakes are pending, this is the oldest of the 8 from 203.0.113.1, closed to make room
+2026-12-21 01:02:36,461 WARNING connection from 203.0.113.1:41832 closed: 8 handshakes are pending, this is the oldest of the 8 from 203.0.113.1, closed to make room
+2026-12-21 01:02:36,469 WARNING connection from 203.0.113.1:41836 closed: 8 handshakes are pending, this is the oldest of the 8 from 203.0.113.1, closed to make room
+2026-12-21 01:02:36,476 WARNING connection from 203.0.113.1:41844 closed: 8 handshakes are pending, this is the oldest of the 8 from 203.0.113.1, closed to make room
+-------------------------- busvpn client, exit code 0 --------------------------
+/tmp/pytest-of-beton/pytest-748/lab0/01-busvpn-client.log
+2026-12-21 01:02:36,197 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-21 01:02:36,199 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-21 01:02:36,204 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-21 01:02:36,204 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-21 01:02:36,230 INFO session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 01:02:36,253 INFO closed TUN device tun0
+2026-12-21 01:02:36,253 INFO stopped on request
+--------------------------- flood 140/s, exit code 0 ---------------------------
+/tmp/pytest-of-beton/pytest-748/lab0/02-flood-140-s.log
+result: {"opened": 152, "failed": 0, "held_up": 0, "seconds": 1.087, "rate": 139.9, "closed_by_server": 144, "closed_young": 144, "oldest_closed": 0.063, "still_open": 8}
+-------------------------- busvpn client, exit code 3 --------------------------
+/tmp/pytest-of-beton/pytest-748/lab0/03-busvpn-client.log
+busvpn: error: connection lost: the peer ended the connection while reading, no CLOSE frame
+-------------------------- busvpn client, exit code 3 --------------------------
+/tmp/pytest-of-beton/pytest-748/lab0/04-busvpn-client.log
+busvpn: error: connection lost: the peer ended the connection while reading, no CLOSE frame
+-------------------------- busvpn client, exit code 3 --------------------------
+/tmp/pytest-of-beton/pytest-748/lab0/05-busvpn-client.log
+busvpn: error: connection lost: the peer ended the connection while reading, no CLOSE frame
+=========================== short test summary info ============================
+FAILED tests/integration/test_flood.py::test_a_real_client_on_a_slow_line_logs_in_every_time_during_a_flood_from_one_address
+1 failed in 6.89s
+

@@ -1,0 +1,17 @@
+.....                                                                    [100%]
+==================================== PASSES ====================================
+_ test_a_wan_cut_ends_both_sessions_nothing_leaks_and_the_tunnel_returns_after_the_repair _
+----------------------------- Captured stdout call -----------------------------
+the server ended the session 15.0 s after the cut
+the client ended the session 15.0 s after the cut
+the client was back 1.9 s after the repair
+___ test_a_server_killed_with_sigkill_and_started_again_gets_the_client_back ___
+----------------------------- Captured stdout call -----------------------------
+the client was back 0.9 s after the server listened again
+_ test_a_certificate_revoked_during_the_cut_is_a_final_answer_when_the_line_is_back _
+----------------------------- Captured stdout call -----------------------------
+the client ended 1.0 s after the repair
+_ test_a_place_taken_during_the_cut_makes_the_client_busy_when_the_line_is_back _
+----------------------------- Captured stdout call -----------------------------
+client1 ended 0.5 s after the repair
+5 passed in 84.73s (0:01:24)

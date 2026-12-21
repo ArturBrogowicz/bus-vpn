@@ -1,0 +1,9 @@
+.....................................................................    [100%]
+============================= slowest 6 durations ==============================
+3.22s call     tests/unit/test_server.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+2.97s call     tests/unit/test_server.py::test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+2.04s call     tests/unit/test_server.py::test_with_v_every_line_is_written_and_nothing_is_left_out
+1.83s call     tests/unit/test_server.py::test_a_peer_that_sends_keepalives_but_never_reads_keeps_its_session_and_gets_no_more_output
+1.81s setup    tests/unit/test_server.py::test_a_client_with_a_valid_certificate_gets_a_welcome_with_its_address
+1.62s call     tests/unit/test_server.py::test_a_client_that_sends_data_now_and_then_is_never_dead
+69 passed in 31.04s

@@ -1,0 +1,535 @@
+busvpn from: /tmp/scratch/break-lRnqh2/copies/client-passes-any-source/src/busvpn/__init__.py
+F.                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason _
+tests/unit/test_client.py:3333: in test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason
+    examples()
+tests/unit/test_client.py:3329: in examples
+    @given(stream=hostile_stream.frame_streams(SOURCES, DESTINATIONS))
+               ^^^
+tests/unit/test_client.py:3331: in examples
+    hear_hostile_server(config_file, pki_copy, tuns, caplog, seen, stream)
+tests/unit/test_client.py:3285: in hear_hostile_server
+    hostile_stream.assert_sound(TO_CLIENT, written)
+tests/unit/hostile_stream.py:287: in assert_sound
+    assert allowed.check(packet) is None, (
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E   AssertionError: a packet reached the device that the rule refuses: 4500001400000000400100000a0a0a030a0a0a02
+E   Failing test case: examples(
+E       stream=b'\x01\x00\x14E\x00\x00\x14\x00\x00\x00\x00@\x01\x00\x00\n\n\n\x01\n\n\n\x02\x01\x00\x14E\x00\x00\x14\x00\x00\x00\x00@\x01\x00\x00\n\n\n\x03\n\n\n\x02',
+E   )
+E   Explanation:
+E       This is the first line which was always and only run by failing test cases:
+E           /tmp/scratch/break-lRnqh2/copies/client-passes-any-source/tests/unit/hostile_stream.py:288
+------------------------------ Captured log call -------------------------------
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:40953 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:37047 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 60 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:37671 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1500 bytes: too large (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1088 bytes: not IPv4 (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (1 of this kind so far)
+DEBUG    busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 35 bytes: not IPv4 (2 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: too large: 1, not IPv4: 2, IP options: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:45375 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 20 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:38925 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:41013 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:39241 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 21 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:34017 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:41289 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:40261 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:41543 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 60 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:34445 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 25 bytes: not IPv4 (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 40 bytes: malformed (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1401 bytes: too large (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 448 bytes, dropped: not IPv4: 1, malformed: 1, too large: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:43993 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 25 bytes: not IPv4 (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 40 bytes: malformed (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1401 bytes: too large (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 448 bytes, dropped: not IPv4: 1, malformed: 1, too large: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:38261 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 25 bytes: not IPv4 (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 40 bytes: malformed (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1401 bytes: too large (1 of this kind so far)
+DEBUG    busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1401 bytes: too large (2 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: not IPv4: 1, malformed: 1, too large: 2; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:38391 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 25 bytes: not IPv4 (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1401 bytes: too large (1 of this kind so far)
+DEBUG    busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1401 bytes: too large (2 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 448 bytes, dropped: not IPv4: 1, too large: 2; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:43967 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 25 bytes: not IPv4 (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1401 bytes: too large (1 of this kind so far)
+DEBUG    busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1401 bytes: too large (2 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 448 bytes, dropped: not IPv4: 1, too large: 2; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:36101 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+WARNING  busvpn.client:client.py:185 the connection ended: the server is shutting down. Traffic for the tunnel is held back, not sent in the clear: tun-test and its routes stay
+INFO     busvpn.client:client.py:229 next attempt in 1 s
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:43987 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1442 bytes: IP options (1 of this kind so far)
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: IP options: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:41385 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1442 bytes: IP options (1 of this kind so far)
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: IP options: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:42829 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:32839 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:41307 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:46329 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 3 packets, 80 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:40477 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:46691 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 816 bytes: IP options (1 of this kind so far)
+DEBUG    busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (2 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: IP options: 2, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:43435 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (1 of this kind so far)
+DEBUG    busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (2 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: IP options: 2, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:46643 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (1 of this kind so far)
+DEBUG    busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (2 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: IP options: 2, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:36695 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (1 of this kind so far)
+DEBUG    busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (2 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: IP options: 2, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:45039 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (1 of this kind so far)
+DEBUG    busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (2 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: IP options: 2, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:40805 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 24 bytes: IP options (1 of this kind so far)
+DEBUG    busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (2 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: IP options: 2, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:33631 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 60 bytes, dropped: IP options: 1, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:42677 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 60 bytes, dropped: IP options: 1, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:34017 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 60 bytes, dropped: IP options: 1, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:35809 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 21 bytes: bad destination (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 384 bytes: malformed (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 37 bytes: not IPv4 (1 of this kind so far)
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 20 bytes, dropped: bad destination: 1, malformed: 1, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:32807 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 60 bytes, dropped: IP options: 1, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:37195 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 60 bytes, dropped: IP options: 1, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:38403 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 40 bytes, dropped: IP options: 1, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:41383 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 40 bytes, dropped: IP options: 1, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:45755 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 40 bytes, dropped: IP options: 1, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:45759 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 1399 bytes: IP options (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 40 bytes, dropped: IP options: 1, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:42557 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 24 bytes: IP options (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 40 bytes, dropped: IP options: 1, not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:44635 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 126 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 3 packets, 60 bytes, dropped: not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:42269 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 5 packets, 120 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:44187 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 5 packets, 120 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:42995 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 5 packets, 120 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:37715 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 4 packets, 100 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:32931 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 3 packets, 80 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:37577 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 3 packets, 80 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:33649 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 80 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:44085 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 60 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:39165 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 20 bytes: not IPv4 (1 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 60 bytes, dropped: not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:43925 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:36127 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 3 packets, 80 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:41549 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 3 packets, 80 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:35441 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 3 packets, 81 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:40449 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 3 packets, 80 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:39015 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 3 packets, 80 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:41889 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 3 packets, 80 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:33985 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 3 packets, 80 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+=========================== short test summary info ============================
+FAILED tests/unit/test_client.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason
+1 failed, 1 passed, 155 deselected in 11.83s
+

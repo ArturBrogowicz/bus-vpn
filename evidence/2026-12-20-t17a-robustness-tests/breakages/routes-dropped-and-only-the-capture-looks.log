@@ -1,0 +1,57 @@
+busvpn from: /tmp/scratch/brk/copies/routes-dropped-and-only-the-capture-looks/src/busvpn/__init__.py
+F                                                                        [100%]
+=================================== FAILURES ===================================
+E   AssertionError: a private address in the clear, client side
+    assert 3 == 0
+     +  where 3 = private_frames(<integration.tools.Pcap object at 0x7fdaad60a710>, None, 1797806707.0888026)
+----------------------------- Captured stdout call -----------------------------
+the server ended the session 15.0 s after the cut
+the client ended the session 15.0 s after the cut
+the client was back 2.0 s after the repair
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-638/lab0/00-busvpn-server.log
+2026-12-20 23:44:36,514 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:44:36,514 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:44:36,769 INFO session started: 'client1' from 198.51.100.2:52716, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 23:44:53,069 INFO session of 'client1' ended: connection lost: nothing has arrived from the client for 15 s, the network or the client is probably down. to client: 6 packets, 504 bytes, dropped: none; from client: 6 packets, 504 bytes, dropped: none; lasted 16 s
+2026-12-20 23:45:06,079 INFO session started: 'client1' from 198.51.100.2:57796, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 23:45:07,036 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 6 packets, 504 bytes, dropped: none; from client: 6 packets, 504 bytes, dropped: none; lasted 1 s
+------------------------- tcpdump wan/c0, exit code 0 --------------------------
+/tmp/pytest-of-beton/pytest-638/lab0/01-tcpdump-wan-c0.log
+tcpdump: listening on c0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+90 packets captured
+90 packets received by filter
+0 packets dropped by kernel
+------------------------- tcpdump wan/s0, exit code 0 --------------------------
+/tmp/pytest-of-beton/pytest-638/lab0/02-tcpdump-wan-s0.log
+tcpdump: listening on s0, link-type EN10MB (Ethernet), snapshot length 262144 bytes
+77 packets captured
+77 packets received by filter
+0 packets dropped by kernel
+-------------------------- busvpn client, exit code 0 --------------------------
+/tmp/pytest-of-beton/pytest-638/lab0/03-busvpn-client.log
+2026-12-20 23:44:36,771 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:44:36,773 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:44:36,777 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:44:36,777 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:44:53,069 INFO session ended: to server: 9 packets, 756 bytes, dropped: none; from server: 6 packets, 504 bytes, dropped: none; lasted 16 s
+2026-12-20 23:44:53,069 WARNING the connection ended: connection lost: nothing has arrived from the server for 15 s, the network or the server is probably down. Traffic for the tunnel is held back, not sent in the clear: tun0 and its routes stay
+2026-12-20 23:44:53,071 INFO next attempt in 1 s
+2026-12-20 23:45:04,072 WARNING attempt 1 failed: cannot reach the server 203.0.113.2:8443: timed out
+2026-12-20 23:45:04,072 INFO next attempt in 2 s
+2026-12-20 23:45:06,081 INFO 3 packets were thrown away that waited for the tunnel
+2026-12-20 23:45:06,082 INFO connected again after 13 s without a tunnel, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 23:45:07,034 INFO session ended: to server: 6 packets, 504 bytes, dropped: none; from server: 6 packets, 504 bytes, dropped: none; lasted 1 s
+2026-12-20 23:45:07,049 INFO closed TUN device tun0
+2026-12-20 23:45:07,049 INFO stopped on request
+----------------------- tcpdump client/tun0, exit code 0 -----------------------
+/tmp/pytest-of-beton/pytest-638/lab0/04-tcpdump-client-tun0.log
+tcpdump: listening on tun0, link-type RAW (Raw IP), snapshot length 262144 bytes
+30 packets captured
+30 packets received by filter
+0 packets dropped by kernel
+/tmp/scratch/brk/copies/routes-dropped-and-only-the-capture-looks/tests/integration/test_reconnect.py:188: AssertionError: a private address in the clear, client side
+=========================== short test summary info ============================
+FAILED tests/integration/test_reconnect.py::test_a_wan_cut_ends_both_sessions_nothing_leaks_and_the_tunnel_returns_after_the_repair
+1 failed, 4 deselected in 36.26s
+

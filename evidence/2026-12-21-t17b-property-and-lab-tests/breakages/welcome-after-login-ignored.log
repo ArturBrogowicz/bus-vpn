@@ -1,0 +1,716 @@
+busvpn from: /tmp/scratch/break-lRnqh2/copies/welcome-after-login-ignored/src/busvpn/__init__.py
+FF                                                                       [100%]
+=================================== FAILURES ===================================
+_ test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server _
+tests/unit/test_server.py:1833: in test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+    examples()
+tests/unit/test_server.py:1829: in examples
+    @given(stream=hostile_stream.frame_streams(sources, destinations))
+               ^^^
+tests/unit/test_server.py:1831: in examples
+    serve_hostile_input(config, pki_copy, caplog, seen, stream)
+tests/unit/test_server.py:1784: in serve_hostile_input
+    frames = read_the_end(client, tun)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+tests/unit/test_server.py:1742: in read_the_end
+    assert SENTINEL not in tun.written, (
+E   AssertionError: the server did not end the session where the stream ends it: the last packet of the stream reached the device
+E   assert b'E\x00\x00(\xbe\xef\x00\x00@\x11\x00\x00\n\n\n\x02\n\n\n\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00' not in [b'E\x00\x00(\xbe\xef\x00\x00@\x11\x00\x00\n\n\n\x02\n\n\n\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00']
+E    +  where [b'E\x00\x00(\xbe\xef\x00\x00@\x11\x00\x00\n\n\n\x02\n\n\n\x01\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00\x00'] = <test_server.FakeTun object at 0x7f8dedf79ad0>.written
+E   Failing test case: examples(
+E       stream=b'\x02\x00\x0c\x01\n\n\n\x02\x18\n\n\n\x01\x05x',
+E   )
+E   Explanation:
+E       This is the first line which was always and only run by failing test cases:
+E           /tmp/scratch/break-lRnqh2/copies/welcome-after-login-ignored/tests/unit/hostile_stream.py:277
+E       (and 5 more with settings.verbosity >= verbose)
+------------------------------ Captured log call -------------------------------
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:33915 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:46806, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:46808, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:34299 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:40724, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 2 packets, 60 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:40734, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:38279 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:46836, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 2 packets, 340 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:43207 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:36918, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 3 packets, 640 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:36930, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:44367 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:52756, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 2 packets, 340 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:43763 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:59560, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+WARNING  busvpn.session:session.py:144 session 'client1': dropped inbound packet of 33 bytes: not IPv4 (1 of this kind so far)
+WARNING  busvpn.session:session.py:144 session 'client1': dropped inbound packet of 135 bytes: bad source (1 of this kind so far)
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: not IPv4: 1, bad source: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:59570, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:39081 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:60368, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:60372, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:43049 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:44316, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+WARNING  busvpn.session:session.py:144 session 'client1': dropped inbound packet of 33 bytes: not IPv4 (1 of this kind so far)
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 2 packets, 61 bytes, dropped: not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:44332, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:45769 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:55488, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+WARNING  busvpn.session:session.py:144 session 'client1': dropped inbound packet of 33 bytes: not IPv4 (1 of this kind so far)
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 2 packets, 61 bytes, dropped: not IPv4: 1; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:55500, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:46829 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:48410, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 2 packets, 340 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:38437 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:40086, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 2 packets, 340 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:40171 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:51688, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 2 packets, 60 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:38331 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:56106, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 2 packets, 60 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:35525 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:39632, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 2 packets, 60 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:39644, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:36041 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:58430, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 2 packets, 60 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:58432, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:35301 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:37192, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: protocol violation: unknown frame type 120. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:37204, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:41619 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:34184, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: protocol violation: KEEPALIVE frame with 1024 payload bytes, expected exactly 0. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:34198, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:37205 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:57496, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: protocol violation: CLOSE frame with 3 payload bytes, expected exactly 1. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:57510, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:36685 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:41358, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: protocol violation: KEEPALIVE frame with 4 payload bytes, expected exactly 0. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:41366, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:45347 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:34050, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: protocol violation: DATA frame with 0 payload bytes, expected 20 to 1500. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:34062, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:40373 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:43902, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: protocol violation: KEEPALIVE frame with 2 payload bytes, expected exactly 0. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:43906, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:39209 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:40202, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 2 packets, 60 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:43391 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:34060, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: protocol violation: DATA frame with 2 payload bytes, expected 20 to 1500. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:34068, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:33493 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:37716, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: protocol violation: KEEPALIVE frame with 284 payload bytes, expected exactly 0. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:37724, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:35011 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:59954, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: the client ended it: BUSY. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:59958, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:40627 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:58046, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: the client ended it: REPLACED. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 20 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:58054, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:41529 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:55494, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: the client ended it: REPLACED. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:55504, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:45793 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:45372, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: the client ended it: BUSY. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:45382, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:34433 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:60408, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: the client ended it: BUSY. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 20 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:60410, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:43191 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:54858, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: the client ended it: BUSY. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:54872, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:33807 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:36854, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: the client ended it: REPLACED. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:36856, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:39529 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:33460, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: the client ended it: BUSY. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:33470, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:35045 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:48470, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: the client ended it: REPLACED. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:48482, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:33777 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:35666, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: the client ended it: REPLACED. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 20 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:35676, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:40641 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:56580, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: the client ended it: PROTOCOL_ERROR. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:56590, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:34337 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:42804, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: protocol violation: unknown frame type 128. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:42816, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:44483 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:48350, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: protocol violation: WELCOME frame with 15 payload bytes, expected exactly 12. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:48364, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:44159 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:38794, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: protocol violation: KEEPALIVE frame with 3100 payload bytes, expected exactly 0. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:38802, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:45449 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:35738, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 2 packets, 60 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:42661 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:48586, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:36557 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:55002, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:55016, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:43841 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:49074, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:49078, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:42961 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:36746, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: protocol violation: unknown frame type 128. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:36758, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:46723 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:48932, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:48938, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:33641 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:46046, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: protocol violation: unknown frame type 128. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client2' from 127.0.0.1:46050, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client2' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:37179 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:34730, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 1 packets, 40 bytes, dropped: none; lasted 0 s
+INFO     busvpn.server:server.py:441 server stopped
+_ test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason _
+tests/unit/test_client.py:3333: in test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason
+    examples()
+tests/unit/test_client.py:3329: in examples
+    @given(stream=hostile_stream.frame_streams(SOURCES, DESTINATIONS))
+               ^^^
+tests/unit/test_client.py:3331: in examples
+    hear_hostile_server(config_file, pki_copy, tuns, caplog, seen, stream)
+tests/unit/test_client.py:3278: in hear_hostile_server
+    assert end is not None, (
+E   AssertionError: the client went on after a final answer: with a new attempt, or it handled the frames behind the end
+E   assert None is not None
+E   Failing test case: examples(
+E       stream=b'\x02\x00\x0c\x01\n\n\n\x02\x18\n\n\n\x01\x05x',
+E   )
+E   Explanation:
+E       This is the first line which was always and only run by failing test cases:
+E           /tmp/scratch/break-lRnqh2/copies/welcome-after-login-ignored/tests/unit/hostile_stream.py:215
+E       (and 9 more with settings.verbosity >= verbose)
+------------------------------ Captured log call -------------------------------
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:37167 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:40045 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 60 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:33195 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:46465 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 60 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:33573 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 61 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:37639 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 61 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:40999 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 61 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:38431 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 3 packets, 82 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:43185 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:35715 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+WARNING  busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 22 bytes: not IPv4 (1 of this kind so far)
+DEBUG    busvpn.session:session.py:144 session 'vpn.bus.lab': dropped inbound packet of 49 bytes: not IPv4 (2 of this kind so far)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: not IPv4: 2; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:35079 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 61 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:35465 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 61 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:38551 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 61 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:42181 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 61 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:38557 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 61 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:43543 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 60 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:44949 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 60 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:41229 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 60 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:46523 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 2 packets, 60 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:34725 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:44049 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:44519 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:41427 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+WARNING  busvpn.client:client.py:185 the connection ended: the server is shutting down. Traffic for the tunnel is held back, not sent in the clear: tun-test and its routes stay
+INFO     busvpn.client:client.py:229 next attempt in 1 s
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:40845 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:35919 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+WARNING  busvpn.client:client.py:185 the connection ended: the server is shutting down. Traffic for the tunnel is held back, not sent in the clear: tun-test and its routes stay
+INFO     busvpn.client:client.py:229 next attempt in 1 s
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:36327 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:37781 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:44009 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:40207 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 0 packets, 0 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.routes:routes.py:80 route added: 10.10.20.0/24 dev tun-test
+DEBUG    busvpn.routes:routes.py:109 routes checked: no route leads around tun-test
+INFO     busvpn.routes:routes.py:163 watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun-test ends the client
+INFO     busvpn.client:client.py:244 connected to 127.0.0.1:46169 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+INFO     busvpn.client:client.py:468 session ended: to server: 0 packets, 0 bytes, dropped: none; from server: 1 packets, 40 bytes, dropped: none; lasted 0 s
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.client:client.py:170 stopped on request
+=========================== short test summary info ============================
+FAILED tests/unit/test_server.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+FAILED tests/unit/test_client.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason
+2 failed, 224 deselected in 6.81s
+

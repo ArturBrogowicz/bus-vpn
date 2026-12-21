@@ -1,0 +1,27 @@
+busvpn from: /tmp/scratch/brk/copies/every-end-is-code-4/src/busvpn/__init__.py
+F                                                                        [100%]
+=================================== FAILURES ===================================
+E   AssertionError: exit code is not 3
+      --- log of busvpn client (/tmp/pytest-of-beton/pytest-632/lab0/01-busvpn-client.log) ---
+      busvpn: error: cannot reach the server 203.0.113.2:8443: Connection refused
+    assert 4 == 3
+     +  where 4 = wait_exit(timeout=15)
+     +    where wait_exit = <busvpn client pid=782431 in client>.wait_exit
+----------------------- ip monitor client, still running -----------------------
+/tmp/pytest-of-beton/pytest-632/lab0/00-ip-monitor-client.log
+3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether fa:5f:99:ba:10:c6 brd ff:ff:ff:ff:ff:ff
+4: probe0@probe1: <BROADCAST,MULTICAST,M-DOWN> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 16:7d:d1:d2:9a:45 brd ff:ff:ff:ff:ff:ff
+Deleted 4: probe0@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether 16:7d:d1:d2:9a:45 brd ff:ff:ff:ff:ff:ff
+Deleted 3: probe1@NONE: <BROADCAST,MULTICAST> mtu 1500 qdisc noop state DOWN group default 
+    link/ether fa:5f:99:ba:10:c6 brd ff:ff:ff:ff:ff:ff
+-------------------------- busvpn client, exit code 4 --------------------------
+/tmp/pytest-of-beton/pytest-632/lab0/01-busvpn-client.log
+busvpn: error: cannot reach the server 203.0.113.2:8443: Connection refused
+/tmp/scratch/brk/copies/every-end-is-code-4/tests/integration/test_reconnect.py:325: AssertionError: exit code is not 3
+=========================== short test summary info ============================
+FAILED tests/integration/test_reconnect.py::test_the_first_attempt_without_a_server_ends_with_code_3_and_changes_nothing
+1 failed, 4 deselected in 3.90s
+

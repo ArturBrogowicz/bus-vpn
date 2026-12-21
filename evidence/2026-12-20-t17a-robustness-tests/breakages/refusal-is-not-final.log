@@ -1,0 +1,47 @@
+busvpn from: /tmp/scratch/brk/copies/refusal-is-not-final/src/busvpn/__init__.py
+F                                                                        [100%]
+=================================== FAILURES ===================================
+busvpn client did not exit within 10 s
+--- log of busvpn client (/tmp/pytest-of-beton/pytest-631/lab0/01-busvpn-client.log) ---
+2026-12-20 23:40:02,381 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:40:02,382 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:40:02,386 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:40:02,386 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:40:17,868 INFO session ended: to server: 3 packets, 252 bytes, dropped: none; from server: 3 packets, 252 bytes, dropped: none; lasted 15 s
+2026-12-20 23:40:17,868 WARNING the connection ended: connection lost: nothing has arrived from the server for 15 s, the network or the server is probably down. Traffic for the tunnel is held back, not sent in the clear: tun0 and its routes stay
+2026-12-20 23:40:17,868 INFO next attempt in 1 s
+2026-12-20 23:40:18,873 WARNING attempt 1 failed: The peer refused our certificate: it has been revoked.
+2026-12-20 23:40:18,874 INFO next attempt in 2 s
+2026-12-20 23:40:20,881 WARNING attempt 2 failed: The peer refused our certificate: it has been revoked.
+2026-12-20 23:40:20,881 INFO next attempt in 4 s
+2026-12-20 23:40:24,889 WARNING attempt 3 failed: The peer refused our certificate: it has been revoked.
+2026-12-20 23:40:24,889 INFO next attempt in 8 s
+------------------------- busvpn server, still running -------------------------
+/tmp/pytest-of-beton/pytest-631/lab0/00-busvpn-server.log
+2026-12-20 23:40:02,186 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-20 23:40:02,187 INFO listening on 0.0.0.0:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-20 23:40:02,378 INFO session started: 'client1' from 198.51.100.2:36832, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-20 23:40:17,868 INFO session of 'client1' ended: connection lost: nothing has arrived from the client for 15 s, the network or the client is probably down. to client: 3 packets, 252 bytes, dropped: none; from client: 3 packets, 252 bytes, dropped: none; lasted 15 s
+2026-12-20 23:40:18,873 WARNING connection from 198.51.100.2:53006 closed: The peer's certificate was refused: it has been revoked.
+2026-12-20 23:40:20,881 WARNING connection from 198.51.100.2:53010 closed: The peer's certificate was refused: it has been revoked.
+2026-12-20 23:40:24,889 WARNING connection from 198.51.100.2:35762 closed: The peer's certificate was refused: it has been revoked.
+------------------------- busvpn client, still running -------------------------
+/tmp/pytest-of-beton/pytest-631/lab0/01-busvpn-client.log
+2026-12-20 23:40:02,381 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-20 23:40:02,382 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-20 23:40:02,386 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-20 23:40:02,386 INFO connected to 203.0.113.2:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-20 23:40:17,868 INFO session ended: to server: 3 packets, 252 bytes, dropped: none; from server: 3 packets, 252 bytes, dropped: none; lasted 15 s
+2026-12-20 23:40:17,868 WARNING the connection ended: connection lost: nothing has arrived from the server for 15 s, the network or the server is probably down. Traffic for the tunnel is held back, not sent in the clear: tun0 and its routes stay
+2026-12-20 23:40:17,868 INFO next attempt in 1 s
+2026-12-20 23:40:18,873 WARNING attempt 1 failed: The peer refused our certificate: it has been revoked.
+2026-12-20 23:40:18,874 INFO next attempt in 2 s
+2026-12-20 23:40:20,881 WARNING attempt 2 failed: The peer refused our certificate: it has been revoked.
+2026-12-20 23:40:20,881 INFO next attempt in 4 s
+2026-12-20 23:40:24,889 WARNING attempt 3 failed: The peer refused our certificate: it has been revoked.
+2026-12-20 23:40:24,889 INFO next attempt in 8 s
+/tmp/scratch/brk/copies/refusal-is-not-final/tests/integration/harness.py:260: Failed: busvpn client did not exit within 10 s
+=========================== short test summary info ============================
+FAILED tests/integration/test_reconnect.py::test_a_certificate_revoked_during_the_cut_is_a_final_answer_when_the_line_is_back
+1 failed, 4 deselected in 29.96s
+

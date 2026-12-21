@@ -1,0 +1,55 @@
+................                                                         [100%]
+============================== slowest durations ===============================
+33.22s call     tests/integration/test_reconnect.py::test_a_wan_cut_ends_both_sessions_nothing_leaks_and_the_tunnel_returns_after_the_repair
+17.33s call     tests/integration/test_reconnect.py::test_a_place_taken_during_the_cut_makes_the_client_busy_when_the_line_is_back
+16.84s call     tests/integration/test_reconnect.py::test_a_certificate_revoked_during_the_cut_is_a_final_answer_when_the_line_is_back
+7.09s call     tests/integration/test_reconnect.py::test_a_server_killed_with_sigkill_and_started_again_gets_the_client_back
+3.09s call     tests/integration/test_route_watch.py::test_changes_that_leave_the_private_networks_in_the_tunnel_do_not_end_the_client
+2.85s setup    tests/integration/test_reconnect.py::test_a_wan_cut_ends_both_sessions_nothing_leaks_and_the_tunnel_returns_after_the_repair
+1.82s call     tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[pause-between-attempts]
+1.80s call     tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[connect-that-waits]
+1.76s call     tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[tls-handshake]
+1.10s setup    tests/integration/test_reconnect.py::test_a_server_killed_with_sigkill_and_started_again_gets_the_client_back
+1.10s setup    tests/integration/test_reconnect.py::test_a_certificate_revoked_during_the_cut_is_a_final_answer_when_the_line_is_back
+1.09s setup    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[pause-between-attempts]
+1.09s setup    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[connect-that-waits]
+1.09s setup    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[two-halves-of-the-lan]
+1.09s setup    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[policy-rule-to-another-table]
+1.09s setup    tests/integration/test_reconnect.py::test_the_first_attempt_without_a_server_ends_with_code_3_and_changes_nothing
+1.09s setup    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[tls-handshake]
+1.09s setup    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[our-route-deleted]
+1.09s setup    tests/integration/test_reconnect.py::test_a_place_taken_during_the_cut_makes_the_client_busy_when_the_line_is_back
+1.09s setup    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[rule-that-makes-the-check-fail]
+1.09s setup    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[tun0-set-down]
+1.09s setup    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[part-of-the-tunnel-network]
+1.09s setup    tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[host-route]
+1.09s setup    tests/integration/test_route_watch.py::test_changes_that_leave_the_private_networks_in_the_tunnel_do_not_end_the_client
+1.04s call     tests/integration/test_reconnect.py::test_the_first_attempt_without_a_server_ends_with_code_3_and_changes_nothing
+0.85s call     tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[rule-that-makes-the-check-fail]
+0.82s call     tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[policy-rule-to-another-table]
+0.79s call     tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[host-route]
+0.78s call     tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[our-route-deleted]
+0.77s call     tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[two-halves-of-the-lan]
+0.76s call     tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[part-of-the-tunnel-network]
+0.75s call     tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[tun0-set-down]
+0.28s teardown tests/integration/test_route_watch.py::test_changes_that_leave_the_private_networks_in_the_tunnel_do_not_end_the_client
+0.28s teardown tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[tls-handshake]
+0.27s teardown tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[host-route]
+0.27s teardown tests/integration/test_reconnect.py::test_the_first_attempt_without_a_server_ends_with_code_3_and_changes_nothing
+0.26s teardown tests/integration/test_reconnect.py::test_a_wan_cut_ends_both_sessions_nothing_leaks_and_the_tunnel_returns_after_the_repair
+0.26s teardown tests/integration/test_reconnect.py::test_a_place_taken_during_the_cut_makes_the_client_busy_when_the_line_is_back
+0.26s teardown tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[rule-that-makes-the-check-fail]
+0.26s teardown tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[part-of-the-tunnel-network]
+0.26s teardown tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[two-halves-of-the-lan]
+0.26s teardown tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[our-route-deleted]
+0.26s teardown tests/integration/test_reconnect.py::test_a_server_killed_with_sigkill_and_started_again_gets_the_client_back
+0.26s teardown tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[tun0-set-down]
+0.26s teardown tests/integration/test_reconnect.py::test_a_certificate_revoked_during_the_cut_is_a_final_answer_when_the_line_is_back
+0.26s teardown tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[connect-that-waits]
+0.25s teardown tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_and_leaves_nothing_behind[policy-rule-to-another-table]
+0.05s teardown tests/integration/test_route_watch.py::test_a_route_around_the_tunnel_ends_the_client_in_every_state_of_a_reconnect[pause-between-attempts]
+16 passed in 113.65s (0:01:53)
+
+real	1m53.916s
+user	0m12.717s
+sys	0m5.348s

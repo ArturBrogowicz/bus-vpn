@@ -13,7 +13,7 @@ Sections: 1 login and the order of things, 2 packets, 3 how a connection ends (f
 4 signals in each phase, 5 passphrase and key log, 6 certificate and key from the command line,
 7 routes, 8 keepalive and dead peer detection, 9 the connection breaks and the client connects
 again (D32), 10 signals during an interruption and in the set-up, 11 the routes are watched
-while the client runs (D33).
+while the client runs (D33), 12 arbitrary input from the server after the login.
 
 `ip` is a fake (fake_ip.FakeIp) that keeps a routing table, and the fake TUN device tells it what
 the kernel does: a route for the address of the device when it opens, and the removal of every
@@ -43,9 +43,11 @@ from pathlib import Path
 from types import SimpleNamespace
 from typing import TYPE_CHECKING, Any
 
+import hostile_stream
 import pytest
 from fake_ip import DEFAULT_TABLE, FakeIp, Route, done
 from freeze import Freezer
+from hypothesis import HealthCheck, given, settings
 
 from busvpn import cli, routes
 from busvpn import client as client_module
@@ -3143,3 +3145,214 @@ def test_an_ip_that_fails_while_the_client_runs_ends_it_too(
 
     assert run_cli(client_argv(config_file(server.port)), during, then=signal.SIGTERM) == 1
     assert says_why_the_vpn_stopped(capsys.readouterr().err, "route show' did not finish within")
+
+
+# ---- 12. arbitrary input from the server after the login (T17b) -------------------------------
+# R6, D29, D32: "everything received from the network is untrusted", also from the server whose
+# certificate was checked. A scripted server logs the client in with a valid WELCOME and then sends
+# anything at all, one TLS record of it (hostile_stream.py). hostile_stream.reference() says what a
+# client that follows the rules does with those bytes; the examples are compared with it.
+#
+# The fixtures of the test are only read by the examples (hence no health check about them).
+# deadline=None because an example is a whole login with threads and the time depends on the
+# machine; the waits in it have their own limits.
+
+TO_CLIENT = hostile_stream.TO_CLIENT
+SENTINEL = ipv4_packet(SERVER_IP, CLIENT_IP, ident=0xBEEF)  # always passes: the last packet sent
+HOSTILE_EXAMPLES = settings(
+    max_examples=100, deadline=None, suppress_health_check=[HealthCheck.function_scoped_fixture]
+)
+
+
+def hostile_server(stream: bytes, stay: bool, logged_in: Callable[[], object]) -> Behaviour:
+    """WELCOME, and when the client has opened its device (it is logged in) the stream in one TLS
+    record. Then wait for the client, or close the connection without a goodbye."""
+
+    def behave(script: Scripted, sock: socket.socket) -> None:
+        tls = script.handshake(sock)
+        tls.sendall(welcome_frame())
+        end = time.monotonic() + TIMEOUT
+        while not logged_in() and time.monotonic() < end:
+            time.sleep(0.005)
+        tls.sendall(stream)
+        if stay:
+            script.listen_until_the_end(tls)
+        else:
+            tls.close()
+
+    return behave
+
+
+def run_client_until(
+    config: Any, ctx: ssl.SSLContext, stop_when: Callable[[], object]
+) -> link_module.LinkClosed | None:
+    """run_client() in this thread. Returns the LinkClosed that ended it, or None when it ended
+    by the SIGTERM that a driver thread sends as soon as `stop_when()` holds. Whatever else comes
+    out of the client is not caught: it is the failure that the examples look for."""
+    client_module.end_on_signal()  # a second signal does nothing, so once for every run
+    main = threading.get_ident()
+    over = threading.Event()  # the client has ended
+
+    def driver() -> None:
+        try:
+            end = time.monotonic() + TIMEOUT
+            while not over.is_set() and time.monotonic() < end:
+                if stop_when():
+                    break
+                time.sleep(0.005)
+        finally:  # whatever went wrong here, the client must not be left running
+            if not over.is_set():
+                signal.pthread_kill(main, signal.SIGTERM)
+
+    def too_slow(number: int, frame: object) -> None:
+        raise AssertionError("the client did not end")
+
+    signal.signal(signal.SIGALRM, too_slow)
+    signal.alarm(20)
+    thread = threading.Thread(target=driver, daemon=True)
+    thread.start()
+    try:
+        client_module.run_client(config, ctx)
+    except link_module.LinkClosed as end:
+        return end
+    finally:
+        over.set()
+        signal.alarm(0)
+        thread.join(TIMEOUT)
+    return None
+
+
+def hear_hostile_server(
+    config_file: Callable[..., Path],
+    pki: Pki,
+    tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
+    seen: hostile_stream.Seen,
+    stream: bytes,
+) -> None:
+    """One example: the client logs in at a server that then sends `stream` and one good packet.
+    It ends in the way that the reference says, with a reason, and nothing forbidden reaches its
+    TUN device."""
+    from busvpn.config import load_client_config
+
+    stream += hostile_stream.data_frame(SENTINEL)
+    want = hostile_stream.reference(stream, TO_CLIENT)
+    final = want.kind == "violation" or (
+        want.kind == "close" and want.reason is not CloseReason.SHUTDOWN
+    )
+    mark = len(caplog.records)
+    tuns.opened.clear()
+
+    def logged(text: str) -> bool:
+        return any(text in r.getMessage() for r in caplog.records[mark:])
+
+    # The server stays until the client has said goodbye, unless the stream is cut off in the middle
+    # of a frame: then it ends the connection, which is also what lets the test know that the client
+    # has handled everything.
+    stay = not (want.kind == "open" and not want.complete)
+    script = Scripted(pki, hostile_server(stream, stay, lambda: tuns.opened))
+    try:
+        config = load_client_config(config_file(script.port))
+        ctx = client_context(config.ca, config.cert, config.key)
+        # When may the signal end the client? A client that has to end by itself gets it only if it
+        # goes on, which is the fault: with a new attempt, or by handling the last packet of the
+        # stream, which the client writes to the device if it reads it as a frame (so a client that
+        # does not stop where the stream ends it is found at once and not after TIMEOUT, which
+        # keeps a failing example and every step of its shrinking short). The others have handled
+        # everything.
+        stop_when: Callable[[], object]
+        if final:
+            stop_when = lambda: (  # noqa: E731
+                logged("next attempt in") or (tuns.opened and SENTINEL in tuns.opened[0].written)
+            )
+        elif want.kind == "open" and want.complete:
+            stop_when = lambda: (  # noqa: E731
+                tuns.opened and len(tuns.opened[0].written) >= len(want.written)
+            )
+        else:
+            stop_when = lambda: logged("the connection ended")  # noqa: E731
+        end = run_client_until(config, ctx, stop_when)
+
+        device = tuns.opened[0]
+        if final:
+            assert end is not None, (
+                "the client went on after a final answer: with a new attempt, or it handled "
+                "the frames behind the end"
+            )
+        assert device.closed, "the client left its device open"
+        assert [r for r in caplog.records[mark:] if r.levelno >= logging.ERROR] == []
+        written = list(device.written)
+        hostile_stream.assert_sound(TO_CLIENT, written)
+        if want.violation == "framing":  # the decoder discards the frames of that read
+            assert written == []
+        else:  # for a WELCOME the frames in front of it were handled
+            assert written == want.written
+        if final:
+            assert end is not None
+            assert end.final, f"not final (D32): {end}"
+            assert not logged("next attempt in")
+            if want.kind == "violation":
+                assert "the server broke the protocol" in str(end)
+                wait_until(lambda: script.received, "the goodbye")
+                assert script.received == [(FrameType.CLOSE, bytes([CloseReason.PROTOCOL_ERROR]))]
+        else:
+            assert end is None, f"the client ended with {end}"
+            if want.kind == "close":
+                assert logged("the server is shutting down")
+            elif want.complete:
+                assert not logged("the connection ended"), "nothing in the stream may end it"
+                wait_until(lambda: script.received, "the goodbye")
+                assert script.received[-1] == (FrameType.CLOSE, bytes([CloseReason.SHUTDOWN]))
+            else:
+                assert logged("the connection ended: connection lost")
+    finally:
+        script.close()
+    seen.record(want, written)
+
+
+# The addresses that the scripted server uses for its packets: half of them the allowed ones.
+SOURCES, DESTINATIONS = (
+    [SERVER_IP, LAN_IP, LAN_IP, "10.10.10.3"],
+    [CLIENT_IP, CLIENT_IP, "10.10.20.9"],
+)
+
+
+def test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason(
+    config_file: Callable[..., Path],
+    pki_copy: Pki,
+    tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    seen = hostile_stream.Seen()
+
+    @HOSTILE_EXAMPLES
+    @given(stream=hostile_stream.frame_streams(SOURCES, DESTINATIONS))
+    def examples(stream: bytes) -> None:
+        hear_hostile_server(config_file, pki_copy, tuns, caplog, seen, stream)
+
+    examples()
+    # The guard against a test that proves nothing: the client was ended by a protocol violation
+    # of either kind (final; a second WELCOME is found in about one example in five), by a CLOSE
+    # that is final and by one that is not (SHUTDOWN), and was left connected, and packets did
+    # reach the device.
+    assert seen.count("violation-framing") and seen.count("violation-welcome"), seen
+    assert seen.count("close-SHUTDOWN"), seen
+    assert seen.count("close-BUSY") + seen.count("close-REPLACED") + seen.count("close-PROTO"), seen
+    assert seen.count("open-complete") and seen.packets_written >= 10, seen
+
+
+def test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason(
+    config_file: Callable[..., Path],
+    pki_copy: Pki,
+    tuns: Tuns,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    seen = hostile_stream.Seen()
+
+    @HOSTILE_EXAMPLES
+    @given(stream=hostile_stream.raw_streams(SOURCES, DESTINATIONS))
+    def examples(stream: bytes) -> None:
+        hear_hostile_server(config_file, pki_copy, tuns, caplog, seen, stream)
+
+    examples()
+    assert seen.count("violation") and seen.count("open-cut"), seen  # a frame that is cut off

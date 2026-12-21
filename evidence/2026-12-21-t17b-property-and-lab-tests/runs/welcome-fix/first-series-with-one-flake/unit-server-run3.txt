@@ -1,0 +1,63 @@
+.................................................F...................    [100%]
+=================================== FAILURES ===================================
+_ test_the_server_sleeps_until_the_nearest_of_the_keepalive_and_a_handshake_deadline _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7fdf842624c0>
+start = <function start.<locals>.make at 0x7fdf84084f40>
+connect = <function connect.<locals>.make at 0x7fdf84086160>
+raw = <function raw.<locals>.make at 0x7fdf84086f20>
+caplog = <_pytest.logging.LogCaptureFixture object at 0x7fdf84070bb0>
+
+    def test_the_server_sleeps_until_the_nearest_of_the_keepalive_and_a_handshake_deadline(
+        monkeypatch: pytest.MonkeyPatch,
+        start: Callable[..., Running],
+        connect: Callable[..., Client],
+        raw: Callable[[int], socket.socket],
+        caplog: pytest.LogCaptureFixture,
+    ) -> None:
+        # The keepalive is 1 s away, a handshake deadline 0.3 s. select() must wake up for the
+        # deadline, and then still for the keepalive, and in between it must not spin.
+        monkeypatch.setattr(session_module, "KEEPALIVE_INTERVAL", 1.0)
+        monkeypatch.setattr(session_module, "DEAD_AFTER", 3.0)
+        running = start(handshake_timeout=0.3)
+        timeouts: list[float | None] = []
+        real_select = running.server._selector.select
+    
+        def spy(timeout: float | None = None) -> Any:
+            timeouts.append(timeout)
+            return real_select(timeout)
+    
+        running.server._selector.select = spy  # type: ignore[method-assign]
+        client = connect(running.port)
+        client.welcome()
+        logged_in = time.monotonic()
+        timeouts.clear()  # what the loop did before the session existed is not the question
+        raw(running.port)  # a connection that never starts its handshake
+        wait_for_log(caplog, "no TLS handshake within 0.3 s")
+>       assert time.monotonic() - logged_in <= 0.3 + 0.25  # on time, although the keepalive is later
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       assert (99323.05206013 - 99322.175677132) <= (0.3 + 0.25)
+E        +  where 99323.05206013 = <built-in function monotonic>()
+E        +    where <built-in function monotonic> = time.monotonic
+
+tests/unit/test_server.py:1265: AssertionError
+------------------------------ Captured log call -------------------------------
+INFO     busvpn.server:server.py:123 listening on 127.0.0.1:43827 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+DEBUG    busvpn.link:link.py:129 TLS handshake finished: TLSv1.3, ('TLS_AES_256_GCM_SHA384', 'TLSv1.3', 256)
+INFO     busvpn.server:server.py:344 session started: 'client1' from 127.0.0.1:55216, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:390 connection from 127.0.0.1:55226 closed: no TLS handshake within 0.3 s
+---------------------------- Captured log teardown -----------------------------
+DEBUG    busvpn.link:link.py:199 link closed (0 bytes were still queued)
+INFO     busvpn.server:server.py:424 session of 'client1' ended: connection lost: the peer ended the connection while reading, no CLOSE frame. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 1 s
+INFO     busvpn.server:server.py:441 server stopped
+============================= slowest 6 durations ==============================
+3.40s call     tests/unit/test_server.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+3.24s call     tests/unit/test_server.py::test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+2.04s call     tests/unit/test_server.py::test_with_v_every_line_is_written_and_nothing_is_left_out
+1.84s call     tests/unit/test_server.py::test_a_peer_that_sends_keepalives_but_never_reads_keeps_its_session_and_gets_no_more_output
+1.74s setup    tests/unit/test_server.py::test_a_client_with_a_valid_certificate_gets_a_welcome_with_its_address
+1.62s call     tests/unit/test_server.py::test_a_client_that_sends_data_now_and_then_is_never_dead
+=========================== short test summary info ============================
+FAILED tests/unit/test_server.py::test_the_server_sleeps_until_the_nearest_of_the_keepalive_and_a_handshake_deadline
+1 failed, 68 passed in 31.15s

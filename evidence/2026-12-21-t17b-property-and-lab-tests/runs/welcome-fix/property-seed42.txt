@@ -1,0 +1,7 @@
+....                                                                     [100%]
+============================= slowest 4 durations ==============================
+5.57s call     tests/unit/test_client.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason
+4.46s call     tests/unit/test_client.py::test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_end_it_with_a_reason
+3.12s call     tests/unit/test_server.py::test_arbitrary_bytes_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+3.03s call     tests/unit/test_server.py::test_frames_of_any_kind_after_the_login_write_nothing_forbidden_and_do_not_stop_the_server
+4 passed, 222 deselected in 18.64s
