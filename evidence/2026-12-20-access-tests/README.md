@@ -28,6 +28,7 @@ ignored in the processes that those unit tests start. The same tests pass in the
 Each breakage is one edit in a fresh copy of the project (without `.venv`, `.git`, `pki`), run with
 `PYTHONPATH` pointing into the copy; `busvpn.__file__` is checked to be in the copy, and the harness
 passes `PYTHONPATH` on to the programs that sudo starts (`ROOT_ENV`).
+Paths of temporary directories in the stored logs were shortened to /tmp/scratch on 2026-12-22; nothing else in them was changed.
 
 | Breakage | Tests that turned red |
 | :- | :- |

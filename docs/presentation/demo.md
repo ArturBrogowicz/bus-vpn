@@ -1086,6 +1086,8 @@ Dodatkowo po próbie 1 oznacz każdy [DP-n] jako potwierdzony (z wartością) lu
 | DP-23 | E3: K3 w czasie przerwy (`sudo tcpdump -ni any -e icmp`): żądania tylko z interfejsem `tun0`, brak ICMP na `enp0s3` i `enp0s8`; co pokazuje WS na `enp0s8`. Test z 2026-12-22 nie uruchamiał K3, więc brak wycieku na dwóch VM nie jest jeszcze pokazany (README, sekcja 8c, kontrola C9) |
 | DP-24 | 2.2, punkt 13: historia PowerShell. Czy po wykonaniu `off` i `on` w przygotowaniu dwa razy strzałka w górę daje na scenie najpierw `off`, a po nim `on`, i czy okno VB ma wtedy fokus |
 | DP-25 | Godziny poleceń `off` i `on` na hoście wobec logu klienta: opóźnienie od polecenia do ostatniej ramki, do wpisu NetworkManagera i do nośnika po `on`. W teście z 2026-12-22 wpis `unavailable` (12:02:18,8) jest o 8,4 s późniejszy niż początek ciszy z logu klienta (12:02:25,436 minus 15 s = 12:02:10,4). Przyczyny nie ustalono w całości: dokumentacja NetworkManagera 1.52.1 podaje `carrier-wait-timeout` 6000 ms, co tłumaczyłoby 6 s, jeśli klient ma wartość domyślną (nie sprawdzono); pozostałe 1,4 do 2,4 s jest nieznane (README, sekcja 9, "The gap between the last frame and the carrier event"; kontrole C4 i C6; `timeline.txt`, sekcja 2). Godzin poleceń nie zapisano |
+| DP-26 | A4: dokładny wydruk `ip route get 10.10.20.2` na kliencie (`10.10.20.2 dev tun0 src 10.10.10.2 uid 1000`, w drugiej linii `cache`). V2.1 z T23 potwierdza tylko, że trasa prowadzi przez `tun0` |
+| DP-27 | A5: `ping -c 3 10.10.10.1` na dwóch VM (3 z 3, czasy). Zapora przepuszcza taki ping (`deploy/server-net.sh`), ale w `evidence/` nie ma jego wyniku z dwóch maszyn |
 
 ## 10. Źródła
 

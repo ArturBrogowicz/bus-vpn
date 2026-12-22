@@ -46,6 +46,7 @@ test pings right before the cut, so the last frame arrived just before it.
 Each breakage is one edit in a fresh copy of `src tests scripts lab config deploy pyproject.toml`;
 `lab/.lock` of the copy is a symlink to the project's lock. `busvpn.__file__` is checked to be in
 the copy, and the harness passes `PYTHONPATH` on to the programs that sudo starts (`ROOT_ENV`).
+Paths of temporary directories in the stored logs were shortened to /tmp/scratch on 2026-12-22; nothing else in them was changed.
 
 | Breakage | Tests that turned red |
 | :- | :- |
