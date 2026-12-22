@@ -4,6 +4,13 @@ Description=BUS VPN server (mutual TLS 1.3 tunnel)
 # Requires also stops this unit when the LAN unit is stopped.
 Requires=busvpn-lan.service
 After=busvpn-lan.service
+# F34: starting nftables.service loads /etc/nftables.conf, which begins with `flush ruleset`. That
+# deletes our table while ip_forward stays 1, so the LAN would be open to the client. Conflicts=
+# makes systemd stop this unit when nftables.service is started, and the other way round
+# (systemd.unit(5): "starting the former will stop the latter and vice versa"). It needs no After=:
+# stop jobs run before start jobs, so `server-net.sh down` finishes before nft loads the file.
+# It does not cover `systemctl reload nftables.service` or a hand-typed `nft flush ruleset`.
+Conflicts=nftables.service
 
 [Service]
 Type=exec
@@ -45,3 +52,24 @@ LockPersonality=yes
 SystemCallArchitectures=native
 # ProtectKernelTunables is left out on purpose: it makes /proc/sys read-only, and the server has to
 # write /proc/sys/net/ipv6/conf/tun0/disable_ipv6 (D34).
+
+# More limits that take nothing from the server (F40). What it does: opens /dev/net/tun, calls
+# ioctl on its sockets, writes /proc/sys/net/ipv6/conf/tun0/disable_ipv6, reads /etc/busvpn and logs
+# to stderr (the journal). The "+" helpers (nft, one write to ip_forward) need none of these
+# things either, so it does not matter whether systemd applies the options to them.
+# Writes to the system or hardware clock are refused; reading the time is not. (systemd also
+# lets /dev/rtc* be read, DeviceAllow=char-rtc r.)
+ProtectClock=yes
+# No syslog(2) and no /dev/kmsg; the server logs to stderr, not to the kernel log.
+ProtectKernelLogs=yes
+# A UTS namespace of its own and no sethostname(2); the server never sets the host name.
+ProtectHostname=yes
+# No SCHED_FIFO, SCHED_RR or SCHED_DEADLINE: it cannot monopolise a CPU.
+RestrictRealtime=yes
+# No set-user-ID or set-group-ID bit on any file; the server changes no file modes.
+RestrictSUIDSGID=yes
+# /proc/PID of other users' processes is hidden. /proc/sys is not a /proc/PID entry, so the write
+# of disable_ipv6 (D34) is not affected.
+ProtectProc=invisible
+# Anything the server creates is private. It creates nothing: the file system is read-only.
+UMask=0077

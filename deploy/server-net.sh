@@ -21,7 +21,10 @@
 #   that forwarded before `up` stops doing that while `up` is active; `down` writes its old value
 #   back, so it forwards again, without our rules, exactly as it did.
 # - Traffic to the server itself: from tun0 only ping and replies to its own connections. The
-#   tunnel address answers nowhere else. All other input is not filtered, SSH included.
+#   tunnel address answers nowhere else. The VPN port answers only on the interface that owns the
+#   destination address (F30, last rule of the input chain): Linux takes a packet for any address
+#   of the machine on any interface, so `listen` in server.toml does not keep the home LAN out.
+#   All other input is not filtered, SSH included.
 # - Connection tracking (conntrack, T18 F14): the rules need it for the tunnel only, but a single
 #   `ct state` rule makes the kernel track all IPv4 traffic of the machine. A flood against the VPN
 #   port, or any other port, then fills its table (65536 places, each held up to 120 s), and a full
@@ -49,6 +52,7 @@ LAN=lan0                 # the server's interface to the private LAN
 TUN_NET=10.10.10.0/24
 TUN_ADDR=10.10.10.1
 LAN_NET=10.10.20.0/24
+VPN_PORT=8443            # the port of deploy/server.toml; deploy-server.sh refuses if they differ
 FWD=/proc/sys/net/ipv4/ip_forward   # the view of the current network namespace
 
 # What in another table depends on connection tracking: ct expressions, NAT, flow offload.
@@ -111,6 +115,11 @@ table ip $TABLE {
 		iifname "$TUN" icmp type echo-request counter accept comment "tunnel: ping to the server"
 		iifname "$TUN" counter drop comment "tunnel: everything else to the server"
 		ip daddr $TUN_ADDR iifname != { "$TUN", "lo" } counter drop comment "tunnel address only through the tunnel"
+		# F30. fib daddr . iif type = what the destination address is for the interface the packet came
+		# in on: "local" only if that very interface owns the address. A packet for 192.168.56.10 that
+		# comes in on enp0s3 (home LAN) is not local there, so it is dropped (no answer, no reset).
+		# lo is exempt: the server's own connections to its address come in on lo.
+		tcp dport $VPN_PORT iifname != "lo" fib daddr . iif type != local counter drop comment "VPN port only on the interface that owns the address (F30)"
 	}
 }
 EOF

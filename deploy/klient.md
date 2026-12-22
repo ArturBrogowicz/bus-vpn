@@ -30,7 +30,7 @@ cd /home/beton/VPN-TLS-server/bus-vpn
 deploy/client-bundle.sh bus-client
 ```
 
-Oczekiwane: `bundle for 'bus-client' (checked: key matches, chain verifies for a client with the CRLs, no CA key)`, plik `/home/beton/busvpn-bundles/busvpn-client-bus-client.tar` (tryb 600), a na końcu gotowe polecenie `scp` do wklejenia w 2.2. Skrypt odmawia, gdy klucz nie pasuje do certyfikatu, certyfikat jest unieważniony albo coś zakazanego (klucz CA, `root-ca.pass`, plik z `bad/`) miałoby wejść do paczki. Inny klient: `scripts/pki/issue.sh pki NAZWA`, potem `deploy/client-bundle.sh NAZWA`. Jeden certyfikat to jedna maszyna: dwa klienty z tym samym certyfikatem wypychają się nawzajem (kod wyjścia 4). Dlatego maszyna kliencka ma `bus-client`, a `client1` zostaje do testów na serwerze (np. `openssl s_client`).
+Oczekiwane: `bundle for 'bus-client' (checked: key matches, chain verifies for a client with the CRLs, no CA key)`, plik `/home/beton/busvpn-bundles/busvpn-client-bus-client.tar` (tryb 600), a na końcu gotowe polecenie `scp` do wklejenia w 2.2 i dwie rzeczy do porównania na kliencie: odciski kluczy SSH serwera (`ECDSA`, `ED25519`, `RSA`) oraz linia `sha256sum` paczki. Zostaw je na ekranie do kroków 2.2 i 2.3 (każde uruchomienie skryptu daje paczkę z inną sumą, więc porównuj z ostatnim). Skrypt odmawia, gdy klucz nie pasuje do certyfikatu, certyfikat jest unieważniony albo coś zakazanego (klucz CA, `root-ca.pass`, plik z `bad/`) miałoby wejść do paczki. Inny klient: `scripts/pki/issue.sh pki NAZWA`, potem `deploy/client-bundle.sh NAZWA`. Jeden certyfikat to jedna maszyna: dwa klienty z tym samym certyfikatem wypychają się nawzajem (kod wyjścia 4). Dlatego maszyna kliencka ma `bus-client`, a `client1` zostaje do testów na serwerze (np. `openssl s_client`).
 
 1.2. Uruchom serwer i sprawdź, że słucha:
 
@@ -82,9 +82,15 @@ mkdir ~/busvpn-bundle && cd ~/busvpn-bundle
 scp beton@192.168.56.10:/home/beton/busvpn-bundles/busvpn-client-bus-client.tar .
 ```
 
-Przy pierwszym połączeniu odpowiedz `yes` na pytanie o odcisk i podaj hasło użytkownika `beton` z serwera. Oczekiwane: plik `busvpn-client-bus-client.tar` w bieżącym katalogu (`ls -l`, około 200 kB). Gdy `scp` z klienta nie działa, przenieś plik przez hosta (`scp` z serwera na hosta, potem z hosta na klienta) i usuń go na hoście po instalacji: ma w sobie klucz.
+Przy pierwszym połączeniu `scp` pyta o odcisk klucza serwera (`ED25519 key fingerprint is SHA256:...`). **Zanim odpowiesz `yes`, porównaj ten odcisk z odciskiem tego samego typu, który `client-bundle.sh` wypisał na serwerze w 1.1** (linia z `(ED25519)`; gdyby zniknęła z ekranu, na serwerze: `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`). Zgadza się co do znaku: wpisz `yes` i podaj hasło użytkownika `beton` z serwera. Różni się: wpisz `no`, nic nie pobieraj i sprawdź, czy `192.168.56.10` to na pewno `BUS-server`. Gdy `scp` o nic nie pyta (maszyna zna już serwer z `~/.ssh/known_hosts`), nie ma czego porównywać; komunikat `REMOTE HOST IDENTIFICATION HAS CHANGED` oznacza stop. Oczekiwane: plik `busvpn-client-bus-client.tar` w bieżącym katalogu (`ls -l`, około 200 kB). Gdy `scp` z klienta nie działa, przenieś plik przez hosta (`scp` z serwera na hosta, potem z hosta na klienta) i usuń go na hoście po instalacji: ma w sobie klucz.
 
-2.3. Rozpakuj i zainstaluj:
+2.3. Sprawdź sumę, rozpakuj i zainstaluj. **Zanim rozpakujesz**, porównaj sumę z linią `sha256sum` wypisaną na serwerze w 1.1:
+
+```
+sha256sum busvpn-client-bus-client.tar
+```
+
+Oczekiwane: ta sama linia (64 znaki szesnastkowe i nazwa pliku) co na serwerze; gdyby zniknęła z ekranu, na serwerze: `sha256sum ~/busvpn-bundles/busvpn-client-bus-client.tar`. Inna: nie rozpakowuj, usuń plik i zrób paczkę jeszcze raz (1.1). Paczka niesie certyfikat głównego CA, któremu klient będzie ufał, i kod, który uruchomi root, więc musi to być dokładnie ta paczka, którą zrobił serwer.
 
 ```
 tar -xf busvpn-client-bus-client.tar && cd busvpn-client-bus-client
@@ -222,7 +228,7 @@ sudo /opt/busvpn/uninstall-client.sh
 ls /opt/busvpn /etc/busvpn
 ```
 
-Oczekiwane: `removed  /opt/busvpn`, `removed  /etc/busvpn` (razem z `/etc/busvpn/demo/` z rozdziału 6), `uninstalled: ...`, lista pakietów, które zostają (`sudo apt-get remove ...` wykonujesz sam, jeśli chcesz); `ls` pisze dwa razy `No such file or directory`. Skrypt kasuje się razem z `/opt/busvpn`; uruchomiony drugi raz z innej kopii (z repozytorium albo z paczki) pisze `absent` dla obu katalogów i kończy się kodem 0. Odmawia, gdy klient jeszcze działa (zatrzymaj go Ctrl+C), i na serwerze (tam `deploy/undeploy-server.sh`). Nie dotyka sieci, NetworkManagera ani plików poza `/opt/busvpn` i `/etc/busvpn`.
+Oczekiwane: `removed  /opt/busvpn`, `removed  /etc/busvpn` (razem z `/etc/busvpn/demo/` z rozdziału 6), `uninstalled: ...`, lista pakietów, które zostają (`sudo apt-get remove ...` wykonujesz sam, jeśli chcesz); `ls` pisze dwa razy `No such file or directory`. Na samym końcu skrypt wypisuje dwa polecenia, które cofają prawa przechwytywania pakietów bez roota z D39 (wypisuje je, ale ich nie wykonuje, bo prawa nadałeś ręcznie): `sudo dpkg-reconfigure wireshark-common` (odpowiedz `No`) i `sudo gpasswd -d NAZWA wireshark` (`NAZWA` to użytkownik, który uruchomił `sudo`; zmiana grupy działa od następnego logowania). Wykonaj je po ostatniej próbie, jeśli dawałeś te prawa; sprawdzenie: `id -nG` nie wymienia już `wireshark`. Skrypt kasuje się razem z `/opt/busvpn`; uruchomiony drugi raz z innej kopii (z repozytorium albo z paczki) pisze `absent` dla obu katalogów i kończy się kodem 0. Odmawia, gdy klient jeszcze działa (zatrzymaj go Ctrl+C), i na serwerze (tam `deploy/undeploy-server.sh`). Nie dotyka sieci, NetworkManagera ani plików poza `/opt/busvpn` i `/etc/busvpn`.
 
 ## 6. Tożsamości do pokazu na żywo (T24a, D38)
 
@@ -246,7 +252,7 @@ cd /home/beton/VPN-TLS-server/bus-vpn
 deploy/demo-bundle.sh
 ```
 
-Oczekiwane: `demo-revoke: kept, serial=...` (certyfikat jest ważny i zostaje) albo `demo-revoke: re-issued (the old one was revoked), serial=...` (był unieważniony lub brakowało go, więc wystawiono nowy), potem `expired:  refused, certificate has expired`, `rogue-ca: refused, self-signed certificate in certificate chain`, plik `/home/beton/busvpn-bundles/busvpn-demo.tar` (tryb 600, 8 wpisów) i gotowe polecenie `scp`. Skrypt sprawdza przed zapakowaniem: klucz pasuje do certyfikatu, żaden certyfikat nie jest certyfikatem CA (więc żaden klucz nie jest kluczem CA), `demo-revoke` przechodzi weryfikację z głównym CA i aktualną CRL, a `expired` i `rogue-ca` są odrzucone dokładnie z tych powodów, które pokaz ma pokazać (zła tożsamość, która nagle by przechodziła, nic by nie pokazała). Przy błędzie nie zostawia paczki, a jeśli zły jest `expired` lub `rogue-ca`, nie zmienia też PKI.
+Oczekiwane: `demo-revoke: kept, serial=...` (certyfikat jest ważny i zostaje) albo `demo-revoke: re-issued (the old one was revoked), serial=...` (był unieważniony lub brakowało go, więc wystawiono nowy), potem `expired:  refused, certificate has expired`, `rogue-ca: refused, self-signed certificate in certificate chain`, plik `/home/beton/busvpn-bundles/busvpn-demo.tar` (tryb 600, 8 wpisów), gotowe polecenie `scp` oraz odciski kluczy SSH serwera i linię `sha256sum` paczki do porównania w 6.2. Skrypt sprawdza przed zapakowaniem: klucz pasuje do certyfikatu, żaden certyfikat nie jest certyfikatem CA (więc żaden klucz nie jest kluczem CA), `demo-revoke` przechodzi weryfikację z głównym CA i aktualną CRL, a `expired` i `rogue-ca` są odrzucone dokładnie z tych powodów, które pokaz ma pokazać (zła tożsamość, która nagle by przechodziła, nic by nie pokazała). Przy błędzie nie zostawia paczki, a jeśli zły jest `expired` lub `rogue-ca`, nie zmienia też PKI.
 
 6.2. **[klient]** Pobierz i zainstaluj. Jak w 2.2: `umask 077` w tym terminalu, i zostań w nim do końca.
 
@@ -261,6 +267,14 @@ mkdir ~/busvpn-demo-bundle && cd ~/busvpn-demo-bundle
 ```
 scp beton@192.168.56.10:/home/beton/busvpn-bundles/busvpn-demo.tar .
 ```
+
+Jeśli `scp` pyta o odcisk klucza serwera (tylko przy pierwszym połączeniu z tej maszyny; po rozdziale 2 zwykle nie pyta), porównaj go z odciskiem z 6.1 przed `yes`, jak w 2.2. **Zanim rozpakujesz**, porównaj sumę z linią `sha256sum` z 6.1:
+
+```
+sha256sum busvpn-demo.tar
+```
+
+Oczekiwane: ta sama linia co na serwerze; gdyby zniknęła z ekranu, na serwerze: `sha256sum ~/busvpn-bundles/busvpn-demo.tar`. Inna: nie rozpakowuj, usuń plik i zrób paczkę jeszcze raz (6.1).
 
 ```
 tar -xf busvpn-demo.tar && cd busvpn-demo
@@ -310,9 +324,9 @@ Pokaz próbujemy dwa razy i dajemy raz. Po każdym przebiegu `demo-revoke` jest 
 cd /home/beton/VPN-TLS-server/bus-vpn && deploy/demo-bundle.sh
 ```
 
-Oczekiwane: `demo-revoke: re-issued (the old one was revoked), serial=...`, a w liniach `issue.sh:` numer seryjny unieważnionego certyfikatu. Stary certyfikat i klucz trafiają do `pki/clients/revoked/`.
+Oczekiwane: `demo-revoke: re-issued (the old one was revoked), serial=...`, a w liniach `issue.sh:` numer seryjny unieważnionego certyfikatu. Stary certyfikat i klucz trafiają do `pki/clients/revoked/`. Na końcu jest nowa linia `sha256sum`, inna niż po poprzednim przebiegu (to ją porównujesz w 6.7).
 
-6.7. **[klient]** Pobierz i zainstaluj jak w 6.2 (`mkdir`, `scp`, `tar`, `sudo ./install-demo.sh`), potem usuń paczkę jak w 6.5. Instalacja wymienia `demo-revoke.chain.crt` i `demo-revoke.key`; pozostałe cztery pliki są `unchanged`.
+6.7. **[klient]** Pobierz i zainstaluj jak w 6.2 (`mkdir`, `scp`, `sha256sum` porównana z linią z 6.6, `tar`, `sudo ./install-demo.sh`), potem usuń paczkę jak w 6.5. Instalacja wymienia `demo-revoke.chain.crt` i `demo-revoke.key`; pozostałe cztery pliki są `unchanged`.
 
 6.8. **[serwer]** Niczego więcej nie trzeba: ani restartu serwera, ani nowej CRL. Nowy certyfikat ma nowy numer seryjny, a CRL w `/etc/busvpn/crls.pem` wymienia tylko numery unieważnionych wcześniej certyfikatów, więc nowego nie odrzuca. Sprawdzenie: numer seryjny nowego certyfikatu nie występuje na liście unieważnionych.
 
@@ -339,4 +353,4 @@ Po ostatniej próbie **[serwer]** usuń paczkę: `rm ~/busvpn-bundles/busvpn-dem
 | `demo-bundle.sh: expired: openssl says 'ok', ...` albo to samo dla `rogue-ca` | Zestaw `pki/bad/` został zmieniony: zła tożsamość przechodzi weryfikację, więc pokaz niczego by nie pokazał | `scripts/pki/check.sh pki` pokaże, co się zmieniło; nie osłabiaj sprawdzeń, tylko przywróć zestaw `bad/` |
 | `demo-bundle.sh: demo-revoke: openssl says 'CRL has expired'` | Skończyła się ważność CRL (30 dni od ostatniego unieważnienia; wygasła CRL odrzuca też wszystkich klientów serwera) | Odnów ją i skopiuj do `/etc/busvpn` według `deploy/server.md` (`scripts/pki/refresh-crl.sh`, potrzebne hasło root CA), potem uruchom `deploy/demo-bundle.sh` jeszcze raz |
 
-Cofnięcie na kliencie: `sudo rm -rf /etc/busvpn/demo` usuwa tylko tożsamości pokazu; `sudo /opt/busvpn/uninstall-client.sh` usuwa je razem z całą instalacją (rozdział 5). Instalacja z tego rozdziału nie zmienia nic poza `/etc/busvpn/demo/`.
+Cofnięcie na kliencie: `sudo rm -rf /etc/busvpn/demo` usuwa tylko tożsamości pokazu; `sudo /opt/busvpn/uninstall-client.sh` usuwa je razem z całą instalacją (rozdział 5; tam też są dwa polecenia cofające prawa przechwytywania Wireshark z D39). Instalacja z tego rozdziału nie zmienia nic poza `/etc/busvpn/demo/`.

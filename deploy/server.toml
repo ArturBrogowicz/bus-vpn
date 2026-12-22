@@ -3,8 +3,11 @@
 # runs from /opt/busvpn and not from the repository. A second run of deploy-server.sh replaces
 # the installed file with this one.
 
-# Only the host-only network (enp0s8) reaches the VPN port. The home LAN on enp0s3, which
-# carries SSH, does not.
+# `listen` only chooses the address the server binds to. It does not keep the home LAN (enp0s3,
+# which carries SSH) away: Linux takes a packet for 192.168.56.10 on any interface. What does is
+# the last rule of the input chain in deploy/server-net.sh (F30): it drops the port on every
+# interface that does not own the address (enp0s8 does; lo is left alone). The port must be the
+# same as VPN_PORT in that script; deploy-server.sh refuses to deploy when they differ.
 listen = "192.168.56.10"
 port = 8443
 tun = "tun0"

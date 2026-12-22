@@ -71,6 +71,11 @@ if ! verdict=$(openssl verify -x509_strict -crl_check_all -CRLfile "$PKI/crls.pe
 fi
 python3 -c 'import sys, venv; sys.exit(sys.version_info < (3, 13))' || die "python3 is older than 3.13 or has no venv module (apt-get install python3-venv)"
 for tool in ip nft setpriv systemctl useradd; do command -v "$tool" >/dev/null || die "$tool is not installed"; done
+# The firewall rule that keeps the home LAN away from the VPN port (F30) names the port in
+# server-net.sh. A different port in server.toml would leave the real port without that rule.
+FW_PORT=$(sed -n 's/^VPN_PORT=\([0-9]*\).*/\1/p' "$HERE/server-net.sh")
+[[ -n $FW_PORT && $FW_PORT == "$(sed -n 's/^port = \([0-9]*\).*/\1/p' "$HERE/server.toml")" ]] \
+  || die "VPN_PORT in server-net.sh and port in server.toml differ (or one is missing); the firewall rule would protect the wrong port"
 LISTEN=$(sed -n 's/^listen = "\([0-9.]*\)".*/\1/p' "$HERE/server.toml")
 if [[ -z $(ip -4 addr show to "$LISTEN") ]]; then
   echo "warning: $LISTEN is not an address of this machine; the server cannot start before it is" >&2
@@ -157,7 +162,8 @@ have=$("$OPT/venv/bin/python" -I -c 'import importlib.metadata as m; print(m.ver
 if [[ $have == "$PYTUN" ]]; then
   say "unchanged  python-pytun $PYTUN"
 else
-  pip_install "python-pytun==$PYTUN"
+  # Only a wheel: a source package would run its setup.py as root (F39); PyPI has a cp313 wheel for x86_64.
+  pip_install --only-binary=python-pytun "python-pytun==$PYTUN"
   say "installed  python-pytun $PYTUN (was: ${have:-none})"
 fi
 # pip builds in the directory it is given, so it gets a copy: the repository stays as it is.

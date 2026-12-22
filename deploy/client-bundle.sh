@@ -180,3 +180,17 @@ The tar holds the private key of '$NAME': it travels over SSH only and is delete
 installation. On the client VM (deploy/klient.md):
   scp $SERVER_VM_USER@$(sed -n 's/^server = "\([0-9.]*\)".*/\1/p' "$HERE/client.toml"):$TAR .
 EOF
+
+# F35: two things for a person to compare by eye on the client VM. The tar carries the trust anchor
+# and code that root installs, and travels by scp after a first-use "yes" to the host key. The
+# fingerprints are what scp shows at that question; the checksum is what the client must get for
+# the tar. Reading them must not fail the script: the tar is finished at this point.
+echo "Compare by eye on the client VM, before you trust what arrived:"
+echo "  1. host key fingerprint, when scp asks 'Are you sure you want to continue connecting':"
+shown=""
+for k in /etc/ssh/ssh_host_*_key.pub; do
+  if [[ -r $k ]]; then echo "     $(ssh-keygen -lf "$k" 2>&1 || true)"; shown=1; fi
+done
+[[ -n $shown ]] || echo "     no readable /etc/ssh/ssh_host_*_key.pub here: do not answer yes, look for the key by hand"
+echo "  2. checksum, with sha256sum on the client VM before tar -xf:"
+echo "     $(cd "$OUT" && sha256sum "${TAR##*/}")"

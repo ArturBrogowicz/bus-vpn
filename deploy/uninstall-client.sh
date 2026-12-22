@@ -8,7 +8,8 @@
 # them, so that they can be removed by hand. Safe to run twice and
 # after an installation that stopped half way: every step first looks whether there is anything
 # to remove. Refuses while a client is running, because its configuration would disappear under
-# it; stop it with Ctrl+C first.
+# it; stop it with Ctrl+C first. The right to capture packets without root (D39, F37) is not
+# changed here: the script only prints the two commands that take it back.
 set -Eeuo pipefail
 PATH=/usr/sbin:/usr/bin:/sbin:/bin
 export LC_ALL=C
@@ -20,7 +21,7 @@ PACKAGES=(python3-venv curl tcpdump tshark iperf3 wireshark)
 say() { echo "  $*"; }
 trap 'echo "uninstall-client.sh: stopped at line $LINENO. Run it again" >&2' ERR
 
-case ${1:-} in -h | --help) sed -n '2,11p' "$0"; exit 0 ;; esac
+case ${1:-} in -h | --help) sed -n '2,12p' "$0"; exit 0 ;; esac
 (($# == 0)) || { echo "usage: ${0##*/}" >&2; exit 64; }
 [[ $EUID -eq 0 ]] || { echo "run as root: sudo ${0}" >&2; exit 77; }
 
@@ -49,3 +50,10 @@ if ((${#left[@]} > 0)); then
   echo "installed packages that stay (others may use them; remove by hand if you want):"
   echo "  sudo apt-get remove ${left[*]}"
 fi
+
+# D39 gave capture rights to a user: wireshark-common lets the group wireshark capture (debconf),
+# and the user is in that group. Nothing above touches that and nothing below does either: these
+# are only printed, because a script that edits groups and debconf answers is not worth the risk.
+echo "Capture rights for Wireshark (D39) stay until you take them back. If you gave them here:"
+echo "  sudo dpkg-reconfigure wireshark-common     (answer No)"
+echo "  sudo gpasswd -d ${SUDO_USER:-USERNAME} wireshark     (takes effect at the next login)"
