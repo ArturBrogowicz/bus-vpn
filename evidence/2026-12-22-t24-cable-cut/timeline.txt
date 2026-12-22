@@ -1,0 +1,132 @@
+T24 cable cut of 2026-12-22, computed from raw/. Clocks: the client VM for the client
+and NetworkManager lines, the server VM for the server lines. t: seconds since T0.
+
+1. Anchors
+  client: connection lost (D)                   12:02:25.436  t =   15.000 s
+  T0 = D - 15 s: last frame, from the server    12:02:10.436  t =    0.000 s
+  server: session ended, same cause             12:02:25.439  t =   15.003 s
+  server: D - 15 s, last frame from client      12:02:10.439  t =    0.003 s
+  server minus client at D: +3 ms
+  session 1 started: server 12:01:03.236, client 12:01:03.264
+  session 1 length: client 82.172 s, server 82.203 s (both logs say 1 min 22 s)
+  PASS  client and server detect the silence within 5 ms
+  PASS  both ends say that session 1 lasted 82 s (rounded)
+
+2. NetworkManager (client-terminal3.txt)
+  enp0s8 activated -> unavailable (carrier)     12:02:18.816  t =    8.380 s
+  enp0s8 carrier: link connected                12:03:33.641  t =   83.205 s
+  config -> ip-config                           12:03:33.650  t =   83.213 s
+  ip-config -> ip-check (address is set)        12:03:33.810  t =   83.374 s
+  secondaries -> activated                      12:03:33.854  t =   83.418 s
+  carrier down (NetworkManager's view): 74.825 s
+  carrier up to ip-check: 0.169 s
+  T0 to the carrier change: 8.380 s; minus 6 s carrier-wait-timeout: 2.380 s
+
+3. Attempts of the client (client-terminal1.txt)
+  start = time of 'next attempt in X s' + X (computed); end = 'attempt N failed'
+  attempt 1: pause 1 s, lasted 10.012 s
+      start (computed)                          12:02:26.436  t =   16.000 s
+      failed                                    12:02:36.448  t =   26.012 s
+  attempt 2: pause 2 s, lasted 10.014 s
+      start (computed)                          12:02:38.448  t =   28.012 s
+      failed                                    12:02:48.462  t =   38.026 s
+  attempt 3: pause 4 s, lasted 10.015 s
+      start (computed)                          12:02:52.462  t =   42.026 s
+      failed                                    12:03:02.477  t =   52.041 s
+  attempt 4: pause 8 s, lasted 10.098 s
+      start (computed)                          12:03:10.477  t =   60.041 s
+      failed                                    12:03:20.575  t =   70.139 s
+  attempt 5: pause 16 s
+      start (computed)                          12:03:36.575  t =   86.139 s
+      server logs session started               12:03:36.581  t =   86.145 s
+      client logs packets thrown away           12:03:36.584  t =   86.148 s
+      client logs connected again               12:03:36.585  t =   86.149 s
+    login finished within 9 ms of the start
+  'connected again after 71 s': connection lost to connected again = 71.149 s
+  PASS  four failed attempts, each 10.0 s to 10.1 s (CONNECT_TIMEOUT 10.0 s)
+  PASS  the pauses are 1, 2, 4, 8, 16 s
+  PASS  N counts from 'connection lost' (rounded)
+  PASS  N does not count from T0
+
+4. Pings (client-terminal2.txt)
+  replies 60; no answer yet: seq 17-99 (83 pings) and seq [144, 145]
+  ping's summary: 146 transmitted, 60 received
+  PASS  last reply before the gap is 16, first after it 100
+  PASS  83 pings without reply, seq 17-99, none answered
+  PASS  60 replies, as ping says
+
+5. Counters (packets, bytes)
+  session 1 client: to server 37, 3108; from server 23, 1932
+  session 1 server: to client 23, 1932; from client 23, 1932
+  session 2 client: to server 44, 3696; from server 44, 3696
+  session 2 server: to client 44, 3696; from client 44, 3696
+  the client sent 37, the server received 23: 14 into the dead one
+  thrown away from the queue of tun0: 69
+  14 + 69 = 83; pings without reply: 83
+  PASS  every counted packet is 84 bytes (ping's echo)
+  PASS  session 2: 44 packets each way at both ends
+  PASS  session 1: server received 23 and sent 23, client got 23
+  PASS  14 into the dead connection + 69 thrown away = 83 unanswered
+  PASS  replies 100-143 are the 44 of session 2
+  client stopped by ^C (session 2 ended)        12:04:20.153  t =  129.717 s
+  client: closed TUN device tun0                12:04:20.175  t =  129.739 s
+  server: session 2 ended                       12:04:20.152  t =  129.716 s
+
+6. Ping spacing
+  probes 16 to 100 (84 gaps) took more than 86.148 s: average gap above 1.0256 s
+  probes 100 to 143 (43 gaps) took less than 43.569 s: average gap below 1.0132 s
+  PASS  the two stretches cannot have one spacing, so seq x 1 s is no time
+
+7. Model: when the client is connected again, as a function of the restore
+  R = the moment the address and the route of enp0s8 are back, seconds since T0.
+  Attempts 1-4 last as long as in the test, later ones CONNECT_TIMEOUT. An attempt that
+  starts while the address is missing lasts the whole time-out (assumption, seen 4 of 4).
+  (a) the attempt running at R fails at its time-out. (b) the next SYN that the kernel
+  sends after R gets through (SYN at start + 1, 3, 7 s).
+  Computed from the code and one observed run, not measured for each value.
+
+  attempt 1: t =  16.000 to  26.012
+  attempt 2: t =  28.012 to  38.026
+  attempt 3: t =  42.026 to  52.041
+  attempt 4: t =  60.041 to  70.139
+  attempt 5: t =  86.139 to  96.139
+  attempt 6: t = 126.139 to 136.139
+  attempt 7: t = 166.139 to 176.139
+  observed: attempt 5 started at t = 86.139, connected again at t = 86.149
+  PASS  the schedule gives the observed start of attempt 5 (1 ms)
+  PASS  the model gives the observed reconnect for the observed R (20 ms)
+
+  | R (s) | where R falls | (a) at | (a) after R | (a) N | (b) at | (b) after R |
+  | -: | :- | -: | -: | -: | -: | -: |
+  | 10.0 | before the silence limit | not modelled | | | | |
+  | 14.0 | before the silence limit | not modelled | | | | |
+  | 15.0 | pause before attempt 1 | 16.0 | 1.0 | 1 | 16.0 | 1.0 |
+  | 16.0 | pause before attempt 1 | 16.0 | 0.0 | 1 | 16.0 | 0.0 |
+  | 17.0 | INSIDE attempt 1 | 28.0 | 11.0 | 13 | 19.0 | 2.0 |
+  | 20.0 | INSIDE attempt 1 | 28.0 | 8.0 | 13 | 23.0 | 3.0 |
+  | 23.0 | INSIDE attempt 1 | 28.0 | 5.0 | 13 | 28.0 | 5.0 |
+  | 25.0 | INSIDE attempt 1 | 28.0 | 3.0 | 13 | 28.0 | 3.0 |
+  | 26.0 | INSIDE attempt 1 | 28.0 | 2.0 | 13 | 28.0 | 2.0 |
+  | 27.0 | pause before attempt 2 | 28.0 | 1.0 | 13 | 28.0 | 1.0 |
+  | 28.0 | pause before attempt 2 | 28.0 | 0.0 | 13 | 28.0 | 0.0 |
+  | 30.0 | INSIDE attempt 2 | 42.0 | 12.0 | 27 | 31.0 | 1.0 |
+  | 38.0 | INSIDE attempt 2 | 42.0 | 4.0 | 27 | 42.0 | 4.0 |
+  | 40.0 | pause before attempt 3 | 42.0 | 2.0 | 27 | 42.0 | 2.0 |
+  | 42.0 | pause before attempt 3 | 42.0 | 0.0 | 27 | 42.0 | 0.0 |
+  | 44.0 | INSIDE attempt 3 | 60.0 | 16.0 | 45 | 45.0 | 1.0 |
+  | 52.0 | INSIDE attempt 3 | 60.0 | 8.0 | 45 | 60.0 | 8.0 |
+  | 55.0 | pause before attempt 4 | 60.0 | 5.0 | 45 | 60.0 | 5.0 |
+  | 60.0 | pause before attempt 4 | 60.0 | 0.0 | 45 | 60.0 | 0.0 |
+  | 62.0 | INSIDE attempt 4 | 86.1 | 24.1 | 71 | 63.0 | 1.0 |
+  | 70.0 | INSIDE attempt 4 | 86.1 | 16.1 | 71 | 86.1 | 16.1 |
+  | 71.0 | pause before attempt 5 | 86.1 | 15.1 | 71 | 86.1 | 15.1 |
+  | 80.0 | pause before attempt 5 | 86.1 | 6.1 | 71 | 86.1 | 6.1 |
+  | 83.4 | pause before attempt 5 | 86.1 | 2.8 | 71 | 86.1 | 2.8 |
+  | 86.0 | pause before attempt 5 | 86.1 | 0.1 | 71 | 86.1 | 0.1 |
+  | 88.0 | INSIDE attempt 5 | 126.1 | 38.1 | 111 | 89.1 | 1.1 |
+  | 90.0 | INSIDE attempt 5 | 126.1 | 36.1 | 111 | 93.1 | 3.1 |
+
+  longest wait after R, R from 15 to 90 s: (a) 40.0 s, (b) 19.1 s
+  R from 16.1 to 26.0 (inside attempt 1): (a) connected at 28.0 s, wait 2.0 to 11.9 s
+
+all checks passed

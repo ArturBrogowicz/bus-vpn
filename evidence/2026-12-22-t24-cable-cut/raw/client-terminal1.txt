@@ -1,0 +1,23 @@
+beton@BUS-client:~$ sudo /opt/busvpn/venv/bin/busvpn client --config /etc/busvpn/client.toml
+[sudo] password for beton:
+2026-12-22 12:01:03,244 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-22 12:01:03,255 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-22 12:01:03,264 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-22 12:01:03,264 INFO connected to 192.168.56.10:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-22 12:02:25,436 INFO session ended: to server: 37 packets, 3108 bytes, dropped: none; from server: 23 packets, 1932 bytes, dropped: none; lasted 1 min 22 s
+2026-12-22 12:02:25,436 WARNING the connection ended: connection lost: nothing has arrived from the server for 15 s, the network or the server is probably down. Traffic for the tunnel is held back, not sent in the clear: tun0 and its routes stay
+2026-12-22 12:02:25,436 INFO next attempt in 1 s
+2026-12-22 12:02:36,448 WARNING attempt 1 failed: cannot reach the server 192.168.56.10:8443: timed out
+2026-12-22 12:02:36,448 INFO next attempt in 2 s
+2026-12-22 12:02:48,462 WARNING attempt 2 failed: cannot reach the server 192.168.56.10:8443: timed out
+2026-12-22 12:02:48,462 INFO next attempt in 4 s
+2026-12-22 12:03:02,477 WARNING attempt 3 failed: cannot reach the server 192.168.56.10:8443: timed out
+2026-12-22 12:03:02,477 INFO next attempt in 8 s
+2026-12-22 12:03:20,575 WARNING attempt 4 failed: cannot reach the server 192.168.56.10:8443: timed out
+2026-12-22 12:03:20,575 INFO next attempt in 16 s
+2026-12-22 12:03:36,584 INFO 69 packets were thrown away that waited for the tunnel
+2026-12-22 12:03:36,585 INFO connected again after 71 s without a tunnel, TLSv1.3 TLS_AES_256_GCM_SHA384
+^C2026-12-22 12:04:20,153 INFO session ended: to server: 44 packets, 3696 bytes, dropped: none; from server: 44 packets, 3696 bytes, dropped: none; lasted 44 s
+2026-12-22 12:04:20,175 INFO closed TUN device tun0
+2026-12-22 12:04:20,176 INFO stopped on request
+2026-12-22 12:04:20,176 INFO The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now

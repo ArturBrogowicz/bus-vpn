@@ -1,0 +1,52 @@
+# Check made afterwards on the SERVER VM (BUS-server), not on the client VM, and not during the cut test.
+# Question: does ping send one probe per second? Command: ping -D -c 40 127.0.0.1 (loopback, so there is no network in it).
+# date: 2026-12-22T12:21:22+01:00; host: BUS-server; ping from iputils 20240905
+# The gap between two replies is taken from the [epoch] stamps that -D prints; the awk line at the end of this file computes the mean, min and max.
+$ ping -D -c 40 127.0.0.1
+PING 127.0.0.1 (127.0.0.1) 56(84) bytes of data.
+[1797938482.061863] 64 bytes from 127.0.0.1: icmp_seq=1 ttl=64 time=0.019 ms
+[1797938483.088038] 64 bytes from 127.0.0.1: icmp_seq=2 ttl=64 time=0.043 ms
+[1797938484.097718] 64 bytes from 127.0.0.1: icmp_seq=3 ttl=64 time=0.043 ms
+[1797938485.129346] 64 bytes from 127.0.0.1: icmp_seq=4 ttl=64 time=0.044 ms
+[1797938486.144023] 64 bytes from 127.0.0.1: icmp_seq=5 ttl=64 time=0.044 ms
+[1797938487.167713] 64 bytes from 127.0.0.1: icmp_seq=6 ttl=64 time=0.045 ms
+[1797938488.191717] 64 bytes from 127.0.0.1: icmp_seq=7 ttl=64 time=0.030 ms
+[1797938489.215519] 64 bytes from 127.0.0.1: icmp_seq=8 ttl=64 time=0.043 ms
+[1797938490.239763] 64 bytes from 127.0.0.1: icmp_seq=9 ttl=64 time=0.080 ms
+[1797938491.263886] 64 bytes from 127.0.0.1: icmp_seq=10 ttl=64 time=0.043 ms
+[1797938492.288028] 64 bytes from 127.0.0.1: icmp_seq=11 ttl=64 time=0.044 ms
+[1797938493.312237] 64 bytes from 127.0.0.1: icmp_seq=12 ttl=64 time=0.044 ms
+[1797938494.336802] 64 bytes from 127.0.0.1: icmp_seq=13 ttl=64 time=0.030 ms
+[1797938495.360225] 64 bytes from 127.0.0.1: icmp_seq=14 ttl=64 time=0.043 ms
+[1797938496.383800] 64 bytes from 127.0.0.1: icmp_seq=15 ttl=64 time=0.036 ms
+[1797938497.409980] 64 bytes from 127.0.0.1: icmp_seq=16 ttl=64 time=0.038 ms
+[1797938498.431539] 64 bytes from 127.0.0.1: icmp_seq=17 ttl=64 time=0.028 ms
+[1797938499.455767] 64 bytes from 127.0.0.1: icmp_seq=18 ttl=64 time=0.064 ms
+[1797938500.479527] 64 bytes from 127.0.0.1: icmp_seq=19 ttl=64 time=0.035 ms
+[1797938501.507548] 64 bytes from 127.0.0.1: icmp_seq=20 ttl=64 time=0.038 ms
+[1797938502.528162] 64 bytes from 127.0.0.1: icmp_seq=21 ttl=64 time=0.036 ms
+[1797938503.551496] 64 bytes from 127.0.0.1: icmp_seq=22 ttl=64 time=0.035 ms
+[1797938504.575600] 64 bytes from 127.0.0.1: icmp_seq=23 ttl=64 time=0.032 ms
+[1797938505.602188] 64 bytes from 127.0.0.1: icmp_seq=24 ttl=64 time=0.026 ms
+[1797938506.627917] 64 bytes from 127.0.0.1: icmp_seq=25 ttl=64 time=0.044 ms
+[1797938507.647671] 64 bytes from 127.0.0.1: icmp_seq=26 ttl=64 time=0.037 ms
+[1797938508.671943] 64 bytes from 127.0.0.1: icmp_seq=27 ttl=64 time=0.041 ms
+[1797938509.696565] 64 bytes from 127.0.0.1: icmp_seq=28 ttl=64 time=0.022 ms
+[1797938510.719553] 64 bytes from 127.0.0.1: icmp_seq=29 ttl=64 time=0.030 ms
+[1797938511.747753] 64 bytes from 127.0.0.1: icmp_seq=30 ttl=64 time=0.022 ms
+[1797938512.767579] 64 bytes from 127.0.0.1: icmp_seq=31 ttl=64 time=0.056 ms
+[1797938513.792270] 64 bytes from 127.0.0.1: icmp_seq=32 ttl=64 time=0.040 ms
+[1797938514.815916] 64 bytes from 127.0.0.1: icmp_seq=33 ttl=64 time=0.043 ms
+[1797938515.872532] 64 bytes from 127.0.0.1: icmp_seq=34 ttl=64 time=0.022 ms
+[1797938516.896817] 64 bytes from 127.0.0.1: icmp_seq=35 ttl=64 time=0.044 ms
+[1797938517.919800] 64 bytes from 127.0.0.1: icmp_seq=36 ttl=64 time=0.031 ms
+[1797938518.944111] 64 bytes from 127.0.0.1: icmp_seq=37 ttl=64 time=0.029 ms
+[1797938519.968918] 64 bytes from 127.0.0.1: icmp_seq=38 ttl=64 time=0.043 ms
+[1797938520.991979] 64 bytes from 127.0.0.1: icmp_seq=39 ttl=64 time=0.031 ms
+[1797938522.016573] 64 bytes from 127.0.0.1: icmp_seq=40 ttl=64 time=0.043 ms
+
+--- 127.0.0.1 ping statistics ---
+40 packets transmitted, 40 received, 0% packet loss, time 39955ms
+rtt min/avg/max/mdev = 0.019/0.038/0.080/0.011 ms
+# awk -F'[][]' '/^\[/{ if (p) {d=$2-p; if(min==""||d<min)min=d; if(d>max)max=d; s+=d; n++} p=$2 } END{printf "mean %.4f min %.3f max %.3f over %d gaps\n", s/n, min, max, n}' ping-pace-server-vm.txt
+# result (run right after this file was written): mean 1.0245 min 1.010 max 1.057 over 39 gaps

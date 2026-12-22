@@ -1,0 +1,2 @@
+PS C:\Users\artur> & "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" controlvm BUS-client setlinkstate2 off
+PS C:\Users\artur> & "C:\Program Files\Oracle\VirtualBox\VBoxManage.exe" controlvm BUS-client setlinkstate2 on

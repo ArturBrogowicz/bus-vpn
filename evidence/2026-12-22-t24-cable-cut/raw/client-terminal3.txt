@@ -1,0 +1,30 @@
+beton@BUS-client:~$ ip -br addr show enp0s8; nmcli -f DEVICE,STATE,CONNECTION dev | grep enp0s8
+enp0s8           DOWN
+enp0s8  unavailable             --
+beton@BUS-client:~$ ip -br addr show enp0s8; sudo journalctl -u NetworkManager --since "-5min" --no-pager | tail -30
+enp0s8           UP             192.168.56.20/24
+[sudo] password for beton:
+Dec 22 12:01:03 BUS-client NetworkManager[789]: <info>  [1797937263.2432] manager: (tun0): new Tun device (/org/freedesktop/NetworkManager/Devices/29)
+Dec 22 12:01:03 BUS-client NetworkManager[789]: <info>  [1797937263.2679] device (tun0): state change: unmanaged -> unavailable (reason 'connection-assumed', managed-type: 'external')
+Dec 22 12:01:03 BUS-client NetworkManager[789]: <info>  [1797937263.2682] device (tun0): state change: unavailable -> disconnected (reason 'connection-assumed', managed-type: 'external')
+Dec 22 12:01:03 BUS-client NetworkManager[789]: <info>  [1797937263.2686] device (tun0): Activation: starting connection 'tun0' (fc20a2b3-4b27-441d-8518-694fba154196)
+Dec 22 12:01:03 BUS-client NetworkManager[789]: <info>  [1797937263.2687] device (tun0): state change: disconnected -> prepare (reason 'none', managed-type: 'external')
+Dec 22 12:01:03 BUS-client NetworkManager[789]: <info>  [1797937263.2688] device (tun0): state change: prepare -> config (reason 'none', managed-type: 'external')
+Dec 22 12:01:03 BUS-client NetworkManager[789]: <info>  [1797937263.2689] device (tun0): state change: config -> ip-config (reason 'none', managed-type: 'external')
+Dec 22 12:01:03 BUS-client NetworkManager[789]: <info>  [1797937263.2690] device (tun0): state change: ip-config -> ip-check (reason 'none', managed-type: 'external')
+Dec 22 12:01:03 BUS-client NetworkManager[789]: <info>  [1797937263.3221] device (tun0): state change: ip-check -> secondaries (reason 'none', managed-type: 'external')
+Dec 22 12:01:03 BUS-client NetworkManager[789]: <info>  [1797937263.3222] device (tun0): state change: secondaries -> activated (reason 'none', managed-type: 'external')
+Dec 22 12:01:03 BUS-client NetworkManager[789]: <info>  [1797937263.3230] device (tun0): Activation: successful, device activated.
+Dec 22 12:02:18 BUS-client NetworkManager[789]: <info>  [1797937338.8159] device (enp0s8): state change: activated -> unavailable (reason 'carrier-changed', managed-type: 'full')
+Dec 22 12:03:33 BUS-client NetworkManager[789]: <info>  [1797937413.6410] device (enp0s8): carrier: link connected
+Dec 22 12:03:33 BUS-client NetworkManager[789]: <info>  [1797937413.6412] device (enp0s8): state change: unavailable -> disconnected (reason 'carrier-changed', managed-type: 'full')
+Dec 22 12:03:33 BUS-client NetworkManager[789]: <info>  [1797937413.6479] policy: auto-activating connection 'hostonly' (1f71825e-687f-46bb-98aa-2f72fa5d2d22)
+Dec 22 12:03:33 BUS-client NetworkManager[789]: <info>  [1797937413.6486] device (enp0s8): Activation: starting connection 'hostonly' (1f71825e-687f-46bb-98aa-2f72fa5d2d22)
+Dec 22 12:03:33 BUS-client NetworkManager[789]: <info>  [1797937413.6486] device (enp0s8): state change: disconnected -> prepare (reason 'none', managed-type: 'full')
+Dec 22 12:03:33 BUS-client NetworkManager[789]: <info>  [1797937413.6487] device (enp0s8): state change: prepare -> config (reason 'none', managed-type: 'full')
+Dec 22 12:03:33 BUS-client NetworkManager[789]: <info>  [1797937413.6495] device (enp0s8): state change: config -> ip-config (reason 'none', managed-type: 'full')
+Dec 22 12:03:33 BUS-client NetworkManager[789]: <info>  [1797937413.8101] device (enp0s8): state change: ip-config -> ip-check (reason 'none', managed-type: 'full')
+Dec 22 12:03:33 BUS-client NetworkManager[789]: <info>  [1797937413.8541] device (enp0s8): state change: ip-check -> secondaries (reason 'none', managed-type: 'full')
+Dec 22 12:03:33 BUS-client NetworkManager[789]: <info>  [1797937413.8542] device (enp0s8): state change: secondaries -> activated (reason 'none', managed-type: 'full')
+Dec 22 12:03:33 BUS-client NetworkManager[789]: <info>  [1797937413.8546] device (enp0s8): Activation: successful, device activated.
+Dec 22 12:04:20 BUS-client NetworkManager[789]: <info>  [1797937460.1621] device (tun0): state change: activated -> unmanaged (reason 'unmanaged', managed-type: 'removed')
