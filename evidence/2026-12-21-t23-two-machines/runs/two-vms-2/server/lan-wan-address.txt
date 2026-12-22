@@ -1,0 +1,2 @@
+$ tshark -r lan.pcap -n -d tcp.port==8443,tls -Y ip.addr==192.168.56.20 -T fields -E separator=/t -E occurrence=a -e frame.number
+(no output)

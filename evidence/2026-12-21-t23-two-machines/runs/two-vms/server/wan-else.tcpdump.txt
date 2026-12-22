@@ -1,0 +1,4 @@
+tcpdump: listening on enp0s8, link-type EN10MB (Ethernet), snapshot length 192 bytes
+1472 packets captured
+1472 packets received by filter
+0 packets dropped by kernel

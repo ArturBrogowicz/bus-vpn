@@ -1,0 +1,46 @@
+$ ping -D -c 40 -i 0.2 -W 2 -s 56 192.168.56.10
+PING 192.168.56.10 (192.168.56.10) 56(84) bytes of data.
+[1797932278.899741] 64 bytes from 192.168.56.10: icmp_seq=1 ttl=64 time=0.294 ms
+[1797932279.105025] 64 bytes from 192.168.56.10: icmp_seq=2 ttl=64 time=0.266 ms
+[1797932279.308094] 64 bytes from 192.168.56.10: icmp_seq=3 ttl=64 time=0.261 ms
+[1797932279.512376] 64 bytes from 192.168.56.10: icmp_seq=4 ttl=64 time=0.583 ms
+[1797932279.716106] 64 bytes from 192.168.56.10: icmp_seq=5 ttl=64 time=0.255 ms
+[1797932279.924390] 64 bytes from 192.168.56.10: icmp_seq=6 ttl=64 time=0.542 ms
+[1797932280.132334] 64 bytes from 192.168.56.10: icmp_seq=7 ttl=64 time=0.365 ms
+[1797932280.336588] 64 bytes from 192.168.56.10: icmp_seq=8 ttl=64 time=0.574 ms
+[1797932280.540422] 64 bytes from 192.168.56.10: icmp_seq=9 ttl=64 time=0.639 ms
+[1797932280.748252] 64 bytes from 192.168.56.10: icmp_seq=10 ttl=64 time=0.426 ms
+[1797932280.952470] 64 bytes from 192.168.56.10: icmp_seq=11 ttl=64 time=0.660 ms
+[1797932281.156171] 64 bytes from 192.168.56.10: icmp_seq=12 ttl=64 time=0.408 ms
+[1797932281.360091] 64 bytes from 192.168.56.10: icmp_seq=13 ttl=64 time=0.326 ms
+[1797932281.567931] 64 bytes from 192.168.56.10: icmp_seq=14 ttl=64 time=0.162 ms
+[1797932281.772156] 64 bytes from 192.168.56.10: icmp_seq=15 ttl=64 time=0.390 ms
+[1797932281.976124] 64 bytes from 192.168.56.10: icmp_seq=16 ttl=64 time=0.342 ms
+[1797932282.180296] 64 bytes from 192.168.56.10: icmp_seq=17 ttl=64 time=0.330 ms
+[1797932282.384316] 64 bytes from 192.168.56.10: icmp_seq=18 ttl=64 time=0.435 ms
+[1797932282.588126] 64 bytes from 192.168.56.10: icmp_seq=19 ttl=64 time=0.301 ms
+[1797932282.792480] 64 bytes from 192.168.56.10: icmp_seq=20 ttl=64 time=0.479 ms
+[1797932283.000163] 64 bytes from 192.168.56.10: icmp_seq=21 ttl=64 time=0.263 ms
+[1797932283.204483] 64 bytes from 192.168.56.10: icmp_seq=22 ttl=64 time=0.525 ms
+[1797932283.410302] 64 bytes from 192.168.56.10: icmp_seq=23 ttl=64 time=0.279 ms
+[1797932283.612303] 64 bytes from 192.168.56.10: icmp_seq=24 ttl=64 time=0.179 ms
+[1797932283.820014] 64 bytes from 192.168.56.10: icmp_seq=25 ttl=64 time=0.222 ms
+[1797932284.024133] 64 bytes from 192.168.56.10: icmp_seq=26 ttl=64 time=0.332 ms
+[1797932284.228163] 64 bytes from 192.168.56.10: icmp_seq=27 ttl=64 time=0.374 ms
+[1797932284.439881] 64 bytes from 192.168.56.10: icmp_seq=28 ttl=64 time=0.181 ms
+[1797932284.644202] 64 bytes from 192.168.56.10: icmp_seq=29 ttl=64 time=0.331 ms
+[1797932284.849265] 64 bytes from 192.168.56.10: icmp_seq=30 ttl=64 time=0.389 ms
+[1797932285.057589] 64 bytes from 192.168.56.10: icmp_seq=31 ttl=64 time=0.264 ms
+[1797932285.261039] 64 bytes from 192.168.56.10: icmp_seq=32 ttl=64 time=0.264 ms
+[1797932285.468100] 64 bytes from 192.168.56.10: icmp_seq=33 ttl=64 time=0.268 ms
+[1797932285.676264] 64 bytes from 192.168.56.10: icmp_seq=34 ttl=64 time=0.410 ms
+[1797932285.880285] 64 bytes from 192.168.56.10: icmp_seq=35 ttl=64 time=0.387 ms
+[1797932286.084375] 64 bytes from 192.168.56.10: icmp_seq=36 ttl=64 time=0.287 ms
+[1797932286.288230] 64 bytes from 192.168.56.10: icmp_seq=37 ttl=64 time=0.146 ms
+[1797932286.492328] 64 bytes from 192.168.56.10: icmp_seq=38 ttl=64 time=0.440 ms
+[1797932286.696418] 64 bytes from 192.168.56.10: icmp_seq=39 ttl=64 time=0.484 ms
+[1797932286.900265] 64 bytes from 192.168.56.10: icmp_seq=40 ttl=64 time=0.306 ms
+
+--- 192.168.56.10 ping statistics ---
+40 packets transmitted, 40 received, 0% packet loss, time 8001ms
+rtt min/avg/max/mdev = 0.146/0.359/0.660/0.126 ms

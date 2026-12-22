@@ -1,0 +1,11 @@
+# Logins to sshd on the server VM around the run, read on 2026-12-22 after the run (nothing was changed or sent).
+# Added by hand; server.py does not write this file. Only the lines with Accepted, Failed, Invalid and the session lines are kept.
+# Window: 2026-12-21 19:00:00 to 2026-12-21 20:30:00
+
+$ sudo -n journalctl -u ssh.service --since '2026-12-21 19:00:00' --until '2026-12-21 20:30:00' -o short-iso --no-pager -q | grep -E 'Accepted|Failed|Invalid|session (opened|closed)'
+2026-12-21T19:32:50+01:00 BUS-server sshd-session: Accepted password for beton from 192.168.56.20 port 57370 ssh2
+2026-12-21T19:32:50+01:00 BUS-server sshd-session: pam_unix(sshd:session): session opened for user beton(uid=1000) by beton(uid=0)
+2026-12-21T19:32:50+01:00 BUS-server sshd-session: pam_unix(sshd:session): session closed for user beton
+2026-12-21T20:19:41+01:00 BUS-server sshd-session: Accepted password for beton from 192.168.56.20 port 40782 ssh2
+2026-12-21T20:19:41+01:00 BUS-server sshd-session: pam_unix(sshd:session): session opened for user beton(uid=1000) by beton(uid=0)
+2026-12-21T20:19:41+01:00 BUS-server sshd-session: pam_unix(sshd:session): session closed for user beton

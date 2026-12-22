@@ -1,0 +1,9 @@
+2026-12-21 19:33:26,174 WARNING TLS session keys are written to /tmp/t23-7llleakl/secret/session-keys.txt. Whoever reads that file can decrypt the traffic of these connections. Use it for lab debugging only and delete it afterwards.
+2026-12-21 19:33:26,188 INFO opened TUN device tun0 with 10.10.10.2/24, MTU 1400
+2026-12-21 19:33:26,191 INFO route added: 10.10.20.0/24 dev tun0
+2026-12-21 19:33:26,200 INFO watching the routes of 10.10.10.0/24, 10.10.20.0/24: one that leads around tun0 ends the client
+2026-12-21 19:33:26,200 INFO connected to 192.168.56.10:8443 (certificate for 'vpn.bus.lab' verified, TLSv1.3 TLS_AES_256_GCM_SHA384) as 10.10.10.2, tunnel 10.10.10.0/24, server 10.10.10.1, MTU 1400, networks behind it: 10.10.20.0/24
+2026-12-21 19:33:28,296 INFO session ended: to server: 15 packets, 1182 bytes, dropped: none; from server: 15 packets, 1556 bytes, dropped: none; lasted 2 s
+2026-12-21 19:33:28,315 INFO closed TUN device tun0
+2026-12-21 19:33:28,316 INFO stopped on request
+2026-12-21 19:33:28,316 INFO The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now

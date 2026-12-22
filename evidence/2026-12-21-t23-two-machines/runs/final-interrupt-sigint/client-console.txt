@@ -1,0 +1,29 @@
+T23 client side, BUS-server. two VirtualBox VMs on one laptop, host-only network 192.168.56.0/24: not a physical network and not the namespace lab. Both VMs share the laptop's CPUs.
+date    2026-12-21T19:26:51+01:00
+script  client.py, sha256 324fde35f76f9a87
+command /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/client.py --server 203.0.113.2 --wan-if eth0 --tun-if tun0 --busvpn /home/beton/VPN-TLS-server/bus-vpn/.venv/bin/busvpn --config /tmp/t23rehearse-mznww3sk/client.toml --page-text BUSVPN-LAN-PAGE-MARKER --unit-dirs /nonexistent --out-dir /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-interrupt-sigint/client --scp-to nobody@lab: --quick  (as root, quick plan)
+tools   TShark (Wireshark) 4.4.19; tcpdump version 4.99.5; iperf 3.18 (cJSON 1.7.15); curl 8.14.1 (x86_64-pc-linux-gnu) libcurl/8.14.1 OpenSSL/3.5.10 zlib/1.3.1 brotli/1.1.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.64.0 nghttp3/1.8.0 librtmp/2.3 OpenLDAP/2.6.10; OpenSSL 3.5.10 1 Dec 2026; Python 3.13.5; kernel 6.12.122+deb13-amd64
+host    2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory, load average 0.94 at the start, tcp_congestion_control cubic
+setup   server 203.0.113.2; this VM 198.51.100.2 on eth0; LAN host 10.10.20.2; client /home/beton/VPN-TLS-server/bus-vpn/.venv/bin/busvpn with /tmp/t23rehearse-mznww3sk/client.toml
+plan    Plan(runs=1, seconds=3, pings=10, load_pings=10, setup_runs=2)
+
+PASS  P1    preconditions: not the server VM, no other client, /home/beton/VPN-TLS-server/bus-vpn/.venv/bin/busvpn and the tools are there, eth0 has 198.51.100.2 and reaches 203.0.113.2, tun0 is free; SSH sessions on this VM from nobody
+
+19:26:51  control before the start
+PASS  C0    before the start, `curl --max-time 5 http://10.10.20.2/` ends with exit code 28 ('curl: (28) Connection timed out after 5003 milliseconds'; expected 28, a timeout, which is how the private network answers without the tunnel), the route to 10.10.20.2 leads through eth0 (not tun0), and tun0 does not exist
+19:26:56  phase A: client with the debug key log, captures, marker ping
+19:26:56    connected 89 ms after the start of the command
+ERROR  the run broke, what follows is not proven: Interrupted: 
+PASS  F1    at the end `curl --max-time 5 http://10.10.20.2/` ends with exit code 28 ('curl: (28) Connection timed out after 5003 milliseconds', expected 28) and tun0 does not exist
+PASS  F2    this VM is as it was (ip -br link, ip -4 -br addr, ip route, ip -4 rule, ip_forward, nft list ruleset and NetworkManager's connection list; raw/system-before.txt and raw/system-after.txt)
+PASS  F3    nothing is left running (3 programs were started by this script)
+PASS  K2    the results hold no key log and no key material (searched 13 files for the markers of a private key and of a TLS key log)
+
+RESULT: ERROR after 10 s: the run broke (0 checks failed)
+
+results: /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-interrupt-sigint/client/t23-client-BUS-server-20261221-192651.tar (0.0 MB: text results and pcaps, no key)
+send it to the server VM:
+    scp /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-interrupt-sigint/client/t23-client-BUS-server-20261221-192651.tar nobody@lab:
+then delete it and this script here:
+    rm /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-interrupt-sigint/client/t23-client-BUS-server-20261221-192651.tar /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/client.py
+the temporary directory is deleted: True

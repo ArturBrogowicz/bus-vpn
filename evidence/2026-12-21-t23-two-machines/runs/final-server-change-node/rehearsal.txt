@@ -1,0 +1,5 @@
+PASS  client client.py ended with exit code 0 (expected 0)
+PASS  server server.py (with the crosscheck at its end) ended with exit code 1 (expected 1)
+PASS  B      --break change-node: the checks that failed are, on the client [], on the server ['SF2'], in the crosscheck ['X0']; expected [], ['SF2'], ['X0']
+PASS  Z1     real system unchanged: True []
+PASS  Z2     no temporary directory left: []

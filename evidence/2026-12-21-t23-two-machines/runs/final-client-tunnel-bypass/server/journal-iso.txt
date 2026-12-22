@@ -1,0 +1,17 @@
+2026-12-21 19:20:46,951 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-21 19:20:46,951 INFO listening on 203.0.113.2:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-21 19:20:53,656 INFO session started: 'client1' from 198.51.100.2:50596, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 19:20:55,633 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 15 packets, 1342 bytes, dropped: none; from client: 15 packets, 1182 bytes, dropped: none; lasted 2 s
+2026-12-21 19:21:07,358 INFO session started: 'client1' from 198.51.100.2:33914, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 19:21:07,376 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 19:21:07,518 INFO session started: 'client1' from 198.51.100.2:33928, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 19:21:07,534 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 19:21:07,641 INFO session started: 'client1' from 198.51.100.2:33944, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 19:21:48,640 INFO session of 'client1' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 41 s
+2026-12-21 19:21:56,094 INFO server stopped
+2026-12-21 19:21:56,119 INFO closed TUN device tun0
+
+Serving HTTP on 10.10.20.2 port 80 (http://10.10.20.2:80/) ...
+10.10.10.2 - - [21/Dec/2026 19:20:55] "GET / HTTP/1.1" 200 -
+
+Keyboard interrupt received, exiting.

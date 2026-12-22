@@ -1,0 +1,35 @@
+$ ip -br link
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+eth0@if3         UP             9a:a6:cf:82:42:67 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+lan0@if2         UP             06:83:a6:e2:aa:3a <BROADCAST,MULTICAST,UP,LOWER_UP> 
+
+$ ip -4 -br addr
+lo               UNKNOWN        127.0.0.1/8 
+eth0@if3         UP             203.0.113.2/24 
+lan0@if2         UP             10.10.20.1/24 
+
+$ ip route
+default via 203.0.113.1 dev eth0 
+10.10.20.0/24 dev lan0 proto kernel scope link src 10.10.20.1 
+203.0.113.0/24 dev eth0 proto kernel scope link src 203.0.113.2 
+
+$ ip -4 rule
+0:	from all lookup local
+32766:	from all lookup main
+32767:	from all lookup default
+
+$ ip_forward
+0
+
+$ nft list ruleset
+
+$ ip netns list
+vl-lan
+vl-server
+vl-wan
+vl-client
+
+$ listening sockets
+
+$ nmcli connections
+(not looked at)

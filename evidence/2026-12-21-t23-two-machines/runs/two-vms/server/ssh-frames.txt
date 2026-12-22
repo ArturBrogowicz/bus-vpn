@@ -1,0 +1,17 @@
+# Frames of run 1 (two-vms) that SV6 counted as 'other': read offline from wan-else.pcap (not committed).
+# Made on 2026-12-22 from the existing capture of the run; nothing was captured or sent.
+
+$ tshark -r wan-else.pcap -n -Y 'ip && !icmp' -T fields -e frame.time_epoch -e ip.src -e tcp.srcport -e ip.dst -e tcp.dstport -e tcp.len   (summarised below)
+frames: 66  first: 2026-12-21 19:32:47.522  last: 2026-12-21 19:32:50.582
+  192.168.56.10:22 -> 192.168.56.20:57370: 31 frames, 98201 bytes of TCP payload
+  192.168.56.20:57370 -> 192.168.56.10:22: 35 frames, 4309 bytes of TCP payload
+ports used by these frames: ['22', '57370']
+
+$ tshark -r wan-else.pcap -n -Y 'not ip' -T fields -e frame.time_epoch -e _ws.col.protocol -e _ws.col.info
+1797878004.808367000	ARP	Who has 192.168.56.10? Tell 192.168.56.20
+1797878004.808394000	ARP	192.168.56.10 is at 08:00:27:32:4a:4b
+
+# For comparison, the first session of the VPN started at (journal.txt):
+2026-12-21 19:33:26,182 INFO session started: 'bus-client' from 192.168.56.20:42672, address 10.10.10.2, TLSv1.3 TLS_AES
+# and the READY line of the server script (verdicts.txt, console.txt):
+19:31:11  READY: the client script can run now. This script ends when the tar of the clien

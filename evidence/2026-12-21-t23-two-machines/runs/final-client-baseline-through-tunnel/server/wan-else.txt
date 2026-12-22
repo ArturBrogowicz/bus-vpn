@@ -1,0 +1,5 @@
+$ tshark -r wan-else.pcap -n -d tcp.port==8443,tls -Y ip -T fields -E separator=/t -E occurrence=a -e frame.time_epoch -e ip.src -e ip.dst -e ip.proto -e icmp.type -e tcp.srcport -e tcp.dstport -e udp.dstport
+1797877321.520919000	198.51.100.2	203.0.113.2	1	8			
+1797877321.520959000	203.0.113.2	198.51.100.2	1	0			
+1797877322.540232000	198.51.100.2	203.0.113.2	1	8			
+1797877322.540269000	203.0.113.2	198.51.100.2	1	0			

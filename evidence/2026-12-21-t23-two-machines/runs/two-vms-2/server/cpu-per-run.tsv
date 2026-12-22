@@ -1,0 +1,16 @@
+series	direction	index	client_cpu_percent	server_cpu_percent	mbit_s
+throughput	fwd	1	59.2	98.4	401.7
+throughput	rev	1	98.3	88.8	467.8
+throughput	fwd	2	83.3	97.7	569.1
+throughput	rev	2	97.1	88.6	482.0
+throughput	fwd	3	58.7	95.9	395.0
+throughput	rev	3	99.4	78.9	483.9
+throughput	fwd	4	89.0	94.5	572.7
+throughput	rev	4	96.5	89.7	556.3
+throughput	fwd	5	93.7	94.8	571.8
+throughput	rev	5	99.6	74.2	473.8
+loaded	fwd	1	63.1	95.7	426.7
+loaded	fwd	2	90.4	95.4	577.4
+loaded	fwd	3	61.7	96.1	426.3
+loaded	fwd	4	67.0	97.1	419.2
+loaded	fwd	5	92.1	98.3	577.7

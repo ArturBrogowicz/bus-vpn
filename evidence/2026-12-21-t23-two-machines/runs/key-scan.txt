@@ -1,0 +1,5 @@
+group 1, what git would commit: 703 files, 2580483 bytes
+group 2, ignored by .gitignore, local only: 63 files, 198622136 bytes
+group 3, members of the tars: 1139 files
+markers searched: 5 and any PEM block that is not a certificate
+RESULT: clean, nothing found

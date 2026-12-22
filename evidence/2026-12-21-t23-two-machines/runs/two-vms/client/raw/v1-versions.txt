@@ -1,0 +1,3 @@
+$ tshark -r a-wan.pcap -n -d tcp.port==8443,tls -Y 'tls.handshake.type==1 || tls.handshake.type==2' -T fields -E separator=/t -E occurrence=a -e ip.src -e tls.handshake.extensions.supported_version
+192.168.56.20	0x0304
+192.168.56.10	0x0304

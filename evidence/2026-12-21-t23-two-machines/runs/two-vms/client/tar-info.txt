@@ -1,0 +1,3 @@
+ee1c18c7aac05ab7c93e30a8573f4ab1a41e3073872d79f9820d2291eda43911  t23-client-BUS-client-20261221-193320.tar
+size 747520 bytes, modification time of the file 2026-12-21T20:19:41+01:00
+not committed: the tar holds captures (*.pcap), see .gitignore; the text results are next to this file

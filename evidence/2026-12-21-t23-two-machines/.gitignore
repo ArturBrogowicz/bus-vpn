@@ -1,0 +1,4 @@
+# the tar of the client script holds captures (pcap): they stay out of git like every pcap
+*.tar
+# a copy of that tar, as scp would have put it on the server
+tar-drop/

@@ -1,0 +1,2 @@
+$ tshark -r a-wan.pcap -n -d tcp.port==8443,tls -Y 'tls.handshake.type==11 || tls.handshake.type==13 || tls.handshake.type==15 || tls.handshake.type==25' -T fields -E separator=/t -E occurrence=a -e frame.number
+(no output)

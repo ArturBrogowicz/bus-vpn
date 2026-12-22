@@ -1,0 +1,17 @@
+$ ping -D -c 10 -i 0.2 -W 1 -s 56 -p 42555356504e2d4d41524b45522d3031 10.10.20.2
+PATTERN: 0x42555356504e2d4d41524b45522d3031
+PING 10.10.20.2 (10.10.20.2) 56(84) bytes of data.
+[1797878006.250990] 64 bytes from 10.10.20.2: icmp_seq=1 ttl=63 time=1.13 ms
+[1797878006.452326] 64 bytes from 10.10.20.2: icmp_seq=2 ttl=63 time=1.25 ms
+[1797878006.652946] 64 bytes from 10.10.20.2: icmp_seq=3 ttl=63 time=1.37 ms
+[1797878006.853394] 64 bytes from 10.10.20.2: icmp_seq=4 ttl=63 time=1.27 ms
+[1797878007.059327] 64 bytes from 10.10.20.2: icmp_seq=5 ttl=63 time=1.16 ms
+[1797878007.259762] 64 bytes from 10.10.20.2: icmp_seq=6 ttl=63 time=1.07 ms
+[1797878007.460841] 64 bytes from 10.10.20.2: icmp_seq=7 ttl=63 time=1.15 ms
+[1797878007.673524] 64 bytes from 10.10.20.2: icmp_seq=8 ttl=63 time=1.24 ms
+[1797878007.873833] 64 bytes from 10.10.20.2: icmp_seq=9 ttl=63 time=1.06 ms
+[1797878008.074585] 64 bytes from 10.10.20.2: icmp_seq=10 ttl=63 time=1.28 ms
+
+--- 10.10.20.2 ping statistics ---
+10 packets transmitted, 10 received, 0% packet loss, time 1824ms
+rtt min/avg/max/mdev = 1.059/1.197/1.369/0.095 ms

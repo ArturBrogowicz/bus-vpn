@@ -1,0 +1,2 @@
+$ tshark -r a-wan.pcap -n -d tcp.port==8443,tls -Y '(ip && !(tcp.port==8443)) || (ipv6 && !icmpv6)' -T fields -E separator=/t -E occurrence=a -e ip.src -e ip.dst -e ipv6.src -e ipv6.dst -e ip.proto -e tcp.dstport -e udp.dstport -e tcp.srcport
+(no output)

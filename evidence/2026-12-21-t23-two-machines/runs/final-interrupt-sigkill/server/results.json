@@ -1,0 +1,24 @@
+{
+ "client_ip": "198.51.100.2",
+ "client_name": "client1",
+ "tunnel_client": "10.10.10.2",
+ "started": 1797877626.963972,
+ "ended": 1797877633.9309113,
+ "sessions": [
+  {
+   "name": "client1",
+   "address": "198.51.100.2",
+   "started": 1797877633.885,
+   "ended": 1797877634.114,
+   "why": "the server is shutting down",
+   "to_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "from_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  }
+ ],
+ "baseline_ping_requests": 2,
+ "marker_requests": 0,
+ "marker_replies": 0,
+ "iperf3_lan_accepted": 0,
+ "iperf3_baseline_accepted": 0
+}

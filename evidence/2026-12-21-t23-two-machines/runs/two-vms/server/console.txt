@@ -1,0 +1,91 @@
+T23 server side. Two VirtualBox VMs on one laptop, host-only network 192.168.56.0/24
+date    2026-12-21T19:31:10+01:00
+commit  ea140a5, tree clean (the evidence scripts themselves are not part of that check)
+command evidence/2026-12-21-t23-two-machines/server.py run --label two-vms
+tools   TShark (Wireshark) 4.4.19; tcpdump version 4.99.5; iperf 3.18 (cJSON 1.7.15); kernel 6.12.122+deb13-amd64
+host    2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory
+setup   server 192.168.56.10 on enp0s8, LAN host 10.10.20.2 (interface lan0), expected client 192.168.56.20 as 'bus-client'; SystemdTarget
+
+PASS  SV0   this VM was quiet when the run started (1.0% busy over half a second, limit 5 %); the client VM is judged by its own script
+19:31:10  starting the server and the LAN host
+19:31:11  the server runs (pid 1640188); starting the iperf3 servers and the captures
+19:31:11  READY: the client script can run now. This script ends when the tar of the client arrives in /home/beton (scp), or with Ctrl+C, or at 20:01:11 at the latest
+19:31:41  waiting: 0 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 29 min, or at once with Ctrl+C
+19:32:11  waiting: 0 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 29 min, or at once with Ctrl+C
+19:32:42  waiting: 0 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 28 min, or at once with Ctrl+C
+19:33:12  waiting: 0 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 28 min, or at once with Ctrl+C
+19:33:42  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 27 min, or at once with Ctrl+C
+19:34:12  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 27 min, or at once with Ctrl+C
+19:34:43  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 26 min, or at once with Ctrl+C
+19:35:13  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 26 min, or at once with Ctrl+C
+19:35:43  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 25 min, or at once with Ctrl+C
+19:36:14  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 25 min, or at once with Ctrl+C
+19:36:44  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 24 min, or at once with Ctrl+C
+19:37:14  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 24 min, or at once with Ctrl+C
+19:37:45  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 23 min, or at once with Ctrl+C
+19:38:15  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 23 min, or at once with Ctrl+C
+19:38:45  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 22 min, or at once with Ctrl+C
+19:39:15  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 22 min, or at once with Ctrl+C
+19:39:45  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 21 min, or at once with Ctrl+C
+19:40:15  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 21 min, or at once with Ctrl+C
+19:40:45  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 20 min, or at once with Ctrl+C
+19:41:16  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 20 min, or at once with Ctrl+C
+19:41:46  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 19 min, or at once with Ctrl+C
+19:42:16  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 19 min, or at once with Ctrl+C
+19:42:47  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 18 min, or at once with Ctrl+C
+19:43:17  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 18 min, or at once with Ctrl+C
+19:43:47  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 17 min, or at once with Ctrl+C
+19:44:17  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 17 min, or at once with Ctrl+C
+19:44:48  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 16 min, or at once with Ctrl+C
+19:45:18  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 16 min, or at once with Ctrl+C
+19:45:48  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 15 min, or at once with Ctrl+C
+19:46:18  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 15 min, or at once with Ctrl+C
+19:46:49  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 14 min, or at once with Ctrl+C
+19:47:19  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 14 min, or at once with Ctrl+C
+19:47:49  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 13 min, or at once with Ctrl+C
+19:48:19  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 13 min, or at once with Ctrl+C
+19:48:49  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 12 min, or at once with Ctrl+C
+19:49:20  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 12 min, or at once with Ctrl+C
+19:49:50  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 11 min, or at once with Ctrl+C
+19:50:20  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 11 min, or at once with Ctrl+C
+19:50:50  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 10 min, or at once with Ctrl+C
+19:51:21  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 10 min, or at once with Ctrl+C
+19:51:51  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 9 min, or at once with Ctrl+C
+19:52:21  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 9 min, or at once with Ctrl+C
+19:52:51  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 8 min, or at once with Ctrl+C
+19:53:22  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 8 min, or at once with Ctrl+C
+19:53:52  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 7 min, or at once with Ctrl+C
+19:54:22  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 7 min, or at once with Ctrl+C
+19:54:52  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 6 min, or at once with Ctrl+C
+19:55:22  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 6 min, or at once with Ctrl+C
+19:55:53  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 5 min, or at once with Ctrl+C
+19:56:23  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 5 min, or at once with Ctrl+C
+19:56:53  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 4 min, or at once with Ctrl+C
+19:57:23  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 4 min, or at once with Ctrl+C
+19:57:53  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 3 min, or at once with Ctrl+C
+19:58:24  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 3 min, or at once with Ctrl+C
+19:58:54  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 2 min, or at once with Ctrl+C
+19:59:24  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 2 min, or at once with Ctrl+C
+19:59:54  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 1 min, or at once with Ctrl+C
+20:00:24  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 1 min, or at once with Ctrl+C
+20:00:54  waiting: 12 session(s) so far; it ends when the tar of the client arrives in /home/beton, by itself in 0 min, or at once with Ctrl+C
+20:01:11  ending, because of the time limit of the run
+PASS  SV1   the server said 'listening on 192.168.56.10:8443' (only the host-only address, not 0.0.0.0) after the units were started; SystemdTarget
+PASS  SV2   12 session(s) of 'bus-client' from 192.168.56.20 started and ended (12 ended); cipher TLSv1.3 TLS_AES_256_GCM_SHA384; session length median 0.0 s (smallest 0.02, largest 548.3); from other names or addresses: none; never ended: 0; connections of strangers in the window: 0
+PASS  SV3   the LAN host saw the source 10.10.10.2 and no NAT: 16 iperf3 connections accepted at 10.10.20.2, all from ['10.10.10.2']; 10 marker echo requests (10 expected) and 10 replies on lan0 from ['10.10.10.2']; 0 frames with the client's WAN address 192.168.56.20 on lan0; 1 page requests in the log of the web server from 10.10.10.2 (of 1)
+PASS  SV4   the marker is in plaintext on lan0 (10 requests and 10 replies: the positive control) and not on enp0s8 (0 frames in the capture of the connection to port 8443)
+PASS  SV5   seen from the server, without any key: in each of the 12 connection(s) to port 8443 that the capture holds, the readable handshake messages are exactly [('client', 1), ('server', 2)] (ClientHello and ServerHello); the same as the client sees (V1.1)
+FAIL  SV6   between 192.168.56.20 and 192.168.56.10, apart from TLS to port 8443 and the iperf3 data of the baseline (port 5201; not captured, see the header): 702 ping requests and 702 replies (the baseline pings), 0 frames of SSH after the last session ended (the scp of the results), other IP frames: 66 [('192.168.56.20', '192.168.56.10', '6', '', '57370', '22', ''), ('192.168.56.10', '192.168.56.20', '6', '', '22', '57370', ''), ('192.168.56.20', '192.168.56.10', '6', '', '57370', '22', ''), ('192.168.56.20', '192.168.56.10', '6', '', '57370', '22', ''), ('192.168.56.10', '192.168.56.20', '6', '', '22', '57370', '')]
+PASS  SV7   CPU time of the server program (pid 1640188, /proc/PID/stat, utime + stime), read once a second: 157.3 s over 1799 s of the run; 157.1 s between the first session start and the last end (564 s, 28 % of a core)
+PASS  SV8   captures: wan-8443 4000 captured (limit 4000), 0 dropped, wan-else 1472 captured (no limit), 0 dropped, lan 4000 captured (limit 4000), 0 dropped; iperf3 at the baseline server: 16 connections from ['192.168.56.20']
+PASS  SV9   the counters of the server's firewall (table busvpn, read before the units stopped): 'client to LAN' 7210973 packets, the sessions counted 7210973 from the client: every packet that the client sent through the tunnel was forwarded to the LAN; the rules for everything else counted {'everything else that would be forwarded': 0, 'tunnel: everything else to the server': 0, 'tunnel address only through the tunnel': 0} (expected 0 each)
+PASS  SF1   the server and the LAN host are stopped: {'busvpn-server.service': 'inactive', 'busvpn-lan.service': 'inactive'}
+PASS  SF2   the system is as it was before the run (ip -br link, ip -4 -br addr, ip route, ip -4 rule, ip_forward, nft list ruleset, ip netns list, listening sockets, NetworkManager's connection list; system-before.txt and system-after.txt)
+PASS  SF3   no iperf3 and no tcpdump of this run is left (both iperf3 servers and three captures were started)
+
+NOTE  ended because of the time limit of the run
+
+RESULT: FAIL, 1 of 13 checks failed: SV6 (1803 s)
+
+No tar of the client arrived: crosscheck.py was not run. When it is here:
+    /home/beton/VPN-TLS-server/bus-vpn/.venv/bin/python -B /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/crosscheck.py --client-tar TAR --server-dir /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/two-vms/server

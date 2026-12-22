@@ -1,0 +1,6 @@
+PASS  SD1    the client's default route was on dummy0 and its host-only interface was eth0: the capture on the default route's interface and the control after the end ran on dummy0, as they have to on the real client VM
+PASS  client client.py ended with exit code 1 (expected 1)
+PASS  server server.py (with the crosscheck at its end) ended with exit code 1 (expected 1)
+PASS  B      --break ping-via-default-route: the checks that failed are, on the client ['V2.1', 'V2.2'], on the server ['SV3', 'SV4'], in the crosscheck ['X0', 'X9']; expected ['V2.1', 'V2.2'], ['SV3', 'SV4'], ['X0', 'X9']
+PASS  Z1     real system unchanged: True []
+PASS  Z2     no temporary directory left: []

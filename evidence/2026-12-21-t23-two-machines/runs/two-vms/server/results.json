@@ -1,0 +1,134 @@
+{
+ "client_ip": "192.168.56.20",
+ "client_name": "bus-client",
+ "tunnel_client": "10.10.10.2",
+ "started": 1797877870.90896,
+ "ended": 1797879671.778861,
+ "sessions": [
+  {
+   "name": "bus-client",
+   "address": "192.168.56.20",
+   "started": 1797878006.182,
+   "ended": 1797878008.297,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=15, bytes=1556, dropped='none')",
+   "from_client": "Traffic(packets=15, bytes=1182, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "name": "bus-client",
+   "address": "192.168.56.20",
+   "started": 1797878020.014,
+   "ended": 1797878020.035,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "from_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "name": "bus-client",
+   "address": "192.168.56.20",
+   "started": 1797878020.146,
+   "ended": 1797878020.18,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "from_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "name": "bus-client",
+   "address": "192.168.56.20",
+   "started": 1797878020.317,
+   "ended": 1797878020.351,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "from_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "name": "bus-client",
+   "address": "192.168.56.20",
+   "started": 1797878020.451,
+   "ended": 1797878020.491,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "from_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "name": "bus-client",
+   "address": "192.168.56.20",
+   "started": 1797878020.59,
+   "ended": 1797878020.619,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "from_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "name": "bus-client",
+   "address": "192.168.56.20",
+   "started": 1797878020.722,
+   "ended": 1797878020.751,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "from_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "name": "bus-client",
+   "address": "192.168.56.20",
+   "started": 1797878020.85,
+   "ended": 1797878020.878,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "from_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "name": "bus-client",
+   "address": "192.168.56.20",
+   "started": 1797878020.979,
+   "ended": 1797878021.007,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "from_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "name": "bus-client",
+   "address": "192.168.56.20",
+   "started": 1797878021.107,
+   "ended": 1797878021.149,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "from_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "name": "bus-client",
+   "address": "192.168.56.20",
+   "started": 1797878021.248,
+   "ended": 1797878021.275,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "from_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "name": "bus-client",
+   "address": "192.168.56.20",
+   "started": 1797878021.377,
+   "ended": 1797878569.685,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=4821267, bytes=3573061740, dropped='none')",
+   "from_client": "Traffic(packets=7210958, bytes=8524369537, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  }
+ ],
+ "baseline_ping_requests": 702,
+ "marker_requests": 10,
+ "marker_replies": 10,
+ "iperf3_lan_accepted": 16,
+ "iperf3_baseline_accepted": 16
+}

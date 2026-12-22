@@ -1,0 +1,37 @@
+$ ip -br link
+lo               UNKNOWN        00:00:00:00:00:00 <LOOPBACK,UP,LOWER_UP> 
+enp0s3           UP             08:00:27:f3:58:d2 <BROADCAST,MULTICAST,UP,LOWER_UP> 
+enp0s8           UP             08:00:27:32:4a:4b <BROADCAST,MULTICAST,UP,LOWER_UP> 
+
+$ ip -4 -br addr
+lo               UNKNOWN        127.0.0.1/8 
+enp0s3           UP             192.168.1.33/24 
+enp0s8           UP             192.168.56.10/24 
+
+$ ip route
+default via 192.168.1.1 dev enp0s3 proto dhcp src 192.168.1.33 metric 100 
+192.168.1.0/24 dev enp0s3 proto kernel scope link src 192.168.1.33 metric 100 
+192.168.56.0/24 dev enp0s8 proto kernel scope link src 192.168.56.10 metric 101 
+
+$ ip -4 rule
+0:	from all lookup local
+32766:	from all lookup main
+32767:	from all lookup default
+
+$ ip_forward
+0
+
+$ nft list ruleset
+
+$ ip netns list
+
+$ listening sockets
+LISTEN 0      128         [::]:22       [::]:*
+LISTEN 0      128      0.0.0.0:22    0.0.0.0:*
+LISTEN 0      4096       [::1]:631      [::]:*
+LISTEN 0      4096   127.0.0.1:631   0.0.0.0:*
+LISTEN 0      512    127.0.0.1:41223 0.0.0.0:*
+$ nmcli connections
+Wired connection 1:802-3-ethernet:enp0s3
+hostonly:802-3-ethernet:enp0s8
+lo:loopback:lo

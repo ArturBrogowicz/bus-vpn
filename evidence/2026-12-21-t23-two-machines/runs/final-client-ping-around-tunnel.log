@@ -1,0 +1,150 @@
+T23 server side. Two VirtualBox VMs on one laptop, host-only network 192.168.56.0/24
+date    2026-12-21T19:16:10+01:00
+commit  a42f8b2, tree clean (the evidence scripts themselves are not part of that check)
+command /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/rehearse.py --label final-client-ping-around-tunnel --quick --client-break ping-around-tunnel
+tools   TShark (Wireshark) 4.4.19; tcpdump version 4.99.5; iperf 3.18 (cJSON 1.7.15); kernel 6.12.122+deb13-amd64
+host    2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory
+setup   server 203.0.113.2 on eth0, LAN host 10.10.20.2 (interface lan0), expected client 198.51.100.2 as 'client1'; LabTarget
+
+PASS  SV0   this VM was quiet when the run started (1.0% busy over half a second, limit 5 %); the client VM is judged by its own script
+19:16:10  starting the server and the LAN host
+19:16:11  the server runs (pid 1630245); starting the iperf3 servers and the captures
+19:16:11  READY: the client script can run now. This script ends when the tar of the client arrives in /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-client-ping-around-tunnel/tar-drop (scp), or with Ctrl+C, or at 19:36:11 at the latest
+T23 client side, BUS-server. two VirtualBox VMs on one laptop, host-only network 192.168.56.0/24: not a physical network and not the namespace lab. Both VMs share the laptop's CPUs.
+date    2026-12-21T19:16:12+01:00
+script  client.py, sha256 324fde35f76f9a87
+command /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/client.py --server 203.0.113.2 --wan-if eth0 --tun-if tun0 --busvpn /home/beton/VPN-TLS-server/bus-vpn/.venv/bin/busvpn --config /tmp/t23rehearse-xq_ce4fq/client.toml --page-text BUSVPN-LAN-PAGE-MARKER --unit-dirs /nonexistent --out-dir /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-client-ping-around-tunnel/client --scp-to nobody@lab: --quick --break ping-around-tunnel  (as root, quick plan)
+tools   TShark (Wireshark) 4.4.19; tcpdump version 4.99.5; iperf 3.18 (cJSON 1.7.15); curl 8.14.1 (x86_64-pc-linux-gnu) libcurl/8.14.1 OpenSSL/3.5.10 zlib/1.3.1 brotli/1.1.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.64.0 nghttp3/1.8.0 librtmp/2.3 OpenLDAP/2.6.10; OpenSSL 3.5.10 1 Dec 2026; Python 3.13.5; kernel 6.12.122+deb13-amd64
+host    2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory, load average 1.23 at the start, tcp_congestion_control cubic
+setup   server 203.0.113.2; this VM 198.51.100.2 on eth0; LAN host 10.10.20.2; client /home/beton/VPN-TLS-server/bus-vpn/.venv/bin/busvpn with /tmp/t23rehearse-xq_ce4fq/client.toml
+plan    Plan(runs=1, seconds=3, pings=10, load_pings=10, setup_runs=2)
+DAMAGED ON PURPOSE (--break ping-around-tunnel): the marker ping is bound to the WAN interface (V2.1, V2.2)
+
+PASS  P1    preconditions: not the server VM, no other client, /home/beton/VPN-TLS-server/bus-vpn/.venv/bin/busvpn and the tools are there, eth0 has 198.51.100.2 and reaches 203.0.113.2, tun0 is free; SSH sessions on this VM from nobody
+
+19:16:12  control before the start
+PASS  C0    before the start, `curl --max-time 5 http://10.10.20.2/` ends with exit code 28 ('curl: (28) Connection timed out after 5007 milliseconds'; expected 28, a timeout, which is how the private network answers without the tunnel), the route to 10.10.20.2 leads through eth0 (not tun0), and tun0 does not exist
+19:16:17  phase A: client with the debug key log, captures, marker ping
+19:16:17    connected 92 ms after the start of the command
+PASS  V0    captures of phase A are complete: tun0 10 captured, 0 dropped, wan 32 captured, 0 dropped, control 15 captured, 0 dropped
+PASS  V1.1  handshake messages readable on eth0: ClientHello(1) from the client, ServerHello(2) from the server (expected exactly these two)
+            tshark -Y tls.handshake -e ip.src -e tls.handshake.type   [a-wan.pcap -> raw/v1-handshake.txt]
+PASS  V1.2  TLS version (supported_versions): the ClientHello offers 0x0304 and the ServerHello chose 0x0304; expected 0x0304 (TLS 1.3) and nothing else
+            tshark -Y 'tls.handshake.type==1 || tls.handshake.type==2' -e ip.src -e tls.handshake.extensions.supported_version   [a-wan.pcap -> raw/v1-versions.txt]
+PASS  V1.3  key exchange group of the ServerHello: 4588 = X25519MLKEM768 (tshark's name), expected 4588 = X25519MLKEM768; the ClientHello offered key shares for 4588,29
+            tshark -Y 'tls.handshake.type==1 || tls.handshake.type==2' -e ip.src -e tls.handshake.extensions_key_share_group   [a-wan.pcap -> raw/v1-group.txt]
+            tshark -Y tls.handshake.type==2 -V   [a-wan.pcap -> raw/v1-serverhello-verbose.txt]
+PASS  V1.4  cipher suite of the ServerHello: 0x1302 = TLS_AES_256_GCM_SHA384; the log of the client says TLS_AES_256_GCM_SHA384
+            tshark -Y tls.handshake.type==2 -e tls.handshake.ciphersuite   [a-wan.pcap -> raw/v1-suite.txt]
+            tshark -Y tls.handshake.type==2 -V   [a-wan.pcap -> raw/v1-serverhello-verbose.txt]
+PASS  V1.5  limitation CONFIRMED (PASS: the weakness is there, as documented): the server name 'vpn.bus.lab' is in the ClientHello in plaintext (SNI), so anybody on the wire sees which name the client connects to
+            tshark -Y tls.handshake.type==1 -e tls.handshake.extensions_server_name   [a-wan.pcap -> raw/v1-sni.txt]
+PASS  V2.0  control, inside the tunnel the same `curl http://10.10.20.2/` works: exit code 0, the page holds 'BUSVPN-LAN-PAGE-MARKER': True
+FAIL  V2.1  marker on tun0: 0 frames (expected 20: 10 requests and 10 replies); 0/10 pings answered; tun0 counted 0 packets sent and 0 received; the route to 10.10.20.2 leads through tun0
+            tshark -Y 'frame contains "BUSVPN-MARKER-01"' -e frame.number   [a-tun0.pcap -> raw/v2-tun-marker.txt]
+FAIL  V2.2  marker on the wire (eth0) while the tunnel is up: 10 frames; frames with a 10.10.x.x address: 10; other IPv4 and IPv6 frames that are not TCP port 8443 or ICMPv6: 10 (10 x ip-proto-1 to 10.10.20.2); from the start of the ping the wire carried 445 bytes of TLS data to the server and 627 back (10 pings need at least 870 each way)
+            tshark -Y 'frame contains "BUSVPN-MARKER-01"' -e frame.number   [a-wan.pcap -> raw/v2-wan-marker.txt]
+            tshark -Y '(ip.addr==10.10.10.0/24 || ip.addr==10.10.20.0/24)' -e frame.number   [a-wan.pcap -> raw/v2-wan-private.txt]
+            tshark -Y '(ip && !(tcp.port==8443)) || (ipv6 && !icmpv6)' -e ip.src -e ip.dst -e ipv6.src -e ipv6.dst -e ip.proto -e tcp.dstport -e udp.dstport -e tcp.srcport   [a-wan.pcap -> raw/v2-wan-other.txt]
+            tshark -Y 'ip.src==198.51.100.2 && tcp.len>0 && frame.time_epoch>=1797876977.841182' -e tcp.len   [a-wan.pcap -> raw/v2-wan-data-client.txt]
+            tshark -Y 'ip.src==203.0.113.2 && tcp.len>0 && frame.time_epoch>=1797876977.841182' -e tcp.len   [a-wan.pcap -> raw/v2-wan-data-server.txt]
+PASS  V2.3  positive control, the same ping without the tunnel: the route to 10.10.20.2 leads through eth0 (the client has ended, not tun0); marker on that interface 10 frames (expected 10, the requests), frames with a 10.10.x.x address 10; 0/10 answered (expected 0: the LAN is unreachable without the tunnel); `curl` ends with exit code 28 ('curl: (28) Connection timed out after 5002 milliseconds', expected 28). The filter of V2.2 finds the marker here, so its zero there means something
+            tshark -Y 'frame contains "BUSVPN-MARKER-01"' -e frame.number   [a-control.pcap -> raw/v2-control-marker.txt]
+            tshark -Y '(ip.addr==10.10.10.0/24 || ip.addr==10.10.20.0/24) && icmp' -e frame.number   [a-control.pcap -> raw/v2-control-private.txt]
+PASS  V3.0  control, this capture read without the key log: 0 frames with Certificate (11), CertificateRequest (13), CertificateVerify (15) or CompressedCertificate (25)
+            tshark -Y 'tls.handshake.type==11 || tls.handshake.type==13 || tls.handshake.type==15 || tls.handshake.type==25' -e frame.number   [a-wan.pcap -> raw/v3-control.txt]
+            with the key log the handshake reads: c>ClientHello(1) s>ServerHello(2) s>EncryptedExtensions(8) s>CertificateRequest(13) s>Certificate(11) s>CertificateVerify(15) s>Finished(20) c>CompressedCertificate(25) c>CertificateVerify(15) c>Finished(20)
+PASS  V3.1  CertificateRequest (13) from the server: 1 message(s), the server asks the client for a certificate and offers certificate compression with algorithms 1,3 (1 is zlib, 3 is zstd) (the key log has 6 lines)
+            tshark -Y tls.handshake.type==13 -e ip.src -e tls.compress_certificate.algorithm   [a-wan.pcap -> raw/v3-certificaterequest.txt]
+PASS  V3.2  certificate of the server: Certificate(11) from the server; chain of 2: vpn.bus.lab (issued by BUS VPN Intermediate CA) <- BUS VPN Intermediate CA (issued by BUS VPN Root CA); no self-signed root is sent; the leaf has the sha256 fingerprint 6C:DB:D6:84:8B:8E:80:2A... (the server's file is not on this VM)
+            tshark -Y 'tls.handshake.type==11 && ip.src==203.0.113.2' -e tls.handshake.certificate   [a-wan.pcap -> raw/v3-server-certificate.txt]
+PASS  V3.3  certificate of the client: CompressedCertificate(25) from the client, compressed with zlib (RFC 8879) and unpacked here; chain of 2: client1 (issued by BUS VPN Intermediate CA) <- BUS VPN Intermediate CA (issued by BUS VPN Root CA); no self-signed root is sent; the leaf has the sha256 fingerprint 70:30:7A:43:91:1B:90:23... of client1.chain.crt
+            tshark -Y 'tls.handshake.type==25 && ip.src==198.51.100.2' -e tls.compress_certificate.algorithm -e tls.compress_certificate.uncompressed_length -e tls.compress_certificate.compressed_certificate_message   [a-wan.pcap -> raw/v3-client-compressed.txt]
+PASS  V3.4  CertificateVerify (15) from: client, server; each side proves that it holds the key of its certificate (the key log has 6 lines)
+            tshark -Y tls.handshake.type==15 -e ip.src   [a-wan.pcap -> raw/v3-certificateverify.txt]
+PASS  E1    the client of phase A ended on SIGINT: exit code 0, last line 'INFO The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now'
+PASS  K1    the TLS key log (6 lines, used by V3 only) is deleted: it is gone; it was in a private directory that is not part of the tar
+
+19:16:32  set-up time: 2 client starts
+19:16:32    start #1:    87 ms from the start to 'connected'
+19:16:32    start #2:    85 ms from the start to 'connected'
+PASS  S1    every start of the client reached 'connected' (2 starts) and ended on SIGINT with exit code 0; 86 ms median, 85 to 87
+19:16:32  phase B: the client without key log; probes, then throughput and ping
+19:16:32    connected 89 ms after the start of the command
+19:16:34    probe baseline fwd #1              38738.7 Mbit/s  retransmits 79
+19:16:35    probe tunnel fwd #1                  527.8 Mbit/s  retransmits 242
+19:16:35  throughput
+19:16:39    throughput baseline fwd #1         38618.7 Mbit/s  retransmits 183  cpu client   0 %
+19:16:41  waiting: 4 session(s) so far; it ends when the tar of the client arrives in /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-client-ping-around-tunnel/tar-drop, by itself in 19 min, or at once with Ctrl+C
+19:16:43    throughput tunnel fwd #1             547.0 Mbit/s  retransmits 23  cpu client  61 %
+19:16:46    throughput baseline rev #1         38464.9 Mbit/s  retransmits 0  cpu client   0 %
+19:16:50    throughput tunnel rev #1             633.9 Mbit/s  retransmits 32  cpu client  78 %
+19:16:50  idle ping
+19:16:52    ping idle baseline #1             avg 0.067 ms  mdev 0.006 ms  10/10 answered
+19:16:54    ping idle tunnel #1               avg 0.809 ms  mdev 0.087 ms  10/10 answered
+19:16:54  ping next to iperf3
+19:17:01    ping loaded baseline #1           avg 0.028 ms  mdev 0.007 ms  10/10 answered
+19:17:01    loaded baseline fwd #1             38172.2 Mbit/s  retransmits 2293
+19:17:08    ping loaded tunnel #1             avg 5.398 ms  mdev 3.060 ms  10/10 answered
+19:17:08    loaded tunnel fwd #1                 561.3 Mbit/s  retransmits 15
+
+PASS  E2    the client of phase B ended on SIGINT: exit code 0, last line 'INFO The VPN has stopped: traffic for 10.10.10.0/24, 10.10.20.0/24 is not protected now'
+19:17:11  waiting: 4 session(s) so far; it ends when the tar of the client arrives in /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-client-ping-around-tunnel/tar-drop, by itself in 19 min, or at once with Ctrl+C
+PASS  F1    at the end `curl --max-time 5 http://10.10.20.2/` ends with exit code 28 ('curl: (28) Connection timed out after 5004 milliseconds', expected 28) and tun0 does not exist
+PASS  F2    this VM is as it was (ip -br link, ip -4 -br addr, ip route, ip -4 rule, ip_forward, nft list ruleset and NetworkManager's connection list; raw/system-before.txt and raw/system-after.txt)
+PASS  F3    nothing is left running (17 programs were started by this script)
+PASS  R1    every tunnel run went through the tunnel (4 runs and pings): tun0 counted 1.04 to 1.04 times the iperf3 payload and the TCP connection to port 8443 1.04 to 1.05 times it (never less; the rest is headers and TLS), and the interface towards the server carried at least the payload too
+PASS  R2    every baseline run stayed out of the tunnel (4 runs and pings): the counters of tun0 grew by at most 0 packets and bytes, the connection to port 8443 carried at most 50 bytes (keepalives), and the interface towards the server carried the payload
+PASS  R4    no run failed silently: all 12 iperf3 runs and pings gave a result (the idle ping was answered in full; the loaded ping got at least one answer, its lost share is a result)
+PASS  R5    the CPU time belongs to the client program (4 runs): 61 to 78 % of a core in the tunnel runs, 0.0 to 0.0 % in the baseline runs
+PASS  R6    this VM was quiet before every run (10 runs, at most 5 % busy); the other VM is not looked at
+PASS  K2    the results hold no key log and no key material (searched 64 files for the markers of a private key and of a TLS key log)
+
+RESULT: FAIL, 2 of 30 checks failed: V2.1, V2.2 (61 s)
+
+results: /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-client-ping-around-tunnel/client/t23-client-BUS-server-20261221-191612.tar (0.2 MB: text results and pcaps, no key)
+send it to the server VM:
+    scp /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-client-ping-around-tunnel/client/t23-client-BUS-server-20261221-191612.tar nobody@lab:
+then delete it and this script here:
+    rm /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-client-ping-around-tunnel/client/t23-client-BUS-server-20261221-191612.tar /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/client.py
+the temporary directory is deleted: True
+19:17:15  ending, because of the arrival of the client's results, t23-client-BUS-server-20261221-191612.tar
+PASS  SV1   the server said 'listening on 203.0.113.2:8443' (only the host-only address, not 0.0.0.0) after the units were started; LabTarget
+PASS  SV2   4 session(s) of 'client1' from 198.51.100.2 started and ended (4 ended); cipher TLSv1.3 TLS_AES_256_GCM_SHA384; session length median 1.5 s (smallest 0.02, largest 35.2); from other names or addresses: none; never ended: 0; connections of strangers in the window: 0
+FAIL  SV3   the LAN host saw the source 10.10.10.2 and no NAT: 4 iperf3 connections accepted at 10.10.20.2, all from ['10.10.10.2']; 0 marker echo requests (10 expected) and 0 replies on lan0 from []; 0 frames with the client's WAN address 198.51.100.2 on lan0; 1 page requests in the log of the web server from 10.10.10.2 (of 1)
+FAIL  SV4   the marker is in plaintext on lan0 (0 requests and 0 replies: the positive control) and not on eth0 (0 frames in the capture of the connection to port 8443)
+PASS  SV5   seen from the server, without any key: in each of the 4 connection(s) to port 8443 that the capture holds, the readable handshake messages are exactly [('client', 1), ('server', 2)] (ClientHello and ServerHello); the same as the client sees (V1.1)
+PASS  SV6   between 198.51.100.2 and 203.0.113.2, apart from TLS to port 8443 and the iperf3 data of the baseline (port 5201; not captured, see the header): 22 ping requests and 22 replies (the baseline pings), 0 frames of SSH after the last session ended (the scp of the results), other IP frames: 0
+PASS  SV7   CPU time of the server program (pid 1630245, /proc/PID/stat, utime + stime), read once a second: 10.6 s over 63 s of the run; 10.4 s between the first session start and the last end (50 s, 21 % of a core)
+PASS  SV8   captures: wan-8443 4000 captured (limit 4000), 0 dropped, wan-else 44 captured (no limit), 0 dropped, lan 4000 captured (limit 4000), 0 dropped; iperf3 at the baseline server: 4 connections from ['198.51.100.2']
+PASS  SV9   the counters of the server's firewall (table busvpn, read before the units stopped): 'client to LAN' 571469 packets, the sessions counted 571469 from the client: every packet that the client sent through the tunnel was forwarded to the LAN; the rules for everything else counted {'everything else that would be forwarded': 0, 'tunnel: everything else to the server': 0, 'tunnel address only through the tunnel': 0} (expected 0 each)
+PASS  SF1   the server and the LAN host are stopped: {'busvpn-server (lab)': 'inactive', 'busvpn-lan (lab)': 'inactive'}
+PASS  SF2   the system is as it was before the run (ip -br link, ip -4 -br addr, ip route, ip -4 rule, ip_forward, nft list ruleset, ip netns list, listening sockets, NetworkManager's connection list; system-before.txt and system-after.txt)
+PASS  SF3   no iperf3 and no tcpdump of this run is left (both iperf3 servers and three captures were started)
+
+NOTE  ended because of the arrival of the client's results, t23-client-BUS-server-20261221-191612.tar
+
+RESULT: FAIL, 2 of 13 checks failed: SV3, SV4 (67 s)
+
+T23 crosscheck: the client VM and the server VM against each other
+client  t23-client-BUS-server-20261221-191612.tar: two VirtualBox VMs on one laptop, host-only network 192.168.56.0/24: not a physical network and not the namespace lab. Both VMs share the laptop's CPUs., started 20261221-191612
+server  /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-client-ping-around-tunnel/server
+
+FAIL  X0    each side's own checks: client failed ['V2.1', 'V2.2'], server failed ['SV3', 'SV4'] (verdicts.txt of both)
+PASS  X1    the client connected 4 time(s) and the server logged 4 session(s) of 'client1' from 198.51.100.2: one for every start, none more (the server's count is from its journal, the client's from its own logs)
+PASS  X2    the clocks of the two VMs: the server's 'session started' is -9 ms after the client's 'connected to' (median over 4 sessions, the same for all of them to within 4 ms; it is the offset between the clocks plus the part of the handshake that the client finishes last). Used to put the server's readings next to the client's runs
+PASS  X3    packets and bytes counted per session agree: 4 sessions, the client's 'to server' equals the server's 'from client' and the client's 'from server' equals the server's 'to client'; nothing dropped on either side; 571469 packets and 725.3 MB from the client in all
+PASS  X4    both ends negotiated the same protocol and cipher suite in every session: ['TLSv1.3 TLS_AES_256_GCM_SHA384']
+PASS  X5    all 4 sessions of the server lie inside the time of the client's run (4 do); the connection of another client during the run would show here
+PASS  X6    the iperf3 servers accepted as many connections as the client made: through the tunnel 4 at the LAN host (the client's results: 4), baseline 4 at the server's own address (client: 4); probes and second attempts included
+PASS  X7    the LAN host saw every tunnel run from ['10.10.10.2'] (the client's tunnel address, no NAT) and the server saw every baseline run from ['198.51.100.2'] (the client's own address); no run had the other address
+PASS  X8    the baseline pings: the client sent 22 echo requests to the server's own address (2 before the start and the rest in the latency series), the server's capture shows 22: none lost on the way and none that the client did not send
+FAIL  X9    the marker ping of phase A: the client sent 10 echo requests to the LAN host, the LAN host's interface on the server saw 0 requests and 0 replies: all of them, none more
+PASS  X10   CPU of the two VPN programs per tunnel run, median (smallest to largest) over the runs (3 runs, cpu-per-run.tsv; the server's readings are one a second, so a run of 10 s has an error of about 10 %): loaded fwd: client 61 (61 to 61) %, server 78 (78 to 78) % of one core at 561 Mbit/s; throughput fwd: client 61 (61 to 61) %, server 69 (69 to 69) % of one core at 547 Mbit/s; throughput rev: client 78 (78 to 78) %, server 65 (65 to 65) % of one core at 634 Mbit/s
+
+RESULT: FAIL, 2 of 11 checks failed: X0, X9 (0 s)
+PASS  client client.py ended with exit code 1 (expected 1)
+PASS  server server.py (with the crosscheck at its end) ended with exit code 1 (expected 1)
+PASS  B      --break ping-around-tunnel: the checks that failed are, on the client ['V2.1', 'V2.2'], on the server ['SV3', 'SV4'], in the crosscheck ['X0', 'X9']; expected ['V2.1', 'V2.2'], ['SV3', 'SV4'], ['X0', 'X9']
+PASS  Z1     real system unchanged: True []
+PASS  Z2     no temporary directory left: []

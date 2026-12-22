@@ -1,0 +1,5 @@
+harness-pid 1634804
+Serving HTTP on 10.10.20.2 port 80 (http://10.10.20.2:80/) ...
+10.10.10.2 - - [21/Dec/2026 19:22:09] "GET / HTTP/1.1" 200 -
+
+Keyboard interrupt received, exiting.

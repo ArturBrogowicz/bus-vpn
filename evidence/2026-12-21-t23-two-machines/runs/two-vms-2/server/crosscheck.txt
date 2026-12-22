@@ -1,0 +1,17 @@
+T23 crosscheck: the client VM and the server VM against each other
+client  t23-client-BUS-client-20261222-102942.tar: two VirtualBox VMs on one laptop, host-only network 192.168.56.0/24: not a physical network and not the namespace lab. Both VMs share the laptop's CPUs., started 20261222-102942
+server  evidence/2026-12-21-t23-two-machines/runs/two-vms-2/server
+
+PASS  X0    each side's own checks: client failed none, server failed none (verdicts.txt of both)
+PASS  X1    the client connected 12 time(s) and the server logged 12 session(s) of 'bus-client' from 192.168.56.20: one for every start, none more (the server's count is from its journal, the client's from its own logs)
+PASS  X2    the clocks of the two VMs: the server's 'session started' is -37 ms after the client's 'connected to' (median over 12 sessions, the same for all of them to within 16 ms; it is the offset between the clocks plus the part of the handshake that the client finishes last). Used to put the server's readings next to the client's runs
+PASS  X3    packets and bytes counted per session agree: 12 sessions, the client's 'to server' equals the server's 'from client' and the client's 'from server' equals the server's 'to client'; nothing dropped on either side; 6101651 packets and 7184.2 MB from the client in all
+PASS  X4    both ends negotiated the same protocol and cipher suite in every session: ['TLSv1.3 TLS_AES_256_GCM_SHA384']
+PASS  X5    all 12 sessions of the server lie inside the time of the client's run (12 do); the connection of another client during the run would show here
+PASS  X6    the iperf3 servers accepted as many connections as the client made: through the tunnel 16 at the LAN host (the client's results: 16), baseline 16 at the server's own address (client: 16); probes and second attempts included
+PASS  X7    the LAN host saw every tunnel run from ['10.10.10.2'] (the client's tunnel address, no NAT) and the server saw every baseline run from ['192.168.56.20'] (the client's own address); no run had the other address
+PASS  X8    the baseline pings: the client sent 702 echo requests to the server's own address (2 before the start and the rest in the latency series), the server's capture shows 702: none lost on the way and none that the client did not send
+PASS  X9    the marker ping of phase A: the client sent 10 echo requests to the LAN host, the LAN host's interface on the server saw 10 requests and 10 replies: all of them, none more
+PASS  X10   CPU of the two VPN programs per tunnel run, median (smallest to largest) over the runs (15 runs, cpu-per-run.tsv; the server's readings are one a second, so a run of 10 s has an error of about 10 %): loaded fwd: client 67 (62 to 92) %, server 96 (95 to 98) % of one core at 427 Mbit/s; throughput fwd: client 83 (59 to 94) %, server 96 (94 to 98) % of one core at 569 Mbit/s; throughput rev: client 98 (96 to 100) %, server 89 (74 to 90) % of one core at 482 Mbit/s
+
+RESULT: PASS, 11 of 11 checks (0 s)

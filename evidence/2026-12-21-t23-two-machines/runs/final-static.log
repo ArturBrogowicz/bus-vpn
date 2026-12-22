@@ -1,0 +1,27 @@
+
+== 1. static checks
+All checks passed!
+PASS  ruff check
+5 files already formatted
+PASS  ruff format --check
+Success: no issues found in 5 source files
+PASS  mypy
+PASS  shellcheck
+
+== 2. refusals (read only)
+PASS  refusal: not root
+PASS  refusal: this is the server VM
+PASS  refusal: no busvpn
+PASS  refusal: no config
+PASS  refusal: server.toml next to the config
+PASS  refusal: another client is running
+PASS  refusal: server.py as a normal user
+PASS  the refusals left nothing behind
+
+== 3. server.py check (read only)
+units: {'busvpn-server.service': 'inactive', 'busvpn-lan.service': 'inactive'}; results would go to /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/20261221-192759/server
+journal of the last 7 days: 7 session(s); the last was 'bus-client' from 192.168.56.20 at 2026-12-21 17:53:41, 270 s, to client 8 packets, 968 bytes, dropped: none
+READY for `run`
+PASS  server.py check says READY (exit 0)
+
+13 passed, 0 failed

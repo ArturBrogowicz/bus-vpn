@@ -1,0 +1,50 @@
+T23 server side. Two VirtualBox VMs on one laptop, host-only network 192.168.56.0/24
+date    2026-12-21T19:27:06+01:00
+commit  a42f8b2, tree clean (the evidence scripts themselves are not part of that check)
+command /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/rehearse.py --label final-interrupt-sigkill --quick --interrupt-client sigkill
+tools   TShark (Wireshark) 4.4.19; tcpdump version 4.99.5; iperf 3.18 (cJSON 1.7.15); kernel 6.12.122+deb13-amd64
+host    2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory
+setup   server 203.0.113.2 on eth0, LAN host 10.10.20.2 (interface lan0), expected client 198.51.100.2 as 'client1'; LabTarget
+
+PASS  SV0   this VM was quiet when the run started (1.0% busy over half a second, limit 5 %); the client VM is judged by its own script
+19:27:06  starting the server and the LAN host
+19:27:07  the server runs (pid 1639172); starting the iperf3 servers and the captures
+19:27:07  READY: the client script can run now. This script ends when the tar of the client arrives in /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-interrupt-sigkill/tar-drop (scp), or with Ctrl+C, or at 19:47:07 at the latest
+T23 client side, BUS-server. two VirtualBox VMs on one laptop, host-only network 192.168.56.0/24: not a physical network and not the namespace lab. Both VMs share the laptop's CPUs.
+date    2026-12-21T19:27:08+01:00
+script  client.py, sha256 324fde35f76f9a87
+command /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/client.py --server 203.0.113.2 --wan-if eth0 --tun-if tun0 --busvpn /home/beton/VPN-TLS-server/bus-vpn/.venv/bin/busvpn --config /tmp/t23rehearse-5cy2hp7w/client.toml --page-text BUSVPN-LAN-PAGE-MARKER --unit-dirs /nonexistent --out-dir /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-interrupt-sigkill/client --scp-to nobody@lab: --quick  (as root, quick plan)
+tools   TShark (Wireshark) 4.4.19; tcpdump version 4.99.5; iperf 3.18 (cJSON 1.7.15); curl 8.14.1 (x86_64-pc-linux-gnu) libcurl/8.14.1 OpenSSL/3.5.10 zlib/1.3.1 brotli/1.1.0 zstd/1.5.7 libidn2/2.3.8 libpsl/0.21.2 libssh2/1.11.1 nghttp2/1.64.0 nghttp3/1.8.0 librtmp/2.3 OpenLDAP/2.6.10; OpenSSL 3.5.10 1 Dec 2026; Python 3.13.5; kernel 6.12.122+deb13-amd64
+host    2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory, load average 0.81 at the start, tcp_congestion_control cubic
+setup   server 203.0.113.2; this VM 198.51.100.2 on eth0; LAN host 10.10.20.2; client /home/beton/VPN-TLS-server/bus-vpn/.venv/bin/busvpn with /tmp/t23rehearse-5cy2hp7w/client.toml
+plan    Plan(runs=1, seconds=3, pings=10, load_pings=10, setup_runs=2)
+
+PASS  P1    preconditions: not the server VM, no other client, /home/beton/VPN-TLS-server/bus-vpn/.venv/bin/busvpn and the tools are there, eth0 has 198.51.100.2 and reaches 203.0.113.2, tun0 is free; SSH sessions on this VM from nobody
+
+19:27:08  control before the start
+PASS  C0    before the start, `curl --max-time 5 http://10.10.20.2/` ends with exit code 28 ('curl: (28) Connection timed out after 5003 milliseconds'; expected 28, a timeout, which is how the private network answers without the tunnel), the route to 10.10.20.2 leads through eth0 (not tun0), and tun0 does not exist
+19:27:13  phase A: client with the debug key log, captures, marker ping
+19:27:13  ending, because of the file STOP
+PASS  SV1   the server said 'listening on 203.0.113.2:8443' (only the host-only address, not 0.0.0.0) after the units were started; LabTarget
+PASS  SV2   1 session(s) of 'client1' from 198.51.100.2 started and ended (1 ended); cipher TLSv1.3 TLS_AES_256_GCM_SHA384; session length median 0.2 s (smallest 0.23, largest 0.2); from other names or addresses: none; never ended: 0; connections of strangers in the window: 0
+FAIL  SV3   the LAN host saw the source 10.10.10.2 and no NAT: 0 iperf3 connections accepted at 10.10.20.2, all from []; 0 marker echo requests (10 expected) and 0 replies on lan0 from []; 0 frames with the client's WAN address 198.51.100.2 on lan0; 0 page requests in the log of the web server from 10.10.10.2 (of 0)
+FAIL  SV4   the marker is in plaintext on lan0 (0 requests and 0 replies: the positive control) and not on eth0 (0 frames in the capture of the connection to port 8443)
+PASS  SV5   seen from the server, without any key: in each of the 1 connection(s) to port 8443 that the capture holds, the readable handshake messages are exactly [('client', 1), ('server', 2)] (ClientHello and ServerHello); the same as the client sees (V1.1)
+PASS  SV6   between 198.51.100.2 and 203.0.113.2, apart from TLS to port 8443 and the iperf3 data of the baseline (port 5201; not captured, see the header): 2 ping requests and 2 replies (the baseline pings), 0 frames of SSH after the last session ended (the scp of the results), other IP frames: 0
+PASS  SV7   CPU time of the server program (pid 1639172, /proc/PID/stat, utime + stime), read once a second: 0.0 s over 6 s of the run; 0.0 s between the first session start and the last end (0 s, 0 % of a core)
+FAIL  SV8   captures: wan-8443 10 captured (limit 4000), 0 dropped, wan-else 4 captured (no limit), 0 dropped, lan 0 captured (limit 4000), 0 dropped; iperf3 at the baseline server: 0 connections from []
+PASS  SV9   the counters of the server's firewall (table busvpn, read before the units stopped): 'client to LAN' 0 packets, the sessions counted 0 from the client: every packet that the client sent through the tunnel was forwarded to the LAN; the rules for everything else counted {'everything else that would be forwarded': 0, 'tunnel: everything else to the server': 0, 'tunnel address only through the tunnel': 0} (expected 0 each)
+PASS  SF1   the server and the LAN host are stopped: {'busvpn-server (lab)': 'inactive', 'busvpn-lan (lab)': 'inactive'}
+PASS  SF2   the system is as it was before the run (ip -br link, ip -4 -br addr, ip route, ip -4 rule, ip_forward, nft list ruleset, ip netns list, listening sockets, NetworkManager's connection list; system-before.txt and system-after.txt)
+FAIL  SF3   LEFT RUNNING: pids [1639212]
+
+NOTE  ended because of the file STOP
+
+RESULT: FAIL, 4 of 13 checks failed: SV3, SV4, SV8, SF3 (9 s)
+
+No tar of the client arrived: crosscheck.py was not run. When it is here:
+    /home/beton/VPN-TLS-server/bus-vpn/.venv/bin/python -B /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/crosscheck.py --client-tar TAR --server-dir /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-interrupt-sigkill/server
+PASS  I3     negative control, SIGKILL while the key log existed (992 bytes): the test sees what is left under /tmp/t23-*: ['/tmp/t23-qmxwcufv/secret/session-keys.txt', '/tmp/t23-qmxwcufv/out/verdicts.txt', '/tmp/t23-qmxwcufv/out/pcaps/a-wan.pcap', '/tmp/t23-qmxwcufv/out/raw/busvpn-client-a.log', '/tmp/t23-qmxwcufv/out/raw/a-wan.tcpdump.txt', '/tmp/t23-qmxwcufv/out/raw/c0-curl.txt']
+PASS  I4     the leftovers of the killed client are deleted: yes
+PASS  Z1     real system unchanged: True []
+PASS  Z2     no temporary directory left: []

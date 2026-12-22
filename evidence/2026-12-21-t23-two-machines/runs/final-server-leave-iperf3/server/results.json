@@ -1,0 +1,54 @@
+{
+ "client_ip": "198.51.100.2",
+ "client_name": "client1",
+ "tunnel_client": "10.10.10.2",
+ "started": 1797877461.1372783,
+ "ended": 1797877524.760922,
+ "sessions": [
+  {
+   "name": "client1",
+   "address": "198.51.100.2",
+   "started": 1797877468.081,
+   "ended": 1797877470.066,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=15, bytes=1342, dropped='none')",
+   "from_client": "Traffic(packets=15, bytes=1182, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "name": "client1",
+   "address": "198.51.100.2",
+   "started": 1797877481.817,
+   "ended": 1797877481.834,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "from_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "name": "client1",
+   "address": "198.51.100.2",
+   "started": 1797877481.943,
+   "ended": 1797877481.958,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "from_client": "Traffic(packets=0, bytes=0, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  },
+  {
+   "name": "client1",
+   "address": "198.51.100.2",
+   "started": 1797877482.069,
+   "ended": 1797877517.217,
+   "why": "the client ended it: SHUTDOWN",
+   "to_client": "Traffic(packets=335131, bytes=251802056, dropped='none')",
+   "from_client": "Traffic(packets=574428, bytes=733427361, dropped='none')",
+   "cipher": "TLSv1.3 TLS_AES_256_GCM_SHA384"
+  }
+ ],
+ "baseline_ping_requests": 22,
+ "marker_requests": 10,
+ "marker_replies": 10,
+ "iperf3_lan_accepted": 4,
+ "iperf3_baseline_accepted": 4
+}

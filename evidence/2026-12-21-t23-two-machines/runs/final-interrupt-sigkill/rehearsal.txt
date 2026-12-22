@@ -1,0 +1,4 @@
+PASS  I3     negative control, SIGKILL while the key log existed (992 bytes): the test sees what is left under /tmp/t23-*: ['/tmp/t23-qmxwcufv/secret/session-keys.txt', '/tmp/t23-qmxwcufv/out/verdicts.txt', '/tmp/t23-qmxwcufv/out/pcaps/a-wan.pcap', '/tmp/t23-qmxwcufv/out/raw/busvpn-client-a.log', '/tmp/t23-qmxwcufv/out/raw/a-wan.tcpdump.txt', '/tmp/t23-qmxwcufv/out/raw/c0-curl.txt']
+PASS  I4     the leftovers of the killed client are deleted: yes
+PASS  Z1     real system unchanged: True []
+PASS  Z2     no temporary directory left: []

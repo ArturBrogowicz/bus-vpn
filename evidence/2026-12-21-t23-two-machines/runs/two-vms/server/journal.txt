@@ -1,0 +1,41 @@
+Starting busvpn-lan.service - BUS VPN demo LAN: namespace busvpn-lan, lan0 10.10.20.1/24, web page on 10.10.20.2...
+Started busvpn-lan.service - BUS VPN demo LAN: namespace busvpn-lan, lan0 10.10.20.1/24, web page on 10.10.20.2.
+Starting busvpn-server.service - BUS VPN server (mutual TLS 1.3 tunnel)...
+Serving HTTP on 10.10.20.2 port 80 (http://10.10.20.2:80/) ...
+Started busvpn-server.service - BUS VPN server (mutual TLS 1.3 tunnel).
+2026-12-21 19:31:11,182 INFO opened TUN device tun0 with 10.10.10.1/24, MTU 1400
+2026-12-21 19:31:11,182 INFO listening on 192.168.56.10:8443 (IPv4 only); a client can reach 10.10.10.1, 10.10.20.0/24
+2026-12-21 19:33:26,182 INFO session started: 'bus-client' from 192.168.56.20:42672, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+10.10.10.2 - - [21/Dec/2026 19:33:28] "GET / HTTP/1.1" 200 -
+2026-12-21 19:33:28,297 INFO session of 'bus-client' ended: the client ended it: SHUTDOWN. to client: 15 packets, 1556 bytes, dropped: none; from client: 15 packets, 1182 bytes, dropped: none; lasted 2 s
+2026-12-21 19:33:40,014 INFO session started: 'bus-client' from 192.168.56.20:34446, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 19:33:40,035 INFO session of 'bus-client' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 19:33:40,146 INFO session started: 'bus-client' from 192.168.56.20:34452, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 19:33:40,180 INFO session of 'bus-client' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 19:33:40,317 INFO session started: 'bus-client' from 192.168.56.20:34464, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 19:33:40,351 INFO session of 'bus-client' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 19:33:40,451 INFO session started: 'bus-client' from 192.168.56.20:34478, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 19:33:40,491 INFO session of 'bus-client' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 19:33:40,590 INFO session started: 'bus-client' from 192.168.56.20:34490, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 19:33:40,619 INFO session of 'bus-client' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 19:33:40,722 INFO session started: 'bus-client' from 192.168.56.20:34500, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 19:33:40,751 INFO session of 'bus-client' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 19:33:40,850 INFO session started: 'bus-client' from 192.168.56.20:34504, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 19:33:40,878 INFO session of 'bus-client' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 19:33:40,979 INFO session started: 'bus-client' from 192.168.56.20:34510, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 19:33:41,007 INFO session of 'bus-client' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 19:33:41,107 INFO session started: 'bus-client' from 192.168.56.20:34524, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 19:33:41,149 INFO session of 'bus-client' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 19:33:41,248 INFO session started: 'bus-client' from 192.168.56.20:34532, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 19:33:41,275 INFO session of 'bus-client' ended: the client ended it: SHUTDOWN. to client: 0 packets, 0 bytes, dropped: none; from client: 0 packets, 0 bytes, dropped: none; lasted 0 s
+2026-12-21 19:33:41,377 INFO session started: 'bus-client' from 192.168.56.20:34540, address 10.10.10.2, TLSv1.3 TLS_AES_256_GCM_SHA384
+2026-12-21 19:42:49,685 INFO session of 'bus-client' ended: the client ended it: SHUTDOWN. to client: 4821267 packets, 3573061740 bytes, dropped: none; from client: 7210958 packets, 8524369537 bytes, dropped: none; lasted 9 min 08 s
+2026-12-21 20:01:11,858 INFO server stopped
+Stopping busvpn-server.service - BUS VPN server (mutual TLS 1.3 tunnel)...
+2026-12-21 20:01:11,877 INFO closed TUN device tun0
+busvpn-server.service: Deactivated successfully.
+Stopped busvpn-server.service - BUS VPN server (mutual TLS 1.3 tunnel).
+busvpn-server.service: Consumed 2min 37.415s CPU time, 17.1M memory peak.
+Stopping busvpn-lan.service - BUS VPN demo LAN: namespace busvpn-lan, lan0 10.10.20.1/24, web page on 10.10.20.2...
+busvpn-lan.service: Deactivated successfully.
+Stopped busvpn-lan.service - BUS VPN demo LAN: namespace busvpn-lan, lan0 10.10.20.1/24, web page on 10.10.20.2.

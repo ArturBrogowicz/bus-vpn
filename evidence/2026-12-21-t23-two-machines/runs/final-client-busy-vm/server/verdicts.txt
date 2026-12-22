@@ -1,0 +1,31 @@
+T23 server side. Two VirtualBox VMs on one laptop, host-only network 192.168.56.0/24
+date    2026-12-21T19:23:09+01:00
+commit  a42f8b2, tree clean (the evidence scripts themselves are not part of that check)
+command /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/rehearse.py --label final-client-busy-vm --quick --client-break busy-vm
+tools   TShark (Wireshark) 4.4.19; tcpdump version 4.99.5; iperf 3.18 (cJSON 1.7.15); kernel 6.12.122+deb13-amd64
+host    2 CPUs (AMD Ryzen 7 7730U with Radeon Graphics), 4016004 kB memory
+setup   server 203.0.113.2 on eth0, LAN host 10.10.20.2 (interface lan0), expected client 198.51.100.2 as 'client1'; LabTarget
+
+PASS  SV0   this VM was quiet when the run started (0.0% busy over half a second, limit 5 %); the client VM is judged by its own script
+19:23:10  starting the server and the LAN host
+19:23:10  the server runs (pid 1635695); starting the iperf3 servers and the captures
+19:23:10  READY: the client script can run now. This script ends when the tar of the client arrives in /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-client-busy-vm/tar-drop (scp), or with Ctrl+C, or at 19:43:10 at the latest
+19:23:40  waiting: 4 session(s) so far; it ends when the tar of the client arrives in /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-client-busy-vm/tar-drop, by itself in 19 min, or at once with Ctrl+C
+19:24:11  waiting: 4 session(s) so far; it ends when the tar of the client arrives in /home/beton/VPN-TLS-server/bus-vpn/evidence/2026-12-21-t23-two-machines/runs/final-client-busy-vm/tar-drop, by itself in 19 min, or at once with Ctrl+C
+19:24:16  ending, because of the arrival of the client's results, t23-client-BUS-server-20261221-192311.tar
+PASS  SV1   the server said 'listening on 203.0.113.2:8443' (only the host-only address, not 0.0.0.0) after the units were started; LabTarget
+PASS  SV2   4 session(s) of 'client1' from 198.51.100.2 started and ended (4 ended); cipher TLSv1.3 TLS_AES_256_GCM_SHA384; session length median 1.0 s (smallest 0.01, largest 37.2); from other names or addresses: none; never ended: 0; connections of strangers in the window: 0
+PASS  SV3   the LAN host saw the source 10.10.10.2 and no NAT: 4 iperf3 connections accepted at 10.10.20.2, all from ['10.10.10.2']; 10 marker echo requests (10 expected) and 10 replies on lan0 from ['10.10.10.2']; 0 frames with the client's WAN address 198.51.100.2 on lan0; 1 page requests in the log of the web server from 10.10.10.2 (of 1)
+PASS  SV4   the marker is in plaintext on lan0 (10 requests and 10 replies: the positive control) and not on eth0 (0 frames in the capture of the connection to port 8443)
+PASS  SV5   seen from the server, without any key: in each of the 4 connection(s) to port 8443 that the capture holds, the readable handshake messages are exactly [('client', 1), ('server', 2)] (ClientHello and ServerHello); the same as the client sees (V1.1)
+PASS  SV6   between 198.51.100.2 and 203.0.113.2, apart from TLS to port 8443 and the iperf3 data of the baseline (port 5201; not captured, see the header): 22 ping requests and 22 replies (the baseline pings), 0 frames of SSH after the last session ended (the scp of the results), other IP frames: 0
+PASS  SV7   CPU time of the server program (pid 1635695, /proc/PID/stat, utime + stime), read once a second: 9.0 s over 65 s of the run; 8.8 s between the first session start and the last end (51 s, 17 % of a core)
+PASS  SV8   captures: wan-8443 4000 captured (limit 4000), 0 dropped, wan-else 44 captured (no limit), 0 dropped, lan 4000 captured (limit 4000), 0 dropped; iperf3 at the baseline server: 4 connections from ['198.51.100.2']
+PASS  SV9   the counters of the server's firewall (table busvpn, read before the units stopped): 'client to LAN' 517610 packets, the sessions counted 517610 from the client: every packet that the client sent through the tunnel was forwarded to the LAN; the rules for everything else counted {'everything else that would be forwarded': 0, 'tunnel: everything else to the server': 0, 'tunnel address only through the tunnel': 0} (expected 0 each)
+PASS  SF1   the server and the LAN host are stopped: {'busvpn-server (lab)': 'inactive', 'busvpn-lan (lab)': 'inactive'}
+PASS  SF2   the system is as it was before the run (ip -br link, ip -4 -br addr, ip route, ip -4 rule, ip_forward, nft list ruleset, ip netns list, listening sockets, NetworkManager's connection list; system-before.txt and system-after.txt)
+PASS  SF3   no iperf3 and no tcpdump of this run is left (both iperf3 servers and three captures were started)
+
+NOTE  ended because of the arrival of the client's results, t23-client-BUS-server-20261221-192311.tar
+
+RESULT: PASS, 13 of 13 checks (68 s)

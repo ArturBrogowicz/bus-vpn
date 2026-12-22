@@ -1,0 +1,57 @@
+two VirtualBox VMs on one laptop, host-only network (192.168.56.0/24; not a physical network and not the namespace lab). Run 1 is `two-vms` (client started 20261221-193320), run 2 is `two-vms-2` (client started 20261222-102942).
+
+Checks of the three scripts
+
+| Script | Run 1 | Run 2 |
+| :- | :- | :- |
+| client.py | PASS, 30 of 30 | PASS, 30 of 30 |
+| server.py | FAIL, 12 of 13 (failed: SV6) | PASS, 13 of 13 |
+| crosscheck.py | FAIL, 10 of 11 (failed: X0) | PASS, 11 of 11 |
+
+Throughput, iperf3 -t 10, Mbit/s, median (smallest to largest) of 5 runs
+
+| Path | Direction | Run 1 | Run 2 |
+| :- | :- | :- | :- |
+| baseline | fwd | 5004.2 (3787.2 to 5103.1) | 4629.8 (4539.8 to 4773.5) |
+| baseline | rev | 4801.3 (4587.3 to 5298.0) | 4416.9 (4319.5 to 4591.7) |
+| tunnel | fwd | 594.5 (504.9 to 617.3) | 569.1 (395.0 to 572.7) |
+| tunnel | rev | 536.0 (504.3 to 570.5) | 482.0 (467.8 to 556.3) |
+| tunnel as a share of baseline (medians) | fwd | 11.9 % | 12.3 % |
+| tunnel as a share of baseline (medians) | rev | 11.2 % | 10.9 % |
+
+Mbit/s of the client against the log of the iperf3 server on the other machine, all iperf3 runs (probe, throughput and loaded), tests paired in order
+
+| Path | Run 1: tests | Run 1: largest difference | Run 2: tests | Run 2: largest difference |
+| :- | :- | :- | :- | :- |
+| baseline | 16 | 0.08 % | 16 | 0.10 % |
+| tunnel | 16 | 0.56 % | 16 | 0.68 % |
+
+Round trip, ping -c 100 -i 0.2 (loaded: 40 pings during an iperf3 run), milliseconds
+
+| Series | Path | Run 1: median of a run (smallest to largest of 5) | Run 1: pooled 99 % | Run 1: answered | Run 2: median of a run (smallest to largest of 5) | Run 2: pooled 99 % | Run 2: answered |
+| :- | :- | :- | :- | :- | :- | :- | :- |
+| idle | baseline | 0.315 (0.310 to 0.324) | 0.486 | 500 of 500 | 0.526 (0.464 to 0.559) | 0.868 | 500 of 500 |
+| idle | tunnel | 1.175 (1.150 to 1.175) | 1.560 | 500 of 500 | 1.520 (1.485 to 1.585) | 2.370 | 500 of 500 |
+| loaded | baseline | 0.256 (0.252 to 0.346) | 0.754 | 200 of 200 | 0.332 (0.300 to 0.371) | 0.719 | 200 of 200 |
+| loaded | tunnel | 12.200 (9.260 to 19.900) | 45.200 | 198 of 200 | 26.850 (9.070 to 34.100) | 56.600 | 200 of 200 |
+
+Set-up time of the client, milliseconds, median (smallest to largest) of 10 starts
+
+| From the start of the command to 'connected to' | Run 1 | Run 2 |
+| :- | :- | :- |
+| client | 91 (86 to 99) | 117 (111 to 119) |
+
+CPU time of the two VPN programs during the tunnel runs, % of one core, median (smallest to largest) of 5 runs; the server's readings are one a second
+
+| Series | Direction | Run 1: client | Run 1: server | Run 2: client | Run 2: server |
+| :- | :- | :- | :- | :- | :- |
+| throughput | fwd | 79.5 (72.8 to 83.3) | 96.8 (95.6 to 98.7) | 83.3 (58.7 to 93.7) | 95.9 (94.5 to 98.4) |
+| throughput | rev | 99.3 (98.6 to 99.5) | 87.7 (87.3 to 92.9) | 98.3 (96.5 to 99.6) | 88.6 (74.2 to 89.7) |
+| loaded | fwd | 86.9 (83.0 to 94.5) | 95.8 (95.3 to 96.2) | 67.0 (61.7 to 92.1) | 96.1 (95.4 to 98.3) |
+
+The busier of the two VPN programs in each of the 15 tunnel runs of a run set
+
+| | Run 1 | Run 2 |
+| :- | :- | :- |
+| % of one core, median (smallest to largest) | 96.8 (95.3 to 99.5) | 97.1 (94.5 to 99.6) |
+| runs in which the server program used more than the client program | fwd 10 of 10, rev 0 of 5 | fwd 10 of 10, rev 0 of 5 |

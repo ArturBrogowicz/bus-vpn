@@ -1,0 +1,4 @@
+PASS  I1     the client was sent SIGINT twice (0.3 s apart) while its key log existed (992 bytes); it ended with exit code 2 (2: the run did not complete)
+PASS  I2     afterwards: files left under /tmp/t23-*: none; processes still in the namespace of the client: none; tun0 gone
+PASS  Z1     real system unchanged: True []
+PASS  Z2     no temporary directory left: []

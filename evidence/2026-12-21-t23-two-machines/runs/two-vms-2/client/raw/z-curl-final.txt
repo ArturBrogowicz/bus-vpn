@@ -1,0 +1,2 @@
+$ curl --max-time 5 -sS -o /tmp/t23-flqk33vy/out/raw/z-curl-final.html http://10.10.20.2/
+curl: (28) Connection timed out after 5002 milliseconds

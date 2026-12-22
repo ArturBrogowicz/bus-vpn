@@ -1,0 +1,11 @@
+listen = "203.0.113.2"
+port = 8443
+tun = "tun0"
+server_address = "10.10.10.1/24"
+client_address = "10.10.10.2"
+mtu = 1400
+lan = ["10.10.20.0/24"]
+ca = "/tmp/t23rehearse-vx6b268u/pki/root/ca.crt"
+cert = "/tmp/t23rehearse-vx6b268u/pki/server/server.chain.crt"
+key = "/tmp/t23rehearse-vx6b268u/pki/server/server.key"
+crl = "/tmp/t23rehearse-vx6b268u/pki/crls.pem"

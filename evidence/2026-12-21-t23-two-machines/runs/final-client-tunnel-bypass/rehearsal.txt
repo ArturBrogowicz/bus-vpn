@@ -1,0 +1,5 @@
+PASS  client client.py ended with exit code 1 (expected 1)
+PASS  server server.py (with the crosscheck at its end) ended with exit code 1 (expected 1)
+PASS  B      --break tunnel-bypass: the checks that failed are, on the client ['R1', 'R4', 'R5'], on the server ['SV3'], in the crosscheck ['X0', 'X6', 'X7', 'X8']; expected ['R1', 'R4', 'R5'], ['SV3'], ['X0', 'X6', 'X7', 'X8']
+PASS  Z1     real system unchanged: True []
+PASS  Z2     no temporary directory left: []
